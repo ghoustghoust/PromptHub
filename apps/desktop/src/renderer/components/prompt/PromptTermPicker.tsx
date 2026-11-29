@@ -60,15 +60,8 @@ const STATE_CHIP: Record<PickerTermState, string> = {
 
 const POOL_LIMIT = 5000;
 const SEARCH_LIMIT = 200;
-/** Rendered rows per field before "show more"; the fetch already holds everything. */
+/** Terms per page: the top bar keeps filters, the bottom bar pages this set. */
 const PAGE_SIZE = 60;
-const WIDE_BODY =
-  "[@container(min-width:900px)]:grid-cols-[140px_168px_minmax(0,1fr)] [@container(min-width:900px)]:grid-rows-1";
-const WIDE_NAV =
-  "[@container(min-width:900px)]:flex-col [@container(min-width:900px)]:overflow-x-hidden [@container(min-width:900px)]:overflow-y-auto [@container(min-width:900px)]:border-b-0 [@container(min-width:900px)]:border-r";
-const WIDE_CATEGORY_BUTTON =
-  "[@container(min-width:900px)]:w-full [@container(min-width:900px)]:shrink";
-const WIDE_SUBCATEGORY_BUTTON = "[@container(min-width:900px)]:w-full";
 
 interface Pool {
   category: string;
@@ -91,8 +84,8 @@ export function PromptTermPicker({
   const [pools, setPools] = useState<Pool[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("style");
   const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
-  const [filters, setFilters] = useState<Record<string, string>>({});
-  const [shownByCategory, setShownByCategory] = useState<Record<string, number>>({});
+  const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<"alpha" | "length" | "newest">("alpha");
   const [globalQuery, setGlobalQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -161,8 +154,9 @@ export function PromptTermPicker({
       subcategory: activeSubcategory ?? undefined,
       series: series || undefined,
       ...domainFilter,
+      sort,
       limit: PAGE_SIZE,
-      offset: 0,
+      offset: page * PAGE_SIZE,
     }).then((reply) => {
       if (cancelled) return;
       if (reply.ok === true) {
@@ -179,11 +173,16 @@ export function PromptTermPicker({
     return () => {
       cancelled = true;
     };
-  }, [activeCategory, activeSubcategory, domain, globalQuery, series]);
+  }, [activeCategory, activeSubcategory, domain, globalQuery, series, sort, page]);
 
   useEffect(() => {
     setActiveSubcategory(null);
   }, [activeCategory, domain, globalQuery, series]);
+
+  // A new filter or order starts from the first page again.
+  useEffect(() => {
+    setPage(0);
+  }, [activeCategory, activeSubcategory, domain, series, sort, globalQuery]);
 
   /**
    * Packs and presets are projections of the same vocabulary. Load the three
@@ -274,28 +273,15 @@ export function PromptTermPicker({
     };
   }, [activePool, browseResult, globalQuery]);
 
-  const filteredTerms = useMemo(() => {
-    const needle = (filters[activeCategory] ?? "").trim().toLowerCase();
-    return (activePool?.terms ?? []).filter((term) => {
-      if (
-        activeSubcategory !== null &&
-        (term.subcategory?.trim() ?? "") !== activeSubcategory
-      ) {
-        return false;
-      }
-      if (!needle) return true;
-      return [term.en, term.zh ?? "", term.template ?? ""].some((value) =>
-        value.toLowerCase().includes(needle),
-      );
-    });
-  }, [activeCategory, activePool, activeSubcategory, filters]);
-
+  const searching = Boolean(globalQuery.trim());
+  const visible = searching ? activePool?.terms ?? [] : browseResult?.items ?? [];
   const selectedInCategory = (category: string): number =>
     selectedTerms.reduce((count, term) => count + (term.category === category ? 1 : 0), 0);
-
-  const shown = shownByCategory[activeCategory] ?? PAGE_SIZE;
-  const visible = filteredTerms.slice(0, shown);
   const chosen = selectedInCategory(activeCategory);
+  const offset = searching ? 0 : browseResult?.offset ?? page * PAGE_SIZE;
+  const totalPages = searching ? 1 : Math.max(1, Math.ceil((browseResult?.total ?? 0) / PAGE_SIZE));
+  const rangeFrom = visible.length === 0 ? 0 : offset + 1;
+  const rangeTo = offset + visible.length;
 
   const selectedGroups = useMemo(() => {
     const grouped = new Map<string, PickerSelectedTerm[]>();
@@ -312,7 +298,7 @@ export function PromptTermPicker({
       className="@container flex h-full min-h-0 min-w-0 flex-col overflow-y-auto rounded-lg border border-border bg-card/20"
       data-testid="term-picker"
     >
-      <div className="shrink-0 space-y-2.5 border-b border-border px-3 py-2.5">
+      <div className="sticky top-0 z-10 shrink-0 space-y-2.5 border-b border-border bg-card px-3 py-2.5" data-testid="term-picker-header">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold">{t("orchestrator.picker.title")}</h2>
@@ -461,12 +447,12 @@ export function PromptTermPicker({
 
       {mode === "fields" && (
       <div
-        className={`grid min-h-0 flex-1 grid-rows-[auto_auto_minmax(0,1fr)] ${WIDE_BODY}`}
+        className="flex flex-col"
         data-testid="term-picker-fields"
       >
         <nav
           aria-label={t("orchestrator.picker.fields")}
-          className={`flex min-h-0 gap-1 overflow-x-auto border-b border-border/70 p-2 ${WIDE_NAV}`}
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border/70 p-2"
           data-testid="term-picker-categories"
         >
           {CATEGORY_ORDER.map((category) => {
@@ -478,7 +464,7 @@ export function PromptTermPicker({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setActiveCategory(category)}
-                className={`flex shrink-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${WIDE_CATEGORY_BUTTON} ${
+                className={`flex shrink-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
                   active
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -499,14 +485,14 @@ export function PromptTermPicker({
         </nav>
 
         <div
-          className={`flex min-h-0 gap-1 overflow-x-auto border-b border-border/70 p-2 ${WIDE_NAV}`}
+          className={`flex min-h-0 gap-1 overflow-x-auto border-b border-border/70 p-2`}
           data-testid="term-picker-subcategories"
         >
           <button
             type="button"
             aria-pressed={activeSubcategory === null}
             onClick={() => setActiveSubcategory(null)}
-            className={`flex shrink-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs ${WIDE_SUBCATEGORY_BUTTON} ${
+            className={`flex shrink-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs ${
               activeSubcategory === null
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted/60"
@@ -524,7 +510,7 @@ export function PromptTermPicker({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setActiveSubcategory(subcategory)}
-                className={`flex shrink-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs ${WIDE_SUBCATEGORY_BUTTON} ${
+                className={`flex shrink-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs ${
                   active
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:bg-muted/60"
@@ -541,7 +527,7 @@ export function PromptTermPicker({
               type="button"
               aria-pressed={activeSubcategory === ""}
               onClick={() => setActiveSubcategory("")}
-              className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs ${WIDE_SUBCATEGORY_BUTTON} ${
+              className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs ${
                 activeSubcategory === ""
                   ? "bg-muted text-foreground"
                   : "text-muted-foreground hover:bg-muted/60"
@@ -553,64 +539,7 @@ export function PromptTermPicker({
           )}
         </div>
 
-        <section className="flex min-h-0 min-w-0 flex-col" aria-label={t("orchestrator.picker.terms")}>
-          <div className="shrink-0 space-y-2 border-b border-border/70 px-3 py-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="truncate text-xs font-medium">
-                {t(`orchestrator.categories.${activeCategory}`, activeCategory)}
-                {activeSubcategory !== null && (
-                  <span className="text-muted-foreground"> / {activeSubcategory || t("orchestrator.picker.uncategorized")}</span>
-                )}
-              </h3>
-              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                {chosen}/{activeTotal}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                className="rounded px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted"
-                onClick={() => {
-                  const fresh = visible.find((term) => !selectedIds.has(term.id));
-                  if (fresh) onAdd(fresh);
-                }}
-              >
-                {t("orchestrator.picker.random")}
-              </button>
-              <button
-                type="button"
-                className="rounded px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted"
-                onClick={() => {
-                  for (const term of visible) {
-                    if (!selectedIds.has(term.id)) onAdd(term);
-                  }
-                }}
-              >
-                {t("orchestrator.picker.all")}
-              </button>
-              <button
-                type="button"
-                className="rounded px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-muted"
-                onClick={() => {
-                  for (const term of selectedTerms) {
-                    if (term.category === activeCategory) onRemove(term.id);
-                  }
-                }}
-              >
-                {t("orchestrator.picker.none")}
-              </button>
-              <input
-                value={filters[activeCategory] ?? ""}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, [activeCategory]: event.target.value }))
-                }
-                placeholder={t("orchestrator.picker.poolSearch")}
-                aria-label={`${t("orchestrator.picker.poolSearch")} ${activeCategory}`}
-                className="ml-auto h-7 min-w-[160px] flex-1 rounded border border-border bg-background px-2 text-[11px] outline-none focus:ring-1 focus:ring-primary/30 sm:max-w-[240px]"
-              />
-            </div>
-          </div>
-
+        <section className="flex min-w-0 flex-col" aria-label={t("orchestrator.picker.terms")}>
           <div className="p-2" data-testid="term-picker-pool">
             {loading && <p className="p-2 text-[11px] text-muted-foreground">{t("common.loading")}</p>}
             {error && (
@@ -648,36 +577,98 @@ export function PromptTermPicker({
                     {t("orchestrator.picker.poolEmpty")}
                   </p>
                 )}
-                {filteredTerms.length > visible.length && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShownByCategory((current) => ({
-                        ...current,
-                        [activeCategory]: (current[activeCategory] ?? PAGE_SIZE) + PAGE_SIZE,
-                      }))
-                    }
-                    className="mt-2 w-full rounded-md border border-border/60 px-3 py-2 text-center text-[11px] text-muted-foreground hover:bg-muted"
-                    data-testid={`term-pool-more-${activeCategory}`}
-                  >
-                    {t("orchestrator.picker.more", {
-                      count: Math.min(PAGE_SIZE, filteredTerms.length - visible.length),
-                      total: filteredTerms.length,
-                    })}
-                  </button>
-                )}
-                {!globalQuery.trim() && activeTotal > filteredTerms.length && (
-                  <button
-                    type="button"
-                    onClick={() => setBrowserOpen(true)}
-                    className="mt-2 w-full rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-center text-[11px] text-primary hover:bg-primary/10"
-                    data-testid="term-picker-browse-rest"
-                  >
-                    {t("orchestrator.picker.browseAllCount", { count: activeTotal })}
-                  </button>
-                )}
               </>
             )}
+          </div>
+          <div
+            className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center gap-2 border-t border-border/70 bg-card px-3 py-1.5 text-[11px] text-muted-foreground"
+            data-testid="term-picker-footer"
+          >
+            <span className="tabular-nums" data-testid="term-picker-range">
+              {searching
+                ? t("orchestrator.picker.searchCount", { count: visible.length })
+                : t("orchestrator.picker.range", {
+                    from: rangeFrom,
+                    to: rangeTo,
+                    total: browseResult?.total ?? 0,
+                  })}
+            </span>
+            {!searching && (
+              <>
+                <button
+                  type="button"
+                  className="rounded border border-border px-2 py-0.5 disabled:opacity-40"
+                  disabled={page === 0 || loading}
+                  onClick={() => setPage((value) => Math.max(0, value - 1))}
+                  data-testid="term-picker-prev"
+                >
+                  {t("orchestrator.picker.prevPage")}
+                </button>
+                <button
+                  type="button"
+                  className="rounded border border-border px-2 py-0.5 disabled:opacity-40"
+                  disabled={page + 1 >= totalPages || loading}
+                  onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))}
+                  data-testid="term-picker-next"
+                >
+                  {t("orchestrator.picker.nextPage")}
+                </button>
+                <label className="flex items-center gap-1">
+                  <span>{t("orchestrator.picker.sortLabel")}</span>
+                  <select
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value as typeof sort)}
+                    aria-label={t("orchestrator.picker.sortLabel")}
+                    className="h-6 rounded border border-border bg-background px-1 text-[11px]"
+                    data-testid="term-picker-sort"
+                  >
+                    <option value="alpha">{t("orchestrator.picker.sort.alpha")}</option>
+                    <option value="length">{t("orchestrator.picker.sort.length")}</option>
+                    <option value="newest">{t("orchestrator.picker.sort.newest")}</option>
+                  </select>
+                </label>
+              </>
+            )}
+            <span className="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                className="rounded px-1.5 py-1 hover:bg-muted"
+                onClick={() => {
+                  const fresh = visible.find((term) => !selectedIds.has(term.id));
+                  if (fresh) onAdd(fresh);
+                }}
+                data-testid="term-picker-random"
+              >
+                {t("orchestrator.picker.random")}
+              </button>
+              <button
+                type="button"
+                className="rounded px-1.5 py-1 hover:bg-muted"
+                onClick={() => {
+                  for (const term of visible) {
+                    if (!selectedIds.has(term.id)) onAdd(term);
+                  }
+                }}
+                data-testid="term-picker-all"
+              >
+                {t("orchestrator.picker.all")}
+              </button>
+              <button
+                type="button"
+                className="rounded px-1.5 py-1 hover:bg-muted"
+                onClick={() => {
+                  for (const term of selectedTerms) {
+                    if (term.category === activeCategory) onRemove(term.id);
+                  }
+                }}
+                data-testid="term-picker-none"
+              >
+                {t("orchestrator.picker.none")}
+              </button>
+              <span className="tabular-nums" data-testid="term-picker-chosen">
+                {chosen}/{searching ? visible.length : browseResult?.total ?? 0}
+              </span>
+            </span>
           </div>
         </section>
       </div>

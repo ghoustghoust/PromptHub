@@ -641,6 +641,8 @@ export interface PromptVocabularyBrowseInput extends PromptVocabularySearchInput
   subcategory?: string;
   offset?: number;
   translation?: "all" | "missing" | "translated";
+  /** Page order. `newest` uses the import time, since terms carry no usage log yet. */
+  sort?: "alpha" | "length" | "newest";
 }
 
 export interface PromptVocabularyCategoryCount {

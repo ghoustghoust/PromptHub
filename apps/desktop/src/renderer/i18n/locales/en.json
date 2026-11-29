@@ -5121,6 +5121,16 @@
       "none": "Clear this field",
       "browseAll": "Full vocabulary",
       "browseAllCount": "Browse all {{count}} terms (paginated, not truncated)",
+      "range": "Showing {{from}}–{{to}} / {{total}}",
+      "searchCount": "{{count}} matches",
+      "prevPage": "Previous",
+      "nextPage": "Next",
+      "sortLabel": "Sort",
+      "sort": {
+        "alpha": "A–Z",
+        "length": "Shortest first",
+        "newest": "Newest import"
+      },
       "poolSearch": "Filter current results",
       "poolEmpty": "No match in this field",
       "fields": "Fields",

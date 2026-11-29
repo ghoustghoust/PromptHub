@@ -247,8 +247,38 @@ describe("PromptVocabDB (in-memory SQLite)", () => {
     expect(() => db.browseTerms({ limit: 201 })).toThrow(/1 to 200/);
     expect(() => db.browseTerms({ offset: -1 })).toThrow(/non-negative/);
     expect(() => db.browseTerms({ subcategory: "bad\0value" })).toThrow(/null byte/);
+    expect(() => db.browseTerms({ sort: "popular" as never })).toThrow(/browse sort/);
     expect(db.browseTerms({ category: "style", subcategory: "", limit: 60 }).total).toBe(0);
     expect(db.browseTerms({ category: "style", subcategory: "媒介", limit: 60 }).total).toBe(1);
+  });
+
+  it("orders browse pages by the requested sort", () => {
+    const insert = rawDb.prepare(
+      `INSERT INTO prompt_terms (
+        id, category, subcategory, en, zh, source, domain, validation_status, created_at
+      ) VALUES (?, 'style', '媒介', ?, NULL, 'fixture', 'shared', 'unvalidated', ?)`,
+    );
+    insert.run("sort-1", "zzz long descriptive phrase", 300);
+    insert.run("sort-2", "aa", 100);
+    insert.run("sort-3", "mmm middle", 200);
+
+    const alpha = db.browseTerms({ category: "style", limit: 60, sort: "alpha" });
+    expect(alpha.items.map((term) => term.en)).toEqual([
+      "aa",
+      "mmm middle",
+      "zzz long descriptive phrase",
+    ]);
+
+    const length = db.browseTerms({ category: "style", limit: 60, sort: "length" });
+    expect(length.items.map((term) => term.en)).toEqual([
+      "aa",
+      "mmm middle",
+      "zzz long descriptive phrase",
+    ]);
+
+    // Import time is the only recency signal terms carry today.
+    const newest = db.browseTerms({ category: "style", limit: 60, sort: "newest" });
+    expect(newest.items.map((term) => term.id)).toEqual(["sort-1", "sort-3", "sort-2"]);
   });
 
   it("returns the domain from exact collection resolves", () => {

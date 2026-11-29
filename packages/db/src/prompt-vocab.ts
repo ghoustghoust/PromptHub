@@ -367,6 +367,13 @@ function mergeNormalizationKey(value: string): string {
     .trim();
 }
 
+/** Page order for browsing; `newest` is import order because terms carry no usage log. */
+const BROWSE_SORT_ORDER: Record<NonNullable<PromptVocabularyBrowseInput["sort"]>, string> = {
+  alpha: "en ASC, id ASC",
+  length: "length(en) ASC, en ASC, id ASC",
+  newest: "created_at DESC, id DESC",
+};
+
 export class PromptVocabDB {
   constructor(protected readonly db: Database.Database) {}
 
@@ -495,6 +502,10 @@ export class PromptVocabDB {
     if (!new Set(["all", "missing", "translated"]).has(translation)) {
       throw new Error(`Unsupported vocabulary translation filter: ${translation}`);
     }
+    const sort = input.sort ?? "alpha";
+    if (!(sort in BROWSE_SORT_ORDER)) {
+      throw new Error(`Unsupported vocabulary browse sort: ${String(sort)}`);
+    }
     if (input.subcategory !== undefined) {
       optionalText(input.subcategory, "Browse subcategory");
     }
@@ -520,7 +531,7 @@ export class PromptVocabDB {
     ).get(...termsFilter.params) as { count: number };
     const rows = this.db.prepare(
       `SELECT * FROM prompt_terms WHERE ${termsFilter.conditions.join(" AND ")}
-       ORDER BY en ASC, id ASC LIMIT ? OFFSET ?`,
+       ORDER BY ${BROWSE_SORT_ORDER[sort]} LIMIT ? OFFSET ?`,
     ).all(...termsFilter.params, limit, offset) as PromptTermRow[];
     const categoryRows = this.db.prepare(
       `SELECT category, COUNT(*) AS count FROM prompt_terms

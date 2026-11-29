@@ -5119,6 +5119,16 @@
       "none": "清空当前字段",
       "browseAll": "完整词库",
       "browseAllCount": "浏览全部 {{count}} 条（分页查看，不再截断）",
+      "range": "已显示 {{from}}–{{to}} / 共 {{total}}",
+      "searchCount": "{{count}} 条匹配",
+      "prevPage": "上一页",
+      "nextPage": "下一页",
+      "sortLabel": "排序",
+      "sort": {
+        "alpha": "字母",
+        "length": "短到长",
+        "newest": "最新入库"
+      },
       "poolSearch": "在当前结果中筛选",
       "poolEmpty": "该字段暂无匹配",
       "fields": "字段",

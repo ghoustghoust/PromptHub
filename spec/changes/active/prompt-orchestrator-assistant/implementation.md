@@ -874,6 +874,43 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   要拆成独立行 + 弹窗需要同时改 6 个知识包 e2e，留作单独批次。
 - **未验证**：弹窗在 900px 窄窗下的宽度与滚动未截图；色卡行在视频任务下的禁用态未单独截图。
 
+#### 5.42 工作台移除知识包与色卡（2026-11-29）
+
+- **边界调整**：知识包与色卡不再在提示词编排助手工作台展示，也不再参与 `promptOrchestrator.run`
+  的输入。写作层（预设/自定义文本）保留；底层知识包表、导入/查询服务、色卡表、缩略图与注入能力
+  全部保留，等待独立的 Session/Library 界面重新接入。
+- **界面**：删除写作层面板内的「知识包」区块、导入入口、项目类型（contract 组）与模块勾选；
+  删除左栏色卡行与色卡弹窗。`PromptReferencePicker` 组件本身保留，但不再被工作台引用。
+- **运行**：`buildInput()` 不再发送 `knowledgeModules` 和 `referenceStyles`；任务合同、规则卡、
+  写作层、词条、图生参考图片与流程输入保持不变。删除 contract 组阻断、知识包互斥阻断，以及
+  写作层预算中的知识/契约 token 累加，避免陈旧选择在不可见状态下阻断运行。
+- **数据**：工作区状态仍加载并保存 `knowledgePackIds`、`knowledgeModuleIds`、
+  `knowledgeContractGroup`、`referenceItemIds`，仅用于保留用户已有选择；当前不展示、不注入。
+- **测试**：新增 `use-prompt-orchestrator-removed-resources.test.tsx`，断言不加载知识包/色卡目录、
+  run 输入不含 `knowledgeModules`/`referenceStyles`、陈旧 ID 不阻断运行且仍被持久化；改写
+  `use-prompt-orchestrator-resource-scope.test.tsx` 保留写作层与画师管线用例；更新
+  `orchestrator-video-resource-scope.spec.ts` 断言两处入口不存在；删除已失效的知识包/色卡
+  单测与 8 个 e2e 文件。
+- **验证**：`typecheck`、`typecheck:tests` 通过；定向单测 14 例通过（新增/改写的两个文件）。
+  未运行生产构建、全量 unit 与真实窗口 e2e；`lint` 结果见提交记录。
+- **遗留**：Session/Library 尚未建立，知识包与色卡当前没有用户入口；重新接入时需要按
+  「参考为原子单位、过程式 Skill 走会话、词条留选材台」重新设计，而不是恢复原面板。
+
+#### 5.43 工作台移除共享事实（2026-11-29）
+
+- **边界**：共享事实不再在单条工作台展示，也不再随 `promptOrchestrator.run` 发送。它原本是
+  七行文本（主体/动作/场景/构图/光线/调色/连续性）加约束，编译成同一段 system 文本后拼接
+  目标模型规则卡；不包含 LoRA、底模或任何模型参数。
+- **保留**：`PromptSharedSemantics` 类型、`workspaceSharedSemantics` 校验、工作区
+  `sharedSemantics` 持久化、`compileSharedSemantics` / `compileModelPrompt` 与直接 API 调用
+  全部保留，等待 Session/流程按步骤复用。
+- **测试**：移除共享事实面板的真实窗口用例；`use-prompt-orchestrator-removed-resources`
+  增加断言：存储中的共享事实不再进入 run 输入，但仍随工作区保存。直接调用 API 的共享语义
+  用例与编译器单测保留。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`、定向单测与生产构建通过；真实窗口用例
+  `orchestrator-video-resource-scope` 仍通过。
+- **遗留**：共享事实当前没有用户入口；重新接入时应放在 Session/流程，而不是单条改写页。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

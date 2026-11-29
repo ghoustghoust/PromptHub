@@ -5,7 +5,7 @@ import path from "path";
 
 import { captureAppPage, closePromptHub, launchPromptHub, setAppSettings } from "./helpers/electron";
 
-const SCREENSHOT_DIR = path.resolve(__dirname, "../../../../outputs/prompt-new-rollback-20261126");
+const SCREENSHOT_DIR = path.resolve(__dirname, "../../../../outputs/prompt-new-resource-removal-20261129");
 
 async function resize(
   app: ElectronApplication,
@@ -19,7 +19,7 @@ async function resize(
   }, { width, height });
 }
 
-test("video tasks keep the writing layer, knowledge packs and color cards usable", async () => {
+test("video tasks keep the writing layer but no longer show knowledge packs, color cards or shared facts", async () => {
   test.setTimeout(180_000);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-video-scope-"));
   const profile = path.join(root, "profile");
@@ -40,12 +40,12 @@ test("video tasks keep the writing layer, knowledge packs and color cards usable
     await expect(page.getByTestId("orchestrator-mode-guide")).toContainText("Text-to-video");
     await expect(page.getByLabel("Artist pipeline")).toHaveCount(0);
 
-    // The shared resources must stay visible and editable in a video task.
+    // Knowledge packs, color cards and shared facts were removed from the
+    // workbench. The writing layer remains available for plain text injection.
     await expect(page.getByTestId("orchestrator-writing-layer")).toBeVisible();
-    await expect(page.getByTestId("writing-layer-knowledge")).toBeVisible();
-    await page.getByTestId("orchestrator-material-reference").click();
-    await expect(page.getByTestId("orchestrator-reference-picker")).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("writing-layer-knowledge")).toHaveCount(0);
+    await expect(page.getByTestId("orchestrator-material-reference")).toHaveCount(0);
+    await expect(page.getByTestId("orchestrator-shared-facts")).toHaveCount(0);
 
     // Selection must happen in a role/unit context. A global asset count has no
     // effect on the run, and the withdrawn importer must not remain half-wired.

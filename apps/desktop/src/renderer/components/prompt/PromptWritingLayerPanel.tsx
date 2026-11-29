@@ -1,21 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
-  PromptKnowledgeContractGroup,
-  PromptKnowledgeImportCommitResult,
-  PromptKnowledgeImportPreview,
-  PromptKnowledgeModule,
-  PromptKnowledgePack,
   PromptWritingLayerBudgetPreview,
   PromptWritingPreset,
   PromptWritingPresetSummary,
 } from "@prompthub/shared/types";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
-import { Trash2Icon } from "lucide-react";
 import { Select } from "../ui/Select";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
-import { Modal } from "../ui/Modal";
 import { Textarea } from "../ui/Textarea";
 import {
   EMPTY_WRITING_LAYER,
@@ -40,27 +33,9 @@ interface Props {
   contextLocked: boolean;
   budget: PromptWritingLayerBudgetPreview | null;
   budgetError: string;
-  knowledgePacks: PromptKnowledgePack[];
-  knowledgeModulesByPack: Record<string, PromptKnowledgeModule[]>;
-  knowledgePackIds: string[];
-  knowledgeModuleIds: string[];
-  /** Tokens of the selected modules; they share the same layer budget. */
-  knowledgeTokens: number;
-  /** Contract modules of the selected packs; always-on, never selectable. */
-  contractModules: PromptKnowledgeModule[];
-  contractTokens: number;
-  /** Project type used to select one contract group; empty means none chosen. */
-  contractGroup?: PromptKnowledgeContractGroup;
-  hasGroupedContracts: boolean;
-  knowledgeError?: string;
   onSelectionChange: (next: WritingLayerSelection) => void;
   onTextChange: (text: string, source: string | null) => void;
   onContextTokensChange: (value: number) => void;
-  onToggleKnowledgePack: (id: string) => void;
-  onToggleKnowledgeModule: (id: string) => void;
-  onContractGroupChange: (group: PromptKnowledgeContractGroup | undefined) => void;
-  onImportKnowledgePack: (preview: PromptKnowledgeImportPreview) => Promise<PromptKnowledgeImportCommitResult | null>;
-  onDeleteKnowledgePack: (id: string) => Promise<void>;
 }
 
 /**
@@ -77,24 +52,9 @@ export function PromptWritingLayerPanel({
   contextLocked,
   budget,
   budgetError,
-  knowledgePacks,
-  knowledgeModulesByPack,
-  knowledgePackIds,
-  knowledgeModuleIds,
-  knowledgeTokens,
-  contractModules,
-  contractTokens,
-  contractGroup,
-  hasGroupedContracts,
-  knowledgeError = "",
   onSelectionChange,
   onTextChange,
   onContextTokensChange,
-  onToggleKnowledgePack,
-  onToggleKnowledgeModule,
-  onContractGroupChange,
-  onImportKnowledgePack,
-  onDeleteKnowledgePack,
 }: Props) {
   const { t } = useTranslation();
   const [summaries, setSummaries] = useState<PromptWritingPresetSummary[]>([]);
@@ -106,13 +66,6 @@ export function PromptWritingLayerPanel({
   const [editText, setEditText] = useState("");
   const [saving, setSaving] = useState(false);
   const [editNotice, setEditNotice] = useState("");
-  const directoryInputRef = useRef<HTMLInputElement>(null);
-  const [knowledgePreview, setKnowledgePreview] = useState<PromptKnowledgeImportPreview | null>(null);
-  const [knowledgeImportOpen, setKnowledgeImportOpen] = useState(false);
-  const [previewingPack, setPreviewingPack] = useState(false);
-  const [importingPack, setImportingPack] = useState(false);
-  const [knowledgeImportError, setKnowledgeImportError] = useState("");
-  const [knowledgeNotice, setKnowledgeNotice] = useState("");
 
   const api = window.api.promptWritingPresets;
 
@@ -248,82 +201,7 @@ export function PromptWritingLayerPanel({
     applySelection({ ...selection, sectionIds: ids });
   };
 
-  useEffect(() => {
-    const input = directoryInputRef.current;
-    if (!input) return;
-    // React has no typed prop for the directory picker.
-    input.setAttribute("webkitdirectory", "");
-    input.setAttribute("directory", "");
-  }, []);
-
-  async function previewKnowledgeDirectory(file: File | undefined): Promise<void> {
-    if (!file) return;
-    const absolutePath = window.electron?.getPathForFile?.(file) ?? "";
-    const separator = Math.max(absolutePath.lastIndexOf("/"), absolutePath.lastIndexOf("\\"));
-    const rootPath = separator > 0 ? absolutePath.slice(0, separator) : "";
-    setKnowledgeNotice("");
-    setKnowledgeImportError("");
-    if (!rootPath) {
-      setKnowledgeImportError(t("orchestrator.writingLayer.directoryFailed"));
-      return;
-    }
-    setPreviewingPack(true);
-    try {
-      const reply = await window.api.promptKnowledge.previewPack({ rootPath });
-      if (reply.ok !== true) {
-        setKnowledgeImportError(reply.error.message);
-        return;
-      }
-      setKnowledgePreview(reply.data);
-      setKnowledgeImportOpen(true);
-    } catch (cause) {
-      setKnowledgeImportError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setPreviewingPack(false);
-    }
-  }
-
-  async function confirmKnowledgeImport(): Promise<void> {
-    if (!knowledgePreview) return;
-    setImportingPack(true);
-    setKnowledgeImportError("");
-    try {
-      const result = await onImportKnowledgePack(knowledgePreview);
-      if (!result) {
-        setKnowledgeImportError(t("orchestrator.writingLayer.importFailed"));
-        return;
-      }
-      setKnowledgeImportOpen(false);
-      setKnowledgePreview(null);
-      setKnowledgeNotice(
-        t("orchestrator.writingLayer.importDone", { count: result.moduleCount }),
-      );
-    } finally {
-      setImportingPack(false);
-    }
-  }
-
-  function setPreviewModuleRole(
-    packIndex: number,
-    moduleIndex: number,
-    role: PromptKnowledgeModule["role"],
-  ): void {
-    setKnowledgePreview((current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        packs: current.packs.map((pack, index) => index !== packIndex
-          ? pack
-          : {
-              ...pack,
-              modules: pack.modules.map((module, modulePosition) =>
-                modulePosition === moduleIndex ? { ...module, role } : module),
-            }),
-      };
-    });
-  }
-
-  const usedTokens = estimatePromptTokens(text) + knowledgeTokens + contractTokens;
+  const usedTokens = estimatePromptTokens(text);
   const budgetTokens = budget?.budgetTokens ?? null;
   const overBudget = budgetTokens !== null && usedTokens > budgetTokens;
   const percent = budgetTokens && budgetTokens > 0
@@ -420,177 +298,6 @@ export function PromptWritingLayerPanel({
         </p>
       )}
       {budgetError && <p className="text-xs text-destructive">{budgetError}</p>}
-
-      <div className="space-y-2 rounded-md border border-border/60 p-2" data-testid="writing-layer-knowledge">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium">{t("orchestrator.writingLayer.knowledgeTitle")}</span>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground" data-testid="writing-layer-knowledge-tokens">
-              {t("orchestrator.writingLayer.knowledgeTokens", { tokens: knowledgeTokens })}
-            </span>
-            {contractTokens > 0 && (
-              <span className="text-[11px] text-muted-foreground" data-testid="writing-layer-contract-tokens">
-                {t("orchestrator.writingLayer.contractTokens", { tokens: contractTokens })}
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => directoryInputRef.current?.click()}
-              disabled={disabled || previewingPack}
-              data-testid="writing-layer-knowledge-import"
-            >
-              {previewingPack
-                ? t("orchestrator.writingLayer.importPreviewing")
-                : t("orchestrator.writingLayer.importPack")}
-            </Button>
-          </div>
-        </div>
-        <input
-          ref={directoryInputRef}
-          type="file"
-          className="hidden"
-          data-testid="writing-layer-knowledge-directory"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            void previewKnowledgeDirectory(file);
-          }}
-        />
-        <p className="text-[11px] text-muted-foreground">
-          {t("orchestrator.writingLayer.knowledgeHint")}
-        </p>
-        {hasGroupedContracts && (
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-1" data-testid="writing-layer-contract-groups">
-              <span className="text-[11px] text-muted-foreground">
-                {t("orchestrator.writingLayer.contractGroupLabel")}
-              </span>
-              {(["script", "storyboard", "novel"] as const).map((group) => (
-                <button
-                  key={group}
-                  type="button"
-                  aria-pressed={contractGroup === group}
-                  onClick={() => onContractGroupChange(contractGroup === group ? undefined : group)}
-                  disabled={disabled}
-                  className={`rounded border px-1.5 py-0.5 text-[11px] transition-colors ${
-                    contractGroup === group
-                      ? "border-primary/50 bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:text-foreground"
-                  }`}
-                  data-testid={`writing-layer-contract-group-${group}`}
-                >
-                  {t(`orchestrator.writingLayer.groups.${group}`)}
-                </button>
-              ))}
-            </div>
-            {!contractGroup && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400" data-testid="writing-layer-contract-group-hint">
-                {t("orchestrator.writingLayer.contractGroupHint")}
-              </p>
-            )}
-          </div>
-        )}
-        {knowledgePacks.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground" data-testid="writing-layer-knowledge-empty">
-            {t("orchestrator.writingLayer.knowledgeEmpty")}
-          </p>
-        ) : (
-          <div className="max-h-44 space-y-1 overflow-y-auto">
-            {knowledgePacks.map((pack) => {
-              const selected = knowledgePackIds.includes(pack.id);
-              const modules = knowledgeModulesByPack[pack.id] ?? [];
-              return (
-                <div key={pack.id}>
-                  <div className="flex items-center gap-1">
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded px-1 py-1 text-[11px] hover:bg-muted/30">
-                      <input
-                        type="checkbox"
-                        checked={selected}
-                        onChange={() => onToggleKnowledgePack(pack.id)}
-                        disabled={disabled}
-                        data-testid={`writing-layer-knowledge-pack-${pack.id}`}
-                      />
-                      <span className="min-w-0 flex-1 truncate font-medium" title={pack.name}>
-                        {pack.name}
-                      </span>
-                      <span className="shrink-0 text-muted-foreground">
-                        {pack.version ? `v${pack.version}` : pack.kind}
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
-                      aria-label={t("orchestrator.writingLayer.deletePack", { name: pack.name })}
-                      title={t("orchestrator.writingLayer.deletePack", { name: pack.name })}
-                      onClick={() => void onDeleteKnowledgePack(pack.id)}
-                      disabled={disabled}
-                      data-testid={`writing-layer-knowledge-delete-${pack.id}`}
-                    >
-                      <Trash2Icon className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  {selected && (
-                    <div className="ml-5 space-y-0.5 border-l border-border/60 pl-2">
-                      {modules.length === 0 ? (
-                        <p className="py-1 text-[10px] text-muted-foreground">
-                          {t("orchestrator.writingLayer.knowledgeLoadingModules")}
-                        </p>
-                      ) : (
-                        <>
-                          {contractModules
-                            .filter((module) => module.packId === pack.id)
-                            .map((module) => (
-                              <div
-                                key={module.id}
-                                className="flex items-center gap-2 rounded px-1 py-0.5 text-[11px] text-muted-foreground"
-                                data-testid={`writing-layer-knowledge-contract-${module.id}`}
-                              >
-                                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px]">
-                                  {t("orchestrator.writingLayer.contractBadge")}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate" title={module.title}>
-                                  {module.title}
-                                </span>
-                                <span className="shrink-0 text-[10px]">{module.tokens}</span>
-                              </div>
-                            ))}
-                          {modules
-                            .filter((module) => module.role === "knowledge")
-                            .map((module) => (
-                              <label
-                                key={module.id}
-                                className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-[11px] hover:bg-muted/30"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={knowledgeModuleIds.includes(module.id)}
-                                  onChange={() => onToggleKnowledgeModule(module.id)}
-                                  disabled={disabled}
-                                  data-testid={`writing-layer-knowledge-module-${module.id}`}
-                                />
-                                <span className="min-w-0 flex-1 truncate" title={module.title}>
-                                  {module.title}
-                                </span>
-                                <span className="shrink-0 text-[10px] text-muted-foreground">
-                                  {module.layer ?? "H"} · {module.tokens}
-                                </span>
-                              </label>
-                            ))}
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {knowledgeError && <p className="text-xs text-destructive">{knowledgeError}</p>}
-        {knowledgeNotice && (
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400">{knowledgeNotice}</p>
-        )}
-      </div>
 
       {selection.mode === "preset" ? (
         <div className="space-y-2">
@@ -818,136 +525,6 @@ export function PromptWritingLayerPanel({
         </div>
       )}
 
-      <Modal
-        isOpen={knowledgeImportOpen}
-        onClose={() => {
-          if (importingPack) return;
-          setKnowledgeImportOpen(false);
-          setKnowledgePreview(null);
-          setKnowledgeImportError("");
-        }}
-        title={t("orchestrator.writingLayer.importTitle")}
-        size="lg"
-        footer={(
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setKnowledgeImportOpen(false);
-                setKnowledgePreview(null);
-                setKnowledgeImportError("");
-              }}
-              disabled={importingPack}
-            >
-              {t("orchestrator.writingLayer.importCancel")}
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => void confirmKnowledgeImport()}
-              disabled={importingPack || !knowledgePreview}
-              data-testid="knowledge-import-confirm"
-            >
-              {importingPack
-                ? t("orchestrator.writingLayer.importing")
-                : t("orchestrator.writingLayer.importConfirm")}
-            </Button>
-          </div>
-        )}
-      >
-        {knowledgePreview && (
-          <div className="space-y-3 text-xs" data-testid="knowledge-import-dialog">
-            <div className="rounded-md border border-border/70 p-2">
-              <p className="font-medium">
-                {knowledgePreview.packs.map((pack) => pack.name).join(", ")}
-              </p>
-              <p className="text-muted-foreground">
-                {t("orchestrator.writingLayer.importSummary", {
-                  modules: knowledgePreview.moduleCount,
-                  tokens: knowledgePreview.totalTokens,
-                  bytes: knowledgePreview.totalBytes,
-                })}
-              </p>
-            </div>
-            <div>
-              <p className="mb-1 font-medium">{t("orchestrator.writingLayer.importModulesTitle")}</p>
-              <ul className="max-h-52 space-y-1 overflow-y-auto" data-testid="knowledge-import-modules">
-                {knowledgePreview.packs.flatMap((pack, packIndex) =>
-                  pack.modules.map((module, moduleIndex) => (
-                    <li
-                      key={`${packIndex}-${module.moduleKey}-${moduleIndex}`}
-                      className="flex items-center gap-2 rounded px-1 py-0.5"
-                    >
-                      <span className="min-w-0 flex-1 truncate" title={module.title}>
-                        {module.title}
-                      </span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">
-                        {module.layer} · {module.tokens}
-                      </span>
-                      <select
-                        className="shrink-0 rounded border border-border bg-background px-1 py-0.5 text-[11px]"
-                        value={module.role}
-                        onChange={(event) =>
-                          setPreviewModuleRole(
-                            packIndex,
-                            moduleIndex,
-                            event.target.value as PromptKnowledgeModule["role"],
-                          )
-                        }
-                        data-testid={`knowledge-import-role-${packIndex}-${moduleIndex}`}
-                      >
-                        {(["contract", "knowledge", "reference"] as const).map((role) => (
-                          <option key={role} value={role}>
-                            {t(`orchestrator.writingLayer.roles.${role}`)}
-                          </option>
-                        ))}
-                      </select>
-                    </li>
-                  )),
-                )}
-              </ul>
-            </div>
-            <div>
-              <p className="mb-1 font-medium">{t("orchestrator.writingLayer.importConflictTitle")}</p>
-              {knowledgePreview.conflicts.length === 0 ? (
-                <p className="text-muted-foreground" data-testid="knowledge-import-conflicts">
-                  {t("orchestrator.writingLayer.importNoConflicts")}
-                </p>
-              ) : (
-                <ul className="max-h-28 space-y-1 overflow-y-auto" data-testid="knowledge-import-conflicts">
-                  {knowledgePreview.conflicts.map((conflict, index) => (
-                    <li key={`${conflict.packName}-${conflict.moduleKey}-${index}`} className="text-muted-foreground">
-                      {conflict.packName} · {conflict.moduleKey} · {conflict.reason}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div>
-              <p className="mb-1 font-medium">{t("orchestrator.writingLayer.importSkippedTitle")}</p>
-              {knowledgePreview.skipped.length === 0 ? (
-                <p className="text-muted-foreground" data-testid="knowledge-import-skipped">
-                  {t("orchestrator.writingLayer.importNothingSkipped")}
-                </p>
-              ) : (
-                <ul className="max-h-28 space-y-1 overflow-y-auto" data-testid="knowledge-import-skipped">
-                  {knowledgePreview.skipped.map((entry, index) => (
-                    <li key={`${entry.path}-${index}`} className="text-muted-foreground">
-                      {entry.path} · {entry.reason}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            {knowledgeImportError && (
-              <p className="text-xs text-destructive" data-testid="knowledge-import-error">
-                {knowledgeImportError}
-              </p>
-            )}
-          </div>
-        )}
-      </Modal>
     </div>
   );
 }

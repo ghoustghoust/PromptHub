@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ChevronDownIcon,
-  ChevronRightIcon,
   ChevronUpIcon,
   FilePlus2Icon,
   LoaderCircleIcon,
@@ -15,7 +14,6 @@ import { supportsReferenceImages } from "@prompthub/shared/types";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
-import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 import { useToast } from "../ui/Toast";
@@ -30,12 +28,10 @@ import { PromptReferenceImageInput } from "./PromptReferenceImageInput";
 import { PromptVideoFields } from "./PromptVideoFields";
 import { PromptTermPicker } from "./PromptTermPicker";
 import { PromptAssetGallery } from "./PromptAssetGallery";
-import { SharedFactsPanel } from "./SharedFactsPanel";
 import { ScriptFlowPanel } from "./ScriptFlowPanel";
 import { StepContextPanel } from "./StepContextPanel";
 import { PromptMossLayoutCanvas } from "./PromptMossLayoutCanvas";
 import { PromptWritingLayerPanel } from "./PromptWritingLayerPanel";
-import { PromptReferencePicker } from "./PromptReferencePicker";
 import { PromptTaskContractPanel } from "./PromptTaskContractPanel";
 import {
   PREFAB_CATEGORIES,
@@ -371,7 +367,6 @@ export function PromptOrchestratorWorkbench() {
   const [pickerExpanded, setPickerExpanded] = useState(false);
   const [intentCollapsed, setIntentCollapsed] = useState(false);
   const [workspaceTab, setWorkspaceTab] = useState<"picker" | "canvas" | "gallery">("picker");
-  const [materialPanel, setMaterialPanel] = useState<"reference" | null>(null);
   const [resultWidth, setResultWidth] = useState(520);
   const [wideLayout, setWideLayout] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(min-width: 1440px)").matches,
@@ -530,11 +525,6 @@ export function PromptOrchestratorWorkbench() {
             </div>
             <p className="text-[11px] text-muted-foreground">{t("orchestrator.shared.hint")}</p>
           </div>
-          <SharedFactsPanel
-            value={state.sharedSemantics}
-            onChange={state.setSharedSemantics}
-            disabled={state.isRunning}
-          />
           <SelectControl
             label={t("orchestrator.mode")}
             value={state.mode}
@@ -610,48 +600,10 @@ export function PromptOrchestratorWorkbench() {
               contextLocked={state.modelSource === "local"}
               budget={state.layerBudget}
               budgetError={state.layerBudgetError}
-              knowledgePacks={state.knowledgePacks}
-              knowledgeModulesByPack={state.knowledgeModulesByPack}
-              knowledgePackIds={state.knowledgePackIds}
-              knowledgeModuleIds={state.knowledgeModuleIds}
-              knowledgeTokens={state.knowledgeTokens}
-              contractModules={state.contractModules}
-              contractTokens={state.contractTokens}
-              contractGroup={state.knowledgeContractGroup}
-              hasGroupedContracts={state.hasGroupedContracts}
-              knowledgeError={state.knowledgeError}
               onSelectionChange={state.setWritingLayer}
               onTextChange={state.updateSystemLayerWithSource}
               onContextTokensChange={state.setLayerContextTokens}
-              onToggleKnowledgePack={state.toggleKnowledgePack}
-              onToggleKnowledgeModule={state.toggleKnowledgeModule}
-              onContractGroupChange={state.setKnowledgeContractGroup}
-              onImportKnowledgePack={state.importKnowledgePack}
-              onDeleteKnowledgePack={state.deleteKnowledgePack}
             />
-            <button
-              type="button"
-              className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-left transition-colors hover:border-primary/40 disabled:opacity-50"
-              onClick={() => setMaterialPanel("reference")}
-              disabled={state.isRunning}
-              data-testid="orchestrator-material-reference"
-            >
-              <span className="min-w-0">
-                <span className="block truncate text-xs font-medium">
-                  {t("orchestrator.materials.reference.title")}
-                </span>
-                <span className="block truncate text-[11px] text-muted-foreground">
-                  {t("orchestrator.materials.reference.summary", {
-                    selected: state.referenceItemIds.length,
-                    tokens: state.referenceTokens,
-                  })}
-                </span>
-              </span>
-              <ChevronRightIcon
-                className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </button>
           </div>          <div className="space-y-1.5">
             <span className="text-xs font-medium text-foreground">
               {t("orchestrator.modelSource.label")}
@@ -1174,23 +1126,6 @@ export function PromptOrchestratorWorkbench() {
           </div>
         )}
       </div>
-      <Modal
-        isOpen={materialPanel === "reference"}
-        onClose={() => setMaterialPanel(null)}
-        title={t("orchestrator.materials.reference.title")}
-        size="lg"
-      >
-        <div className="max-h-[70vh] overflow-y-auto pr-1" data-testid="orchestrator-material-reference-dialog">
-          <PromptReferencePicker
-            items={state.referenceItems}
-            selectedIds={state.referenceItemIds}
-            referenceTokens={state.referenceTokens}
-            onToggle={state.toggleReferenceItem}
-            error={state.referenceError}
-            disabled={state.isRunning}
-          />
-        </div>
-      </Modal>
     </div>
   );
 }

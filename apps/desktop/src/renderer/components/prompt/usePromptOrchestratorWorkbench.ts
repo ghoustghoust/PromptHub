@@ -5,10 +5,6 @@ import type {
   PromptGuidanceMode,
   PromptKnowledgeContractGroup,
   PromptSharedSemantics,
-  PromptKnowledgeImportCommitResult,
-  PromptKnowledgeImportPreview,
-  PromptKnowledgeModule,
-  PromptKnowledgePack,
   PromptMossLayoutBox,
   PromptOrchestrationInput,
   PromptOrchestrationMode,
@@ -18,7 +14,6 @@ import type {
   PromptOrchestratorStreamEvent,
   PromptOrchestratorStreamStage,
   PromptPickerTermState,
-  PromptReferenceItem,
   PromptSkillDraft,
   PromptTermDomain,
   PromptVideoOrchestrationInput,
@@ -27,13 +22,11 @@ import type {
 } from "@prompthub/shared/types";
 import { supportsReferenceImages } from "@prompthub/shared/types";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
-import { buildReferenceStyleText } from "@prompthub/shared/utils/prompt-reference";
 import { resolvePromptTaskContract } from "@prompthub/shared/utils/prompt-task-contract";
 import {
   base64ToBlob,
   downscaleImageToDataUrl,
 } from "../../utils/image-downscale";
-import { findKnowledgeSkillConflict } from "./knowledge-skill-conflict";
 import { useScriptFlow } from "./useScriptFlow";
 import { useSettingsStore } from "../../stores/settings.store";
 import { LOCAL_LLAMA_MODEL_ID } from "../../stores/settings/settings-ai-actions";
@@ -169,25 +162,17 @@ export function usePromptOrchestratorWorkbench() {
   const [systemLayer, setSystemLayer] = useState("");
   const [systemLayerSource, setSystemLayerSource] = useState<string | undefined>();
   const [writingLayer, setWritingLayer] = useState<WritingLayerSelection>(EMPTY_WRITING_LAYER);
-  const [knowledgePacks, setKnowledgePacks] = useState<PromptKnowledgePack[]>([]);
-  const [knowledgeModulesByPack, setKnowledgeModulesByPack] = useState<
-    Record<string, PromptKnowledgeModule[]>
-  >({});
   const [knowledgePackIds, setKnowledgePackIds] = useState<string[]>([]);
   const [knowledgeModuleIds, setKnowledgeModuleIds] = useState<string[]>([]);
   const [knowledgeContractGroup, setKnowledgeContractGroup] = useState<
     PromptKnowledgeContractGroup | undefined
   >();
-  const [referenceItems, setReferenceItems] = useState<PromptReferenceItem[]>([]);
   const [referenceItemIds, setReferenceItemIds] = useState<string[]>([]);
   /** Content range of the rule card; false keeps the all-ages default. */
   const [allowAdult, setAllowAdult] = useState(false);
   /** Upstream scene facts shared by every target model in this step. */
   const [sharedSemantics, setSharedSemantics] = useState<PromptSharedSemantics>({});
   const scriptFlow = useScriptFlow();
-  const [referenceError, setReferenceError] = useState("");
-  const [knowledgeError, setKnowledgeError] = useState("");
-  const knowledgeLoading = useRef(new Set<string>());
   const [layerContextTokens, setLayerContextTokens] = useState(8192);
   const [layerBudget, setLayerBudget] = useState<PromptWritingLayerBudgetPreview | null>(null);
   const [layerBudgetError, setLayerBudgetError] = useState("");
@@ -288,252 +273,6 @@ export function usePromptOrchestratorWorkbench() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    void window.api.promptKnowledge
-      .listPacks()
-      .then((reply) => {
-        if (!active) return;
-        if (reply.ok === true) setKnowledgePacks(reply.data);
-        else setKnowledgeError(reply.error.message);
-      })
-      .catch((cause: unknown) => {
-        if (active) setKnowledgeError(cause instanceof Error ? cause.message : String(cause));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    void window.api.promptReference
-      .list()
-      .then((reply) => {
-        if (!active) return;
-        if (reply.ok === true) setReferenceItems(reply.data);
-        else setReferenceError(reply.error.message);
-      })
-      .catch((cause: unknown) => {
-        if (active) setReferenceError(cause instanceof Error ? cause.message : String(cause));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const selectedReferenceItems = useMemo(() => {
-    const byId = new Map(referenceItems.map((item) => [item.id, item]));
-    return referenceItemIds
-      .map((id) => byId.get(id))
-      .filter((item): item is PromptReferenceItem => Boolean(item));
-  }, [referenceItemIds, referenceItems]);
-
-  const referenceStyles = useMemo(
-    () => selectedReferenceItems.map((item) => ({
-      id: item.id,
-      nameZh: item.nameZh,
-      ...(item.nameEn ? { nameEn: item.nameEn } : {}),
-      category: item.category,
-      summary: item.summary,
-      palette: item.palette,
-      ...(item.style && Object.keys(item.style).length > 0 ? { style: item.style } : {}),
-    })),
-    [selectedReferenceItems],
-  );
-  const referenceTokens = useMemo(
-    () => estimatePromptTokens(buildReferenceStyleText(referenceStyles)),
-    [referenceStyles],
-  );
-
-  function toggleReferenceItem(id: string): void {
-    setReferenceItemIds((current) => {
-      if (current.includes(id)) return current.filter((entry) => entry !== id);
-      if (current.length >= 3) return current;
-      return [...current, id];
-    });
-  }
-  useEffect(() => {
-    const missing = knowledgePackIds.filter(
-      (id) => !knowledgeModulesByPack[id] && !knowledgeLoading.current.has(id),
-    );
-    if (missing.length === 0) return;
-    let active = true;
-    for (const id of missing) {
-      knowledgeLoading.current.add(id);
-      void window.api.promptKnowledge
-        .listModules(id)
-        .then((reply) => {
-          if (!active) return;
-          if (reply.ok === true) {
-            setKnowledgeModulesByPack((current) => ({ ...current, [id]: reply.data }));
-          } else {
-            setKnowledgeError(reply.error.message);
-          }
-        })
-        .catch((cause: unknown) => {
-          if (active) setKnowledgeError(cause instanceof Error ? cause.message : String(cause));
-        })
-        .finally(() => knowledgeLoading.current.delete(id));
-    }
-    return () => {
-      active = false;
-    };
-  }, [knowledgePackIds, knowledgeModulesByPack]);
-
-  const selectedKnowledgeModules = useMemo(() => {
-    const selected = new Map<string, PromptKnowledgeModule & { packName?: string }>();
-    for (const packId of knowledgePackIds) {
-      const pack = knowledgePacks.find((entry) => entry.id === packId);
-      for (const module of knowledgeModulesByPack[packId] ?? []) {
-        if (!knowledgeModuleIds.includes(module.id)) continue;
-        selected.set(module.id, {
-          ...module,
-          ...(pack ? { packName: pack.name } : {}),
-        });
-      }
-    }
-    return [...selected.values()];
-  }, [knowledgePackIds, knowledgePacks, knowledgeModulesByPack, knowledgeModuleIds]);
-  const knowledgeTokens = useMemo(
-    () => selectedKnowledgeModules.reduce((sum, module) => sum + module.tokens, 0),
-    [selectedKnowledgeModules],
-  );
-  /** Contract modules ship with the selected pack; they cannot be unchecked. */
-  const contractModules = useMemo(() => {
-    const contracts: Array<PromptKnowledgeModule & { packName?: string }> = [];
-    for (const packId of knowledgePackIds) {
-      const pack = knowledgePacks.find((entry) => entry.id === packId);
-      for (const module of knowledgeModulesByPack[packId] ?? []) {
-        if (module.role !== "contract") continue;
-        const groups = module.contractGroups ?? [];
-        // A contract only auto-applies when it declares this stage. A contract
-        // without groups cannot prove it belongs here, so it stays out instead
-        // of leaking into every task.
-        if (!knowledgeContractGroup || !groups.includes(knowledgeContractGroup)) {
-          continue;
-        }
-        contracts.push({
-          ...module,
-          ...(pack ? { packName: pack.name } : {}),
-        });
-      }
-    }
-    return contracts;
-  }, [knowledgePackIds, knowledgePacks, knowledgeModulesByPack, knowledgeContractGroup]);
-  const hasGroupedContracts = useMemo(
-    () => knowledgePackIds.some((packId) =>
-      (knowledgeModulesByPack[packId] ?? []).some(
-        (module) => module.role === "contract" && (module.contractGroups ?? []).length > 0,
-      )),
-    [knowledgePackIds, knowledgeModulesByPack],
-  );
-  const contractTokens = useMemo(
-    () => contractModules.reduce((sum, module) => sum + module.tokens, 0),
-    [contractModules],
-  );
-  const knowledgeSkillConflict = useMemo(
-    () => findKnowledgeSkillConflict(contractModules),
-    [contractModules],
-  );
-  const activeKnowledgeModules = useMemo(() => {
-    const byId = new Map<string, PromptKnowledgeModule & { packName?: string }>();
-    for (const module of [...contractModules, ...selectedKnowledgeModules]) {
-      if (!byId.has(module.id)) byId.set(module.id, module);
-    }
-    return [...byId.values()];
-  }, [contractModules, selectedKnowledgeModules]);
-
-  function toggleKnowledgePack(id: string): void {
-    const selected = knowledgePackIds.includes(id);
-    setKnowledgePackIds(selected
-      ? knowledgePackIds.filter((entry) => entry !== id)
-      : [...knowledgePackIds, id]);
-    if (selected) {
-      const removed = new Set((knowledgeModulesByPack[id] ?? []).map((module) => module.id));
-      if (removed.size > 0) {
-        setKnowledgeModuleIds((current) => current.filter((moduleId) => !removed.has(moduleId)));
-      }
-    }
-  }
-
-  function toggleKnowledgeModule(id: string): void {
-    setKnowledgeModuleIds((current) => current.includes(id)
-      ? current.filter((entry) => entry !== id)
-      : [...current, id]);
-  }
-
-  /**
-   * Writes a previewed pack and refreshes the picker. A re-import replaces the
-   * pack at the same source path, so its old id and module selection are dropped.
-   */
-  async function importKnowledgePack(
-    preview: PromptKnowledgeImportPreview,
-  ): Promise<PromptKnowledgeImportCommitResult | null> {
-    setKnowledgeError("");
-    const reply = await window.api.promptKnowledge.commitImport({ preview });
-    if (reply.ok !== true) {
-      setKnowledgeError(reply.error.message);
-      return null;
-    }
-    const sourcePaths = new Set(preview.packs.map((pack) => pack.sourcePath));
-    const replacedIds = new Set(
-      knowledgePacks
-        .filter((pack) => pack.sourcePath && sourcePaths.has(pack.sourcePath))
-        .map((pack) => pack.id),
-    );
-    const packsReply = await window.api.promptKnowledge.listPacks();
-    if (packsReply.ok === true) setKnowledgePacks(packsReply.data);
-    else setKnowledgeError(packsReply.error.message);
-
-    setKnowledgePackIds((current) => [
-      ...current.filter((id) => !replacedIds.has(id) && !reply.data.packIds.includes(id)),
-      ...reply.data.packIds,
-    ]);
-    if (replacedIds.size > 0) {
-      const removedModules = new Set(
-        [...replacedIds].flatMap((id) =>
-          (knowledgeModulesByPack[id] ?? []).map((module) => module.id)),
-      );
-      if (removedModules.size > 0) {
-        setKnowledgeModuleIds((current) => current.filter((id) => !removedModules.has(id)));
-      }
-    }
-    return reply.data;
-  }
-
-  /** Deletes an imported pack after confirmation and clears its selection. */
-  async function deleteKnowledgePack(id: string): Promise<void> {
-    const pack = knowledgePacks.find((entry) => entry.id === id);
-    const confirmed = await requestConfirmation({
-      title: t("orchestrator.writingLayer.deletePackTitle"),
-      message: t("orchestrator.writingLayer.deletePackMessage", {
-        name: pack?.name ?? id,
-      }),
-      confirmText: t("orchestrator.writingLayer.deletePackConfirm"),
-      variant: "destructive",
-    });
-    if (!confirmed) return;
-    const reply = await window.api.promptKnowledge.removePack(id);
-    if (reply.ok !== true) {
-      setKnowledgeError(reply.error.message);
-      return;
-    }
-    setKnowledgePacks((current) => current.filter((entry) => entry.id !== id));
-    setKnowledgePackIds((current) => current.filter((entry) => entry !== id));
-    const removedModules = new Set(
-      (knowledgeModulesByPack[id] ?? []).map((module) => module.id),
-    );
-    if (removedModules.size > 0) {
-      setKnowledgeModuleIds((current) => current.filter((moduleId) => !removedModules.has(moduleId)));
-    }
-    setKnowledgeModulesByPack((current) => {
-      const next = { ...current };
-      delete next[id];
-      return next;
-    });
-  }
-
-  useEffect(() => {
     if (!workspaceHydrated) return;
     const layoutWidth = Number(mossLayout.width);
     const layoutHeight = Number(mossLayout.height);
@@ -629,7 +368,6 @@ export function usePromptOrchestratorWorkbench() {
           imageCount: referenceImages.length,
           contextTokens: layerContextTokens,
           outputReserveTokens: 4096,
-          referenceTokens,
           allowAdult,
         })
         .then((reply) => {
@@ -657,7 +395,6 @@ export function usePromptOrchestratorWorkbench() {
     vocabularyTokenBudget,
     referenceImages.length,
     layerContextTokens,
-    referenceTokens,
     allowAdult,
   ]);
 
@@ -920,19 +657,7 @@ export function usePromptOrchestratorWorkbench() {
     if (!llmModelId) {
       blockers.push(t("orchestrator.blocker.model"));
     }
-    if (hasGroupedContracts && !knowledgeContractGroup) {
-      blockers.push(t("orchestrator.blocker.contractGroup"));
-    }
-    if (knowledgeSkillConflict) {
-      blockers.push(
-        t("orchestrator.blocker.knowledgeSkillConflict", {
-          group: knowledgeSkillConflict.group,
-          packs: knowledgeSkillConflict.packs.join(", "),
-        }),
-      );
-    }
-    const writingLayerTokens =
-      estimatePromptTokens(systemLayer) + knowledgeTokens + contractTokens;
+    const writingLayerTokens = estimatePromptTokens(systemLayer);
     if (
       writingLayerTokens > 0 &&
       layerBudget &&
@@ -1035,16 +760,12 @@ export function usePromptOrchestratorWorkbench() {
       // pipeline from the H3 rule card, so a stale selection must not leak in.
       ...(targetPipeline && !isVideoTask(mode) ? { targetPipeline } : {}),
       guidanceMode,
-      ...(systemLayer.trim() || activeKnowledgeModules.length > 0
+      ...(systemLayer.trim()
         ? {
-            ...(systemLayer.trim()
-              ? {
-                  systemPromptLayer: systemLayer.trim(),
-                  ...(systemLayerSource ? { systemPromptLayerSource: systemLayerSource } : {}),
-                  ...(writingLayer.mode === "preset" && writingLayer.presetId
-                    ? { systemPromptLayerPresetId: writingLayer.presetId }
-                    : {}),
-                }
+            systemPromptLayer: systemLayer.trim(),
+            ...(systemLayerSource ? { systemPromptLayerSource: systemLayerSource } : {}),
+            ...(writingLayer.mode === "preset" && writingLayer.presetId
+              ? { systemPromptLayerPresetId: writingLayer.presetId }
               : {}),
             systemPromptLayerOutputReserve: 4096,
           }
@@ -1053,26 +774,8 @@ export function usePromptOrchestratorWorkbench() {
       // sent even when no writing layer exists, otherwise a 32K engine is
       // priced as 8K and the final answer gets truncated.
       systemPromptLayerContextSize: layerContextTokens,
-      ...(activeKnowledgeModules.length > 0
-        ? {
-            knowledgeModules: activeKnowledgeModules.map((module) => ({
-              id: module.id,
-              packId: module.packId,
-              ...(module.packName ? { packName: module.packName } : {}),
-              moduleKey: module.moduleKey,
-              title: module.title,
-              ...(module.layer ? { layer: module.layer } : {}),
-              role: module.role,
-              ...(module.contractGroups ? { contractGroups: module.contractGroups } : {}),
-              tokens: module.tokens,
-              content: module.content,
-            })),
-          }
-        : {}),
-      ...(referenceStyles.length > 0 ? { referenceStyles } : {}),
       ...(allowAdult ? { allowAdult: true } : {}),
       ...scriptFlowRunFields(scriptFlow),
-      ...(Object.keys(sharedSemantics).length > 0 ? { sharedSemantics } : {}),
       series: series || undefined,
       ...(domain === "all" ? {} : { domain }),
       outputFormat,
@@ -1481,16 +1184,8 @@ export function usePromptOrchestratorWorkbench() {
     systemLayer, updateSystemLayer, applyLibraryLayer, systemLayerSource,
     updateSystemLayerWithSource,
     writingLayer, setWritingLayer,
-    knowledgePacks, knowledgeModulesByPack,
-    knowledgePackIds, knowledgeModuleIds, knowledgeTokens, contractModules, contractTokens,
-    knowledgeContractGroup, setKnowledgeContractGroup, hasGroupedContracts,
-    knowledgeModules: activeKnowledgeModules, knowledgeError,
-    referenceItems, selectedReferenceItems, referenceItemIds, toggleReferenceItem, referenceTokens, referenceError,
     allowAdult, setAllowAdult,
-    sharedSemantics, setSharedSemantics,
     scriptFlow,
-    toggleKnowledgePack, toggleKnowledgeModule,
-    importKnowledgePack, deleteKnowledgePack,
     layerContextTokens, setLayerContextTokens,
     layerBudget, layerBudgetError,
     libraryPrompts, applyLibraryPrompt,

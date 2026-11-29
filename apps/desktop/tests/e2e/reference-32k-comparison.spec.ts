@@ -27,7 +27,9 @@ async function openOrchestrator(page: Page): Promise<void> {
   await page.waitForLoadState("domcontentloaded");
   const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
   if ((await entry.count()) > 0) await entry.click();
+  await page.getByTestId("orchestrator-material-reference").click();
   await expect(page.getByTestId("orchestrator-reference-picker")).toBeVisible();
+  await page.keyboard.press("Escape");
 }
 
 async function status(page: Page): Promise<Record<string, unknown>> {

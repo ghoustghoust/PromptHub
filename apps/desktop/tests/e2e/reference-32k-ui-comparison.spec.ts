@@ -1,4 +1,4 @@
-﻿import fs from "node:fs";
+import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test, type Page } from "@playwright/test";
@@ -23,6 +23,7 @@ async function openOrchestrator(page: Page): Promise<void> {
   await page.waitForLoadState("domcontentloaded");
   const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
   if ((await entry.count()) > 0) await entry.click();
+  await page.getByTestId("orchestrator-material-reference").click();
   await expect(page.getByTestId("orchestrator-reference-picker")).toBeVisible();
 }
 

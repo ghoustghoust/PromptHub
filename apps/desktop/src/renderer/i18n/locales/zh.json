@@ -5807,6 +5807,12 @@
         "duration": "时长"
       }
     },
+    "materials": {
+      "reference": {
+        "title": "色卡",
+        "summary": "已选 {{selected}}/3 · {{tokens}} token"
+      }
+    },
     "assetLibrary": {
       "kinds": {
         "all": "全部",

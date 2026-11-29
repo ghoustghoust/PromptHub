@@ -5809,6 +5809,12 @@
         "duration": "Duration"
       }
     },
+    "materials": {
+      "reference": {
+        "title": "Color cards",
+        "summary": "{{selected}}/3 selected · {{tokens}} tokens"
+      }
+    },
     "assetLibrary": {
       "kinds": {
         "all": "All",

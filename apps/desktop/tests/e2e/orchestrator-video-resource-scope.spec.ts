@@ -43,7 +43,9 @@ test("video tasks keep the writing layer, knowledge packs and color cards usable
     // The shared resources must stay visible and editable in a video task.
     await expect(page.getByTestId("orchestrator-writing-layer")).toBeVisible();
     await expect(page.getByTestId("writing-layer-knowledge")).toBeVisible();
+    await page.getByTestId("orchestrator-material-reference").click();
     await expect(page.getByTestId("orchestrator-reference-picker")).toBeVisible();
+    await page.keyboard.press("Escape");
 
     // Selection must happen in a role/unit context. A global asset count has no
     // effect on the run, and the withdrawn importer must not remain half-wired.

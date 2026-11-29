@@ -34,6 +34,7 @@ import {
 } from "./database";
 import { registerAllIPC } from "./ipc";
 import { resumeCanonicalStorageAfterRendererMigration } from "./services/renderer-storage-startup";
+import { safeDialogDefaultPath } from "./services/dialog-default-path";
 import { getMinimizeOnLaunchSetting } from "./settings/settings-readers";
 import { bindWindowState, readWindowState } from "./window-state";
 import { readLanguageSetting } from "./settings/language-setting";
@@ -654,6 +655,7 @@ ipcMain.handle("dialog:selectFolder", async () => {
   const result = await dialog.showOpenDialog(mainWindow!, {
     properties: ["openDirectory"],
     title: "选择数据目录",
+    ...(safeDialogDefaultPath() ? { defaultPath: safeDialogDefaultPath() } : {}),
   });
   if (!result.canceled && result.filePaths.length > 0) {
     return result.filePaths[0];

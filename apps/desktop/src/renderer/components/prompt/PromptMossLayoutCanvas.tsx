@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -91,6 +91,30 @@ export function PromptMossLayoutCanvas({
   const [showGrid, setShowGrid] = useState(true);
   const numericWidth = Number(editor.width) || 1024;
   const numericHeight = Number(editor.height) || 1024;
+  const stageHostRef = useRef<HTMLDivElement>(null);
+  /** Fit the stage to the visible area instead of a fixed max width. */
+  const [stageSize, setStageSize] = useState<{ width: number; height: number } | null>(null);
+  useEffect(() => {
+    const host = stageHostRef.current;
+    if (!host) return;
+    const update = () => {
+      const box = host.getBoundingClientRect();
+      const availableWidth = Math.max(120, box.width - 16);
+      const availableHeight = Math.max(120, box.height - 16);
+      const ratio = numericWidth / numericHeight;
+      let width = availableWidth;
+      let height = width / ratio;
+      if (height > availableHeight) {
+        height = availableHeight;
+        width = height * ratio;
+      }
+      setStageSize({ width: Math.floor(width), height: Math.floor(height) });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [numericWidth, numericHeight]);
 
   function point(event: ReactPointerEvent): Point {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -388,12 +412,26 @@ export function PromptMossLayoutCanvas({
             </label>
           </div>
 
-          <div className={`mx-auto w-full ${numericHeight > numericWidth ? "max-w-[440px]" : "max-w-[780px]"}`}>
+          <div
+            ref={stageHostRef}
+            className="flex h-[clamp(240px,52vh,680px)] items-center justify-center"
+            data-testid="moss-layout-stage-host"
+          >
+            <div
+              className="mx-auto"
+              style={
+                stageSize
+                  ? { width: stageSize.width, height: stageSize.height }
+                  : { width: "100%", maxWidth: numericHeight > numericWidth ? 440 : 780 }
+              }
+            >
             <div
               ref={canvasRef}
               className="relative w-full cursor-crosshair touch-none select-none overflow-hidden rounded-md border border-border bg-muted/20"
               style={{
                 aspectRatio: `${numericWidth} / ${numericHeight}`,
+                width: "100%",
+                height: stageSize ? stageSize.height : undefined,
                 backgroundImage: showGrid
                   ? "linear-gradient(to right, color-mix(in srgb, var(--border) 65%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--border) 65%, transparent) 1px, transparent 1px)"
                   : undefined,
@@ -471,6 +509,7 @@ export function PromptMossLayoutCanvas({
               )}
             </div>
           </div>
+            </div>
           <p className="text-[11px] text-muted-foreground">{t("orchestrator.layout.orderHint")}</p>
         </div>
 

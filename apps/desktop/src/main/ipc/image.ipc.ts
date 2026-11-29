@@ -21,6 +21,7 @@ import {
 } from "../services/skill-installer-remote";
 import { getHttpRequestAgent } from "../services/network-proxy";
 import { extractClipboardPaths } from "../services/clipboard-files";
+import { safeDialogDefaultPath } from "../services/dialog-default-path";
 import { getImagesDir, getVideosDir } from "../runtime-paths";
 
 const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u;
@@ -429,6 +430,7 @@ export function registerImageIPC(): void {
   ipcMain.handle(IPC_CHANNELS.DIALOG_SELECT_IMAGE, async (event) => {
     const result = await showSenderOwnedOpenDialog(event, {
       properties: ["openFile", "multiSelections"],
+      ...(safeDialogDefaultPath() ? { defaultPath: safeDialogDefaultPath() } : {}),
       filters: [
         { name: "Images", extensions: ["jpg", "png", "gif", "jpeg", "webp"] },
       ],
@@ -681,6 +683,7 @@ export function registerImageIPC(): void {
   ipcMain.handle(IPC_CHANNELS.DIALOG_SELECT_VIDEO, async (event) => {
     const result = await showSenderOwnedOpenDialog(event, {
       properties: ["openFile", "multiSelections"],
+      ...(safeDialogDefaultPath() ? { defaultPath: safeDialogDefaultPath() } : {}),
       filters: [
         { name: "Videos", extensions: ["mp4", "webm", "mov", "avi", "mkv"] },
       ],

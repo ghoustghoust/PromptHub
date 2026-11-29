@@ -88,6 +88,11 @@ if not exist "%APPDATA%" mkdir "%APPDATA%"
 if errorlevel 1 goto :failed
 if not exist "%LOCALAPPDATA%" mkdir "%LOCALAPPDATA%"
 if errorlevel 1 goto :failed
+rem Windows file dialogs fall back to the profile's Desktop/Documents; create them
+rem so picking an image never reports "location unavailable".
+for %%D in (Desktop Documents Downloads Pictures) do (
+  if not exist "%HOME%\%%D" mkdir "%HOME%\%%D"
+)
 if not exist "%PROMPTHUB_E2E_USER_DATA_DIR%" mkdir "%PROMPTHUB_E2E_USER_DATA_DIR%"
 if errorlevel 1 goto :failed
 

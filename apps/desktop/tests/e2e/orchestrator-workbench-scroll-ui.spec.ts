@@ -85,14 +85,61 @@ test("the term picker keeps a usable height and scrolls at a short window", asyn
     expect(geometry.pickerScrollHeight).toBeGreaterThan(geometry.pickerHeight);
     expect(geometry.workspaceScrollable).toBe(true);
 
-    // Scroll to the end of the picker and select the last chip there.
+    // Scroll to the end of the picker: the top bar and the bottom bar stay.
     await page.getByTestId("term-picker").evaluate((element) => {
       element.scrollTop = element.scrollHeight;
     });
+    const sticky = await page.evaluate(() => {
+      const picker = document.querySelector('[data-testid="term-picker"]') as HTMLElement;
+      const header = document.querySelector('[data-testid="term-picker-header"]') as HTMLElement;
+      const footer = document.querySelector('[data-testid="term-picker-footer"]') as HTMLElement;
+      const pickerBox = picker.getBoundingClientRect();
+      const headerBox = header.getBoundingClientRect();
+      const footerBox = footer.getBoundingClientRect();
+      return {
+        headerPinned: Math.abs(headerBox.top - pickerBox.top) <= 2,
+        footerVisible: footerBox.bottom <= pickerBox.bottom + 1 && footerBox.top >= pickerBox.top,
+        footerInViewport: footerBox.top < window.innerHeight && footerBox.bottom > 0,
+      };
+    });
+    report.sticky = sticky;
+    expect(sticky.headerPinned).toBe(true);
+    expect(sticky.footerVisible).toBe(true);
+
+    const range = await page.getByTestId("term-picker-range").innerText();
+    expect(range).toMatch(/1[–-]\d+ \/ \d+/);
+
     const lastChip = page.locator('[data-testid^="term-chip-"]').last();
     await lastChip.click();
     await expect(page.getByTestId("term-picker-count")).toContainText("1");
     report.selected = true;
+
+    // Page 2 pages through the same filtered set instead of growing the list.
+    const firstChipBefore = await page.locator('[data-testid^="term-chip-"]').first().innerText();
+    await page.getByTestId("term-picker-next").click();
+    await expect(page.getByTestId("term-picker-range")).toContainText("61");
+    const firstChipAfter = await page.locator('[data-testid^="term-chip-"]').first().innerText();
+    expect(firstChipAfter).not.toBe(firstChipBefore);
+
+    // Sorting re-queries the page in the chosen order.
+    await page.getByTestId("term-picker-sort").selectOption("length");
+    await expect(page.getByTestId("term-picker-sort")).toHaveValue("length");
+    await expect(page.getByTestId("term-picker-range")).toContainText("1");
+    report.sorted = true;
+
+    // At a normal window height both pinned bars sit inside the viewport.
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.setSize(1180, 900);
+    });
+    await page.waitForTimeout(500);
+    const footerOnScreen = await page.evaluate(() => {
+      const footer = document.querySelector('[data-testid="term-picker-footer"]') as HTMLElement | null;
+      if (!footer) return false;
+      const box = footer.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= window.innerHeight;
+    });
+    report.footerOnScreenAt900 = footerOnScreen;
+    expect(footerOnScreen).toBe(true);
 
     const shot = await app.evaluate(async ({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows()[0];

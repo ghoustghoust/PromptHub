@@ -4,10 +4,40 @@
 import path from "path";
 import { describe, expect, it } from "vitest";
 
-import { resolveLocalMediaProtocolPath } from "../../../src/main/local-media-protocol";
+import {
+  resolveLocalMediaProtocolPath,
+  resolveReferenceImagePath,
+} from "../../../src/main/local-media-protocol";
+
+describe("resolveReferenceImagePath", () => {
+  const card = path.join(path.sep, "tmp", "refs", "wong.png");
+  const allowed = new Set([path.resolve(card).toLowerCase()]);
+
+  it("resolves only paths present in the imported reference records", () => {
+    expect(
+      resolveReferenceImagePath(
+        `local-reference-image://ref/${encodeURIComponent(card)}`,
+        allowed,
+      ),
+    ).toBe(path.resolve(card));
+    expect(
+      resolveReferenceImagePath(
+        `local-reference-image://ref/${encodeURIComponent(path.join(path.sep, "tmp", "refs", "other.png"))}`,
+        allowed,
+      ),
+    ).toBeNull();
+    expect(
+      resolveReferenceImagePath(
+        `local-reference-image://ref/${encodeURIComponent(path.join(path.sep, "tmp", "refs", "wong.txt"))}`,
+        allowed,
+      ),
+    ).toBeNull();
+    expect(resolveReferenceImagePath("local-reference-image://ref/relative.png", allowed)).toBeNull();
+  });
+});
 
 describe("resolveLocalMediaProtocolPath", () => {
-  const baseDir = path.join(path.sep, "tmp", "prompthub-images");
+  const baseDir = path.resolve(path.sep, "tmp", "prompthub-images");
 
   it("resolves simple and nested protocol paths inside the media directory", () => {
     expect(

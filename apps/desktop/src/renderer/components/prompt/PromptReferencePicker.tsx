@@ -106,6 +106,7 @@ export function PromptReferencePicker({
                 <LocalImage
                   src={item.thumbnailPath ?? ""}
                   alt={item.nameZh}
+                  sourceProtocol="local-reference-image"
                   className="h-20 w-full object-cover"
                   fallbackClassName="h-20 w-full"
                 />

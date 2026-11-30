@@ -8,6 +8,7 @@ import { migratePromptFeedback } from "./prompt-feedback";
 import { migratePromptOrchestratorState } from "./prompt-orchestrator-state";
 import { migratePromptKnowledge } from "./prompt-knowledge";
 import { migratePromptReference } from "./prompt-reference";
+import { migratePromptSessions } from "./prompt-sessions";
 import { migratePromptWritingPresets } from "./prompt-writing-preset";
 import { migratePromptVocabSchema } from "./prompt-vocab-schema";
 import { migrateRuleOwnership } from "./rule-schema";
@@ -1079,6 +1080,7 @@ export function initDatabase(
       migratePromptOrchestratorState(db!);
       migratePromptKnowledge(db!);
       migratePromptReference(db!);
+      migratePromptSessions(db!);
       migratePromptWritingPresets(db!);
       migratePromptVocabSchema(db!);
       db!.exec(SCHEMA_INDEXES);

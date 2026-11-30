@@ -3,7 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PromptKnowledgeDB } from "@prompthub/db";
+import type { PromptSessionRecord } from "@prompthub/shared/types";
 import {
+  buildSessionMarkdown,
   prepareSessionSkill,
   readSessionSkillCard,
   readSessionSkillFile,
@@ -129,6 +131,30 @@ describe("session skill prepare", () => {
       userMessage: "写大纲",
       contextTokens: 8192,
     })).rejects.toThrow(/No skill file fits/);
+  });
+});
+
+describe("session export", () => {
+  it("writes a markdown transcript with the skill and truncation note", () => {
+    const record: PromptSessionRecord = {
+      id: "s1",
+      title: "雨夜信使",
+      skillPackId: "pack-1",
+      llmModelId: "local",
+      messages: [
+        { id: "m1", role: "user", content: "写一个场景" },
+        { id: "m2", role: "assistant", content: "场景一。", truncated: true },
+      ],
+      materials: { terms: [], referenceIds: [] },
+      createdAt: 1,
+      updatedAt: 2,
+    };
+    const markdown = buildSessionMarkdown(record, "Skill-Film");
+    expect(markdown).toContain("# 雨夜信使");
+    expect(markdown).toContain("- Skill: Skill-Film");
+    expect(markdown).toContain("## User\n\n写一个场景");
+    expect(markdown).toContain("## Assistant\n\n场景一。");
+    expect(markdown).toContain("truncated");
   });
 });
 

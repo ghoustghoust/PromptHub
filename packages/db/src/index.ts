@@ -117,6 +117,11 @@ export {
   PROMPT_REFERENCE_SCHEMA,
   migratePromptReference,
 } from "./prompt-reference";
+export {
+  PromptSessionDB,
+  PROMPT_SESSIONS_SCHEMA,
+  migratePromptSessions,
+} from "./prompt-sessions";
 export { PromptAssetDB } from "./prompt-assets";
 export {
   PromptWritingPresetDB,

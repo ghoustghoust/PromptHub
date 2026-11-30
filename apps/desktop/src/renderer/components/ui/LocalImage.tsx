@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { ImageIcon } from "lucide-react";
-import { resolveLocalImageSrc } from "../../utils/media-url";
+import {
+  resolveLocalImageSrc,
+  resolveReferenceImageSrc,
+} from "../../utils/media-url";
 
 const INTERACTIVE_IMAGE_CLASS_NAME =
   "inline-flex rounded-md border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
@@ -12,6 +15,8 @@ interface LocalImageProps {
   className?: string;
   fallbackClassName?: string;
   onClick?: () => void;
+  /** Reference thumbnails live in read-only source trees, not managed images. */
+  sourceProtocol?: "local-image" | "local-reference-image";
   "aria-hidden"?: boolean | "true" | "false";
 }
 
@@ -28,6 +33,7 @@ export function LocalImage({
   className = "",
   fallbackClassName = "",
   onClick,
+  sourceProtocol = "local-image",
   "aria-hidden": ariaHidden,
 }: LocalImageProps) {
   const [error, setError] = useState(false);
@@ -63,7 +69,10 @@ export function LocalImage({
     return fallbackContent;
   }
 
-  const imageSrc = resolveLocalImageSrc(src);
+  const imageSrc =
+    sourceProtocol === "local-reference-image"
+      ? resolveReferenceImageSrc(src)
+      : resolveLocalImageSrc(src);
   const image = (
     <img
       src={imageSrc}

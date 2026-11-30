@@ -114,6 +114,7 @@ import { logStartupEvent, scrubPath } from "./startup-log";
 import { shouldOpenStartupDevTools } from "./devtools-policy";
 import { handleExternalWindowOpen } from "./external-links";
 import { resolveLocalMediaProtocolPath } from "./local-media-protocol";
+import { registerReferenceImageProtocol } from "./reference-media-protocol";
 import { applyStoredNetworkProxySettings } from "./services/network-proxy-startup";
 import { createTrayController } from "./tray-controller";
 import { dispatchTrayAppCommand } from "./tray-command-dispatcher";
@@ -193,6 +194,15 @@ protocol.registerSchemesAsPrivileged([
   },
   {
     scheme: "local-generation-image",
+    privileges: {
+      secure: true,
+      standard: true,
+      supportFetchAPI: true,
+      stream: true,
+    },
+  },
+  {
+    scheme: "local-reference-image",
     privileges: {
       secure: true,
       standard: true,
@@ -1185,6 +1195,8 @@ app.whenReady().then(async () => {
         callback({ path: "" });
       },
     );
+
+    registerReferenceImageProtocol();
 
     session.defaultSession.protocol.registerFileProtocol(
       "local-generation-image",

@@ -13,7 +13,7 @@ function isResolvedWebMediaSrc(
 
 function decodeLocalMediaFileName(
   src: string,
-  protocol: "local-image" | "local-video",
+  protocol: "local-image" | "local-reference-image" | "local-video",
 ): string {
   const prefix = `${protocol}://`;
   if (!src.startsWith(prefix)) {
@@ -38,6 +38,15 @@ export function resolveLocalImageSrc(src: string): string {
     return `/api/media/images/${encodeURIComponent(fileName)}`;
   }
   return `local-image://${encodeURIComponent(fileName)}`;
+}
+
+export function resolveReferenceImageSrc(src: string): string {
+  if (!src || isExternalMediaSrc(src) || isResolvedWebMediaSrc(src, "images")) {
+    return src;
+  }
+  if (isWebRuntime()) return src;
+  const fileName = decodeLocalMediaFileName(src, "local-reference-image");
+  return `local-reference-image://ref/${encodeURIComponent(fileName)}`;
 }
 
 export function resolveLocalGenerationImageSrc(src: string): string {

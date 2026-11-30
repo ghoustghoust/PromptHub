@@ -1,24 +1,36 @@
-import { ipcMain } from "electron";
-import { PromptKnowledgeDB } from "@prompthub/db";
+import { dialog, ipcMain } from "electron";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { PromptKnowledgeDB, PromptSessionDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
   PromptSessionChatReply,
   PromptSessionChatRequest,
   PromptSessionChatStreamEnvelope,
+  PromptSessionExportResult,
   PromptSessionIPCReply,
+  PromptSessionRecord,
+  PromptSessionRouteSnapshot,
+  PromptSessionSaveRequest,
   PromptSessionSkill,
   PromptSessionSkillCard,
+  PromptSessionSkillFileContent,
   PromptSessionSkillPrepareRequest,
   PromptSessionSkillPrepareResult,
+  PromptSessionStoredMessage,
+  PromptSessionSummary,
+  PromptSessionTermSnapshot,
   PromptSessionTokenCountReply,
   PromptSessionTokenCountRequest,
 } from "@prompthub/shared/types";
 import {
+  buildSessionMarkdown,
   countSessionPromptTokens,
   listSessionSkills,
   prepareSessionSkill,
   readSessionSkillCard,
+  readSessionSkillFile,
   sendSessionChat,
 } from "../services/prompt-session-service";
 
@@ -100,8 +112,121 @@ function chatRequestOf(input: unknown): PromptSessionChatRequest {
   };
 }
 
+function sessionIdOf(input: unknown): string {
+  if (typeof input !== "string" || !input.trim()) throw new Error("session id is required");
+  return input.trim();
+}
+
+function sessionRenameOf(input: unknown): { id: string; title: string } {
+  if (!input || typeof input !== "object") throw new Error("A session rename is required");
+  const value = input as { id?: unknown; title?: unknown };
+  if (typeof value.id !== "string" || !value.id.trim()) throw new Error("session id is required");
+  if (typeof value.title !== "string" || !value.title.trim()) throw new Error("title is required");
+  return { id: value.id.trim(), title: value.title.trim() };
+}
+
+function safeFileName(value: string): string {
+  const cleaned = value.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").trim();
+  return cleaned || "session";
+}
+
+function skillFileRequestOf(input: unknown): { packId: string; relativePath: string } {
+  if (!input || typeof input !== "object") throw new Error("A skill file request is required");
+  const value = input as { packId?: unknown; relativePath?: unknown };
+  if (typeof value.packId !== "string" || !value.packId.trim()) throw new Error("packId is required");
+  if (typeof value.relativePath !== "string" || !value.relativePath.trim()) {
+    throw new Error("relativePath is required");
+  }
+  return { packId: value.packId.trim(), relativePath: value.relativePath };
+}
+
+function storedMessagesOf(input: unknown): PromptSessionStoredMessage[] {
+  if (!Array.isArray(input)) throw new Error("session messages are required");
+  return input.map((entry) => {
+    if (!entry || typeof entry !== "object") throw new Error("Invalid session message");
+    const value = entry as { id?: unknown; role?: unknown; content?: unknown; truncated?: unknown };
+    if (typeof value.id !== "string" || !value.id) throw new Error("Invalid message id");
+    if (value.role !== "user" && value.role !== "assistant") throw new Error("Invalid message role");
+    if (typeof value.content !== "string") throw new Error("Invalid message content");
+    return {
+      id: value.id,
+      role: value.role,
+      content: value.content,
+      ...(value.truncated === true ? { truncated: true } : {}),
+    };
+  });
+}
+
+function termSnapshotsOf(input: unknown): PromptSessionTermSnapshot[] {
+  if (!Array.isArray(input)) return [];
+  return input.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const value = entry as Record<string, unknown>;
+    if (
+      typeof value.id !== "string" ||
+      typeof value.category !== "string" ||
+      typeof value.en !== "string"
+    ) {
+      return [];
+    }
+    return [entry as PromptSessionTermSnapshot];
+  });
+}
+
+function routeSnapshotOf(input: unknown): PromptSessionRouteSnapshot | undefined {
+  if (input === undefined || input === null) return undefined;
+  if (typeof input !== "object") throw new Error("Invalid session route");
+  const value = input as Record<string, unknown>;
+  if (typeof value.filePath !== "string" || !value.filePath) throw new Error("Invalid route file");
+  if (typeof value.plan !== "string") throw new Error("Invalid route plan");
+  if (value.routeSource !== "model" && value.routeSource !== "fallback") {
+    throw new Error("Invalid route source");
+  }
+  return {
+    filePath: value.filePath,
+    plan: value.plan,
+    routeSource: value.routeSource,
+    warnings: Array.isArray(value.warnings)
+      ? value.warnings.filter((entry): entry is string => typeof entry === "string")
+      : [],
+    ...(typeof value.promptTokens === "number" ? { promptTokens: value.promptTokens } : {}),
+    ...(value.tokenMethod === "tokenizer" || value.tokenMethod === "estimate"
+      ? { tokenMethod: value.tokenMethod }
+      : {}),
+  };
+}
+
+function saveRequestOf(input: unknown): PromptSessionSaveRequest {
+  if (!input || typeof input !== "object") throw new Error("A session save request is required");
+  const value = input as Record<string, unknown>;
+  if (typeof value.skillPackId !== "string" || !value.skillPackId.trim()) {
+    throw new Error("skillPackId is required");
+  }
+  if (typeof value.llmModelId !== "string") throw new Error("llmModelId is required");
+  if (!value.materials || typeof value.materials !== "object") {
+    throw new Error("materials are required");
+  }
+  const materials = value.materials as Record<string, unknown>;
+  const route = routeSnapshotOf(value.route);
+  return {
+    ...(typeof value.id === "string" && value.id.trim() ? { id: value.id.trim() } : {}),
+    ...(typeof value.title === "string" ? { title: value.title } : {}),
+    skillPackId: value.skillPackId.trim(),
+    llmModelId: value.llmModelId,
+    messages: storedMessagesOf(value.messages),
+    materials: {
+      terms: termSnapshotsOf(materials.terms),
+      referenceIds: Array.isArray(materials.referenceIds)
+        ? materials.referenceIds.filter((id): id is string => typeof id === "string")
+        : [],
+    },
+    ...(route ? { route } : {}),
+  };
+}
+
 export function registerPromptSessionIPC(db: Database.Database): void {
   const knowledge = new PromptKnowledgeDB(db);
+  const sessions = new PromptSessionDB(db);
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_SKILLS, () =>
     reply<PromptSessionSkill[]>(() => listSessionSkills(knowledge)),
   );
@@ -128,5 +253,46 @@ export function registerPromptSessionIPC(db: Database.Database): void {
   });
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_COUNT_TOKENS, (_, input: unknown) =>
     reply<PromptSessionTokenCountReply>(() => countSessionPromptTokens(tokenCountRequestOf(input))),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_SKILL_FILE, (_, input: unknown) =>
+    reply<PromptSessionSkillFileContent>(() => {
+      const request = skillFileRequestOf(input);
+      return readSessionSkillFile(knowledge, request.packId, request.relativePath);
+    }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_LIST, () =>
+    reply<PromptSessionSummary[]>(() => sessions.list()),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_GET, (_, input: unknown) =>
+    reply<PromptSessionRecord | null>(() => sessions.get(sessionIdOf(input))),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_SAVE, (_, input: unknown) =>
+    reply<PromptSessionRecord>(() => sessions.save(saveRequestOf(input))),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_DELETE, (_, input: unknown) =>
+    reply<{ removed: boolean }>(() => ({ removed: sessions.delete(sessionIdOf(input)) })),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_RENAME, (_, input: unknown) =>
+    reply<PromptSessionRecord | null>(() => {
+      const request = sessionRenameOf(input);
+      return sessions.rename(request.id, request.title);
+    }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_EXPORT, (_, input: unknown) =>
+    reply<PromptSessionExportResult>(async () => {
+      const id = sessionIdOf(input);
+      const record = sessions.get(id);
+      if (!record) throw new Error(`Session was not found: ${id}`);
+      const pack = knowledge.listPacks().find((candidate) => candidate.id === record.skillPackId);
+      const markdown = buildSessionMarkdown(record, pack?.name);
+      const selection = await dialog.showSaveDialog({
+        title: "Export session",
+        defaultPath: `${safeFileName(record.title)}.md`,
+        filters: [{ name: "Markdown", extensions: ["md"] }],
+      });
+      if (selection.canceled || !selection.filePath) return { path: null, canceled: true };
+      await fs.writeFile(selection.filePath, markdown, "utf8");
+      return { path: selection.filePath };
+    }),
   );
 }

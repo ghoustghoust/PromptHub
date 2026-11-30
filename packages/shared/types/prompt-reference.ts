@@ -79,3 +79,11 @@ export interface PromptReferenceImportCommitResult {
   skipped: PromptReferenceImportSkipped[];
   conflicts: PromptReferenceImportConflict[];
 }
+
+export interface DesktopPromptReferencePreviewRequest {
+  rootPath: string;
+}
+
+export interface DesktopPromptReferenceCommitRequest {
+  preview: PromptReferenceImportPreview;
+}

@@ -12,6 +12,7 @@ import type {
   PromptSessionSkill,
   PromptSessionSkillCard,
   PromptSessionSkillFile,
+  PromptSessionRecord,
   PromptSessionSkillPrepareRequest,
   PromptSessionSkillPrepareResult,
   PromptSessionStreamStats,
@@ -320,6 +321,26 @@ async function routeWithModel(
       ? parsed.plan.trim()
       : `按 ${file.title} 处理。`,
   };
+}
+
+export function buildSessionMarkdown(
+  record: PromptSessionRecord,
+  skillName?: string,
+): string {
+  const lines = [
+    `# ${record.title}`,
+    "",
+    `- Skill: ${skillName ?? record.skillPackId}`,
+    `- Model: ${record.llmModelId}`,
+    `- Updated: ${new Date(record.updatedAt).toISOString()}`,
+    "",
+  ];
+  for (const message of record.messages) {
+    lines.push(`## ${message.role === "user" ? "User" : "Assistant"}`, "");
+    lines.push(message.content.trim(), "");
+    if (message.truncated) lines.push("_Reply was truncated at the output limit._", "");
+  }
+  return lines.join("\n").trimEnd() + "\n";
 }
 
 export function listSessionSkills(knowledge: PromptKnowledgeDB): PromptSessionSkill[] {

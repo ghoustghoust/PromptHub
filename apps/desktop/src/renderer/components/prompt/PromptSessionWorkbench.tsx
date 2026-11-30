@@ -3,23 +3,32 @@ import { useTranslation } from "react-i18next";
 import {
   CheckIcon,
   ClapperboardIcon,
+  DownloadIcon,
   FileTextIcon,
+  FolderPlusIcon,
   GaugeIcon,
+  HistoryIcon,
   LayersIcon,
   LibraryIcon,
   LoaderCircleIcon,
+  PencilIcon,
   PlayIcon,
+  PlusIcon,
   RouteIcon,
   SaveIcon,
   Settings2Icon,
   SquareIcon,
+  Trash2Icon,
   XIcon,
   ZapIcon,
 } from "lucide-react";
+import { AgentConversationMarkdown } from "../agent/AgentConversationMarkdown";
 import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
+import { requestConfirmation } from "../ui/confirmation";
 import { useUIStore } from "../../stores/ui.store";
 import { useLocalLlamaEngine } from "../settings/useLocalLlamaEngine";
 import { PromptReferencePicker } from "./PromptReferencePicker";
@@ -49,11 +58,19 @@ export function PromptSessionWorkbench() {
     engine.status?.kvPoolTokens ?? engine.config?.inferPoolTokens ?? null,
     materials.materialsText,
     materials.materialTokens,
+    {
+      materialsSnapshot: materials.snapshot,
+      restoreMaterials: materials.restore,
+    },
   );
   const requestSettingsSection = useUIStore((state) => state.requestSettingsSection);
   const [composer, setComposer] = useState("");
   const [showOriginal, setShowOriginal] = useState(false);
   const [showMaterials, setShowMaterials] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
   const [materialTab, setMaterialTab] = useState<"terms" | "references">("terms");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const localSelected = session.llmModelId === session.localModelId;
@@ -103,6 +120,34 @@ export function PromptSessionWorkbench() {
     await session.sendMessage(text);
   }
 
+  async function removeSession(id: string, title: string): Promise<void> {
+    const confirmed = await requestConfirmation({
+      message: t("session.deleteSessionMessage", { title }),
+      variant: "destructive",
+      confirmText: t("common.delete"),
+    });
+    if (confirmed) await session.deleteSession(id);
+  }
+
+  async function commitRename(id: string): Promise<void> {
+    if (!renameValue.trim()) return;
+    if (await session.renameSession(id, renameValue)) {
+      setRenamingId(null);
+      setRenameValue("");
+    }
+  }
+
+  const historyMatches = session.history.filter((entry) => {
+    const query = historyQuery.trim().toLowerCase();
+    if (!query) return true;
+    const skillName =
+      session.skills.find((skill) => skill.id === entry.skillPackId)?.name ?? entry.skillPackId;
+    return (
+      entry.title.toLowerCase().includes(query) ||
+      skillName.toLowerCase().includes(query)
+    );
+  });
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
@@ -110,7 +155,9 @@ export function PromptSessionWorkbench() {
           <ClapperboardIcon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0">
             <h1 className="truncate text-sm font-semibold">{t("session.title")}</h1>
-            <p className="truncate text-[11px] text-muted-foreground">{t("session.skillFlowHint")}</p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {session.sessionTitle || t("session.skillFlowHint")}
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -135,6 +182,36 @@ export function PromptSessionWorkbench() {
             presentation="compact"
             disabled={session.running}
           />
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("session.historyTitle")}
+            title={t("session.historyTitle")}
+            onClick={() => {
+              setHistoryQuery("");
+              setRenamingId(null);
+              setRenameValue("");
+              setShowHistory(true);
+            }}
+            data-testid="session-history-open"
+          >
+            <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("session.installSkill")}
+            title={t("session.installSkill")}
+            onClick={() => void session.installSkill()}
+            disabled={session.installingSkill || session.running}
+            data-testid="session-install-skill"
+          >
+            {session.installingSkill ? (
+              <LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </Button>
           <Button
             size="sm"
             variant="ghost"
@@ -361,17 +438,38 @@ export function PromptSessionWorkbench() {
                     data-testid={`session-message-${message.role}`}
                   >
                     <div
-                      className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                      className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${
                         message.role === "user"
-                          ? "bg-primary text-primary-foreground"
+                          ? "whitespace-pre-wrap bg-primary text-primary-foreground"
                           : "border border-border/60 bg-muted/20"
                       }`}
                     >
-                      <span data-testid="session-message-text">{message.text}</span>
+                      {message.role === "user" ? (
+                        <span data-testid="session-message-text">{message.text}</span>
+                      ) : (
+                        <div data-testid="session-message-text" className="min-w-0">
+                          <AgentConversationMarkdown content={message.text} />
+                        </div>
+                      )}
                       {message.role === "assistant" && session.truncatedMessageIds[message.id] && (
-                        <p className="mt-1 text-[10px] text-amber-700 dark:text-amber-400" data-testid="session-truncated">
-                          {t("session.truncated")}
-                        </p>
+                        <div
+                          className="mt-2 flex flex-wrap items-center gap-2"
+                          data-testid="session-truncated"
+                        >
+                          <span className="text-[10px] text-amber-700 dark:text-amber-400">
+                            {t("session.truncated")}
+                          </span>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 px-2 py-1 text-[10px] text-amber-700 transition-colors hover:bg-amber-500/10 disabled:opacity-60 dark:text-amber-400"
+                            onClick={() => void session.sendMessage(t("session.continuePrompt"))}
+                            disabled={session.running || session.overBudget || localBlocked}
+                            data-testid="session-continue"
+                          >
+                            <PlayIcon className="h-3 w-3" aria-hidden="true" />
+                            {t("session.continue")}
+                          </button>
+                        </div>
                       )}
                       {message.role === "assistant" && message.text.trim() && (
                         <div className="mt-2 flex justify-end">
@@ -657,7 +755,30 @@ export function PromptSessionWorkbench() {
                 onClear={materials.clearTerms}
               />
             ) : (
-              <div className="h-full overflow-y-auto">
+              <div className="h-full space-y-2 overflow-y-auto">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void materials.importReferences()}
+                    disabled={materials.importingReferences}
+                    data-testid="session-import-references"
+                  >
+                    {materials.importingReferences ? (
+                      <LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    {materials.importingReferences
+                      ? t("session.importingReferences")
+                      : t("session.importReferences")}
+                  </Button>
+                  {materials.referenceImportNote && (
+                    <span className="text-[11px] text-muted-foreground">
+                      {materials.referenceImportNote}
+                    </span>
+                  )}
+                </div>
                 <PromptReferencePicker
                   items={materials.referenceItems}
                   selectedIds={materials.referenceIds}
@@ -667,6 +788,150 @@ export function PromptSessionWorkbench() {
               </div>
             )}
           </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
+        title={t("session.historyTitle")}
+        size="lg"
+        headerActions={
+          <Button
+            size="sm"
+            onClick={() => {
+              session.startNewSession();
+              setShowHistory(false);
+            }}
+            data-testid="session-new"
+          >
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("session.newSession")}
+          </Button>
+        }
+      >
+        <div className="space-y-2" data-testid="session-history">
+          <Input
+            value={historyQuery}
+            onChange={(event) => setHistoryQuery(event.target.value)}
+            placeholder={t("session.searchSessions")}
+            aria-label={t("session.searchSessions")}
+            variant="outlined"
+          />
+          {session.historyLoading && (
+            <p className="text-[11px] text-muted-foreground">{t("common.loading")}</p>
+          )}
+          {session.historyError && (
+            <p className="text-[11px] text-destructive">{session.historyError}</p>
+          )}
+          {session.historyNotice && (
+            <p className="text-[11px] text-muted-foreground">{session.historyNotice}</p>
+          )}
+          {session.history.length === 0 && !session.historyLoading ? (
+            <p className="text-[11px] text-muted-foreground">{t("session.historyEmpty")}</p>
+          ) : historyMatches.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground">{t("session.noHistoryMatch")}</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {historyMatches.map((entry) => {
+                const skillName =
+                  session.skills.find((skill) => skill.id === entry.skillPackId)?.name ??
+                  entry.skillPackId;
+                const active = entry.id === session.activeSessionId;
+                const renaming = renamingId === entry.id;
+                return (
+                  <li
+                    key={entry.id}
+                    className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${
+                      active ? "border-primary/50 bg-primary/5" : "border-border/70"
+                    }`}
+                  >
+                    {renaming ? (
+                      <div className="flex min-w-0 flex-1 items-center gap-1">
+                        <Input
+                          value={renameValue}
+                          onChange={(event) => setRenameValue(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") void commitRename(entry.id);
+                            if (event.key === "Escape") setRenamingId(null);
+                          }}
+                          aria-label={t("session.renameSession")}
+                          className="min-w-0 flex-1 text-xs"
+                          autoFocus
+                          data-testid="session-rename-input"
+                        />
+                        <button
+                          type="button"
+                          className="rounded p-1 text-primary hover:bg-primary/10"
+                          aria-label={t("common.save")}
+                          onClick={() => void commitRename(entry.id)}
+                        >
+                          <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded p-1 text-muted-foreground hover:bg-muted"
+                          aria-label={t("common.cancel")}
+                          onClick={() => setRenamingId(null)}
+                        >
+                          <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="min-w-0 flex-1 text-left"
+                        onClick={() => {
+                          void session.loadSession(entry.id);
+                          setShowHistory(false);
+                        }}
+                      >
+                        <p className="truncate text-xs font-medium">{entry.title}</p>
+                        <p className="truncate text-[10px] text-muted-foreground">
+                          {skillName} · {t("session.messageCount", { count: entry.messageCount })} ·{" "}
+                          {new Date(entry.updatedAt).toLocaleString()}
+                        </p>
+                      </button>
+                    )}
+                    {!renaming && (
+                      <>
+                        <button
+                          type="button"
+                          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label={t("session.renameSession")}
+                          onClick={() => {
+                            setRenamingId(entry.id);
+                            setRenameValue(entry.title);
+                          }}
+                          data-testid={`session-rename-${entry.id}`}
+                        >
+                          <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label={t("session.exportSession")}
+                          onClick={() => void session.exportSession(entry.id)}
+                          data-testid={`session-export-${entry.id}`}
+                        >
+                          <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          aria-label={t("session.deleteSessionTitle")}
+                          onClick={() => void removeSession(entry.id, entry.title)}
+                          data-testid={`session-delete-${entry.id}`}
+                        >
+                          <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </Modal>
 

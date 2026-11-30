@@ -5,11 +5,16 @@ import type {
   PromptSessionChatRequest,
   PromptSessionChatStreamEnvelope,
   PromptSessionChatStreamEvent,
+  PromptSessionExportResult,
   PromptSessionIPCReply,
+  PromptSessionRecord,
+  PromptSessionSaveRequest,
   PromptSessionSkill,
   PromptSessionSkillCard,
+  PromptSessionSkillFileContent,
   PromptSessionSkillPrepareRequest,
   PromptSessionSkillPrepareResult,
+  PromptSessionSummary,
   PromptSessionTokenCountReply,
   PromptSessionTokenCountRequest,
 } from "@prompthub/shared/types";
@@ -46,5 +51,33 @@ export const promptSessionApi = {
   countTokens: (request: PromptSessionTokenCountRequest) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_COUNT_TOKENS, request) as Promise<
       PromptSessionIPCReply<PromptSessionTokenCountReply>
+    >,
+  readSkillFile: (packId: string, relativePath: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_SKILL_FILE, { packId, relativePath }) as Promise<
+      PromptSessionIPCReply<PromptSessionSkillFileContent>
+    >,
+  listHistory: () =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_HISTORY_LIST) as Promise<
+      PromptSessionIPCReply<PromptSessionSummary[]>
+    >,
+  getHistory: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_HISTORY_GET, id) as Promise<
+      PromptSessionIPCReply<PromptSessionRecord | null>
+    >,
+  saveHistory: (request: PromptSessionSaveRequest) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_HISTORY_SAVE, request) as Promise<
+      PromptSessionIPCReply<PromptSessionRecord>
+    >,
+  deleteHistory: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_HISTORY_DELETE, id) as Promise<
+      PromptSessionIPCReply<{ removed: boolean }>
+    >,
+  renameHistory: (id: string, title: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_HISTORY_RENAME, { id, title }) as Promise<
+      PromptSessionIPCReply<PromptSessionRecord | null>
+    >,
+  exportHistory: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_HISTORY_EXPORT, id) as Promise<
+      PromptSessionIPCReply<PromptSessionExportResult>
     >,
 };

@@ -133,6 +133,29 @@ test("Skill-Film keeps a second turn on the 32K window", async () => {
       "utf8",
     );
     await captureAppPage(app, page, path.join(OUTPUT_DIR, "second-turn.png"));
+
+    await page.waitForTimeout(1_200);
+    await page.getByTestId("session-history-open").click();
+    await expect(page.getByTestId("session-history").getByRole("listitem")).toHaveCount(1, {
+      timeout: 60_000,
+    });
+    await page.waitForTimeout(500);
+    await captureAppPage(app, page, path.join(OUTPUT_DIR, "history.png"));
+    await page.keyboard.press("Escape");
+
+    await page.reload();
+    await page.waitForLoadState("domcontentloaded");
+    const historyButton = page.getByTestId("session-history-open");
+    await expect(historyButton.or(page.getByRole("button", { name: "Session", exact: true }))).toBeVisible({
+      timeout: 60_000,
+    });
+    if (!(await historyButton.isVisible().catch(() => false))) {
+      await page.getByRole("button", { name: "Session", exact: true }).click();
+    }
+    await expect(page.getByTestId("session-message-assistant")).toHaveCount(2, { timeout: 60_000 });
+    await expect(page.getByTestId("session-messages")).toContainText(/storyboard|camera/i);
+    await page.waitForTimeout(500);
+    await captureAppPage(app, page, path.join(OUTPUT_DIR, "after-reload.png"));
   } finally {
     const logPath = path.join(profile, "logs", "local-llama-engine.log");
     if (fs.existsSync(logPath)) {

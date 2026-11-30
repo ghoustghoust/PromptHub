@@ -3,11 +3,13 @@ import path from "path";
 type LocalMediaScheme =
   | "local-image"
   | "local-generation-image"
+  | "local-reference-image"
   | "local-video";
 
 const LOCAL_MEDIA_EXTENSIONS: Record<LocalMediaScheme, ReadonlySet<string>> = {
   "local-image": new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]),
   "local-generation-image": new Set([".jpg", ".jpeg", ".png", ".webp"]),
+  "local-reference-image": new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]),
   "local-video": new Set([".mp4", ".webm", ".mov", ".avi", ".mkv"]),
 };
 
@@ -17,6 +19,25 @@ function isSafeLocalMediaSegment(segment: string): boolean {
   return (
     segment !== "." && segment !== ".." && !UNSAFE_SEGMENT_PATTERN.test(segment)
   );
+}
+
+/** Reference thumbnails are absolute paths outside the managed image folder. */
+export function resolveReferenceImagePath(
+  requestUrl: string,
+  allowedPaths: ReadonlySet<string>,
+): string | null {
+  const prefix = "local-reference-image://ref/";
+  if (!requestUrl.startsWith(prefix)) return null;
+  try {
+    const rawPath = decodeURIComponent(requestUrl.slice(prefix.length));
+    if (!path.isAbsolute(rawPath)) return null;
+    const resolved = path.resolve(rawPath);
+    const extension = path.extname(resolved).toLowerCase();
+    if (!LOCAL_MEDIA_EXTENSIONS["local-reference-image"].has(extension)) return null;
+    return allowedPaths.has(resolved.toLowerCase()) ? resolved : null;
+  } catch {
+    return null;
+  }
 }
 
 export function resolveLocalMediaProtocolPath(

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   PromptReferenceItem,
+  PromptSessionMaterialsSnapshot,
   PromptVocabularySearchItem,
 } from "@prompthub/shared/types";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
@@ -31,17 +32,24 @@ export function useSessionMaterials() {
   const [series, setSeries] = useState("");
   const [terms, setTerms] = useState<SessionMaterialTerm[]>([]);
   const [error, setError] = useState("");
+  const [importingReferences, setImportingReferences] = useState(false);
+  const [referenceImportNote, setReferenceImportNote] = useState("");
+
+  const loadReferences = useCallback(async (): Promise<PromptReferenceItem[]> => {
+    const reply = await window.api.promptReference.list();
+    if (reply.ok !== true) throw new Error(reply.error.message);
+    setReferenceItems(reply.data);
+    return reply.data;
+  }, []);
 
   useEffect(() => {
     let active = true;
     void Promise.all([
-      window.api.promptReference.list(),
+      loadReferences(),
       window.api.promptOrchestrator.listSeries(),
     ])
-      .then(([referenceReply, seriesReply]) => {
+      .then(([, seriesReply]) => {
         if (!active) return;
-        if (referenceReply.ok === true) setReferenceItems(referenceReply.data);
-        else setError(referenceReply.error.message);
         if (seriesReply.ok === true) setSeriesOptions(seriesReply.data);
         else setError(seriesReply.error.message);
       })
@@ -51,7 +59,7 @@ export function useSessionMaterials() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadReferences]);
 
   useEffect(() => {
     referenceIdsRef.current = referenceIds;
@@ -98,6 +106,39 @@ export function useSessionMaterials() {
 
   const clearTerms = useCallback(() => setTerms([]), []);
 
+  const restore = useCallback((snapshot: PromptSessionMaterialsSnapshot) => {
+    setTerms(snapshot.terms.map((term) => ({
+      ...term,
+      state: term.state ?? "recommended",
+    })));
+    const ids = snapshot.referenceIds.slice(0, MAX_SESSION_REFERENCES);
+    referenceIdsRef.current = ids;
+    setReferenceIds(ids);
+    setError("");
+  }, []);
+
+  const importReferences = useCallback(async () => {
+    const rootPath = await window.electron?.selectFolder?.();
+    if (!rootPath) return;
+    setImportingReferences(true);
+    setError("");
+    setReferenceImportNote("");
+    try {
+      const preview = await window.api.promptReference.preview({ rootPath });
+      if (preview.ok !== true) throw new Error(preview.error.message);
+      const committed = await window.api.promptReference.commit({ preview: preview.data });
+      if (committed.ok !== true) throw new Error(committed.error.message);
+      await loadReferences();
+      setReferenceImportNote(
+        t("session.materials.importedReferences", { count: committed.data.itemIds.length }),
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setImportingReferences(false);
+    }
+  }, [loadReferences, t]);
+
   const selectedReferences = useMemo(
     () => referenceItems.filter((item) => referenceIds.includes(item.id)),
     [referenceIds, referenceItems],
@@ -115,6 +156,10 @@ export function useSessionMaterials() {
     [materialsText],
   );
   const usableTermCount = terms.filter((term) => term.state !== "excluded").length;
+  const snapshot = useMemo<PromptSessionMaterialsSnapshot>(
+    () => ({ terms, referenceIds }),
+    [terms, referenceIds],
+  );
 
   return {
     referenceItems,
@@ -122,6 +167,11 @@ export function useSessionMaterials() {
     selectedReferences,
     referenceTokens,
     toggleReference,
+    snapshot,
+    restore,
+    importingReferences,
+    referenceImportNote,
+    importReferences,
     series,
     setSeries,
     seriesOptions,

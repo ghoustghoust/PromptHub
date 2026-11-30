@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
+  PromptSessionMaterialsSnapshot,
+  PromptSessionRecord,
+  PromptSessionSaveRequest,
   PromptSessionSkill,
   PromptSessionSkillCard,
   PromptSessionSkillPrepareResult,
   PromptSessionStreamStats,
+  PromptSessionSummary,
 } from "@prompthub/shared/types";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
 import { useSettingsStore } from "../../stores/settings.store";
@@ -14,6 +18,21 @@ import type { SessionMessage } from "./session-conversation";
 import { composeSessionSystem } from "./session-materials";
 
 const OUTPUT_RESERVE_TOKENS = 4096;
+const EMPTY_MATERIALS: PromptSessionMaterialsSnapshot = { terms: [], referenceIds: [] };
+
+function titleFromMessages(messages: SessionMessage[], fallback: string): string {
+  const firstLine = messages
+    .find((message) => message.role === "user")
+    ?.text.split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+  return firstLine?.slice(0, 48) || fallback;
+}
+
+export interface PromptSessionPersistenceOptions {
+  materialsSnapshot?: PromptSessionMaterialsSnapshot;
+  restoreMaterials?: (materials: PromptSessionMaterialsSnapshot) => void;
+}
 
 /** Skill-driven session: one skill, free conversation, explicit save later. */
 export function usePromptSession(
@@ -21,6 +40,7 @@ export function usePromptSession(
   kvPoolTokens: number | null = null,
   materialsText = "",
   materialTokens = 0,
+  persistence: PromptSessionPersistenceOptions = {},
 ) {
   const { t } = useTranslation();
   const createPrompt = usePromptStore((state) => state.createPrompt);
@@ -36,6 +56,7 @@ export function usePromptSession(
     [aiModels],
   );
   const [skills, setSkills] = useState<PromptSessionSkill[]>([]);
+  const [installingSkill, setInstallingSkill] = useState(false);
   const [selectedSkillId, setSelectedSkillId] = useState("");
   const [card, setCard] = useState<PromptSessionSkillCard | null>(null);
   const [prepared, setPrepared] = useState<PromptSessionSkillPrepareResult | null>(null);
@@ -49,18 +70,31 @@ export function usePromptSession(
   const [savingMessageId, setSavingMessageId] = useState<string | null>(null);
   const [savedPromptIds, setSavedPromptIds] = useState<Record<string, string>>({});
   const [truncatedMessageIds, setTruncatedMessageIds] = useState<Record<string, boolean>>({});
+  const [history, setHistory] = useState<PromptSessionSummary[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [historyNotice, setHistoryNotice] = useState("");
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [sessionTitle, setSessionTitle] = useState("");
+  const activeSessionIdRef = useRef<string | null>(null);
+  const sessionTitleRef = useRef("");
+  const skipNextSaveRef = useRef(false);
+  const materialsSnapshot = persistence.materialsSnapshot ?? EMPTY_MATERIALS;
+  const restoreMaterials = persistence.restoreMaterials;
+
+  const loadSkills = useCallback(async (): Promise<PromptSessionSkill[]> => {
+    const reply = await window.api.promptSession.listSkills();
+    if (reply.ok !== true) throw new Error(reply.error.message);
+    setSkills(reply.data);
+    return reply.data;
+  }, []);
 
   useEffect(() => {
     let active = true;
-    void window.api.promptSession.listSkills()
-      .then((reply) => {
+    void loadSkills()
+      .then((data) => {
         if (!active) return;
-        if (reply.ok !== true) {
-          setError(reply.error.message);
-          return;
-        }
-        setSkills(reply.data);
-        if (reply.data[0]) setSelectedSkillId(reply.data[0].id);
+        if (data[0]) setSelectedSkillId((current) => current || data[0].id);
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : String(cause));
@@ -68,7 +102,7 @@ export function usePromptSession(
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadSkills]);
 
   useEffect(() => {
     if (chatModels.some((model) => model.id === llmModelId)) return;
@@ -80,6 +114,219 @@ export function usePromptSession(
     setLlmModelId(next?.id ?? "");
   }, [chatModels, routeDefaults, llmModelId]);
 
+  useEffect(() => {
+    activeSessionIdRef.current = activeSessionId;
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    sessionTitleRef.current = sessionTitle;
+  }, [sessionTitle]);
+
+  const loadSession = useCallback(async (id: string) => {
+    const getHistory = window.api.promptSession.getHistory;
+    if (!getHistory) return;
+    setHistoryLoading(true);
+    setError("");
+    try {
+      const reply = await getHistory(id);
+      if (reply.ok !== true) throw new Error(reply.error.message);
+      const record = reply.data;
+      if (!record) throw new Error(`Session was not found: ${id}`);
+      setSelectedSkillId(record.skillPackId);
+      if (record.llmModelId) setLlmModelId(record.llmModelId);
+      setMessages(record.messages.map((message) => ({
+        id: message.id,
+        role: message.role,
+        text: message.content,
+      })));
+      setTruncatedMessageIds(Object.fromEntries(
+        record.messages
+          .filter((message) => message.truncated)
+          .map((message) => [message.id, true]),
+      ));
+      setStreamStats(null);
+      setFirstTokenMs(null);
+      activeSessionIdRef.current = record.id;
+      sessionTitleRef.current = record.title;
+      setActiveSessionId(record.id);
+      setSessionTitle(record.title);
+      skipNextSaveRef.current = true;
+      restoreMaterials?.(record.materials);
+
+      try {
+        const cardReply = await window.api.promptSession.skillCard(record.skillPackId);
+        if (cardReply.ok !== true) throw new Error(cardReply.error.message);
+        const card = cardReply.data;
+        let restored: PromptSessionSkillPrepareResult | null = null;
+        if (record.route) {
+          const file = card.files.find((candidate) => candidate.path === record.route?.filePath);
+          const contentReply = window.api.promptSession.readSkillFile
+            ? await window.api.promptSession.readSkillFile(record.skillPackId, record.route.filePath)
+            : null;
+          if (file && contentReply?.ok === true) {
+            let promptTokens = record.route.promptTokens ?? file.tokens;
+            const firstUser = record.messages.find((message) => message.role === "user")?.content;
+            if (firstUser) {
+              const counted = await window.api.promptSession.countTokens({
+                llmModelId: record.llmModelId,
+                system: contentReply.data.content,
+                messages: [{ role: "user", content: firstUser }],
+              });
+              if (counted.ok === true) promptTokens = counted.data.tokens;
+            }
+            restored = {
+              card,
+              file,
+              content: contentReply.data.content,
+              plan: record.route.plan,
+              warnings: record.route.warnings,
+              routeSource: record.route.routeSource,
+              promptTokens,
+              tokenMethod: record.route.tokenMethod ?? "tokenizer",
+            };
+          }
+        }
+        setCard(card);
+        setPrepared(restored);
+      } catch (cause) {
+        setCard(null);
+        setPrepared(null);
+        setError(
+          `Session restored, but its skill could not be loaded: ${
+            cause instanceof Error ? cause.message : String(cause)
+          }`,
+        );
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [restoreMaterials]);
+
+  useEffect(() => {
+    const listHistory = window.api.promptSession.listHistory;
+    if (!listHistory) return;
+    let active = true;
+    void listHistory()
+      .then(async (reply) => {
+        if (!active) return;
+        if (reply.ok !== true) {
+          setHistoryError(reply.error.message);
+          return;
+        }
+        setHistory(reply.data);
+        if (reply.data[0]) await loadSession(reply.data[0].id);
+      })
+      .catch((cause: unknown) => {
+        if (active) setHistoryError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadSession]);
+
+  const startNewSession = useCallback(() => {
+    activeSessionIdRef.current = null;
+    sessionTitleRef.current = "";
+    skipNextSaveRef.current = false;
+    setActiveSessionId(null);
+    setSessionTitle("");
+    setMessages([]);
+    setPrepared(null);
+    setStreamStats(null);
+    setFirstTokenMs(null);
+    setTruncatedMessageIds({});
+    setError("");
+  }, []);
+
+  const deleteSession = useCallback(async (id: string) => {
+    const remove = window.api.promptSession.deleteHistory;
+    if (!remove) return false;
+    const reply = await remove(id);
+    if (reply.ok !== true) {
+      setHistoryError(reply.error.message);
+      return false;
+    }
+    setHistory((current) => current.filter((entry) => entry.id !== id));
+    if (activeSessionIdRef.current === id) startNewSession();
+    return reply.data.removed;
+  }, [startNewSession]);
+
+  const renameSession = useCallback(async (id: string, title: string) => {
+    const rename = window.api.promptSession.renameHistory;
+    if (!rename) return false;
+    const reply = await rename(id, title);
+    if (reply.ok !== true || !reply.data) {
+      setHistoryError(reply.ok === true ? "Session was not found" : reply.error.message);
+      return false;
+    }
+    const renamed = reply.data;
+    setHistory((current) => current.map((entry) =>
+      entry.id === renamed.id ? { ...entry, title: renamed.title, updatedAt: renamed.updatedAt } : entry,
+    ));
+    if (activeSessionIdRef.current === renamed.id) {
+      sessionTitleRef.current = renamed.title;
+      setSessionTitle(renamed.title);
+    }
+    setHistoryError("");
+    return true;
+  }, []);
+
+  const exportSession = useCallback(async (id: string) => {
+    const exportHistory = window.api.promptSession.exportHistory;
+    if (!exportHistory) return false;
+    const reply = await exportHistory(id);
+    if (reply.ok !== true) {
+      setHistoryError(reply.error.message);
+      return false;
+    }
+    if (reply.data.path) setHistoryNotice(t("session.exportedSession", { path: reply.data.path }));
+    else setHistoryNotice("");
+    return Boolean(reply.data.path);
+  }, [t]);
+
+  const installSkill = useCallback(async () => {
+    const selectFolder = window.electron?.selectFolder;
+    if (!selectFolder) return;
+    const rootPath = await selectFolder();
+    if (!rootPath) return;
+    setInstallingSkill(true);
+    setError("");
+    try {
+      const preview = await window.api.promptKnowledge.previewPack({ rootPath });
+      if (preview.ok !== true) throw new Error(preview.error.message);
+      const committed = await window.api.promptKnowledge.commitImport({ preview: preview.data });
+      if (committed.ok !== true) throw new Error(committed.error.message);
+      const data = await loadSkills();
+      const installedId = committed.data.packIds[0];
+      if (!installedId) throw new Error("The selected folder did not contain an installable skill");
+      const cardReply = await window.api.promptSession.skillCard(installedId);
+      if (cardReply.ok !== true) throw new Error(cardReply.error.message);
+      activeSessionIdRef.current = null;
+      sessionTitleRef.current = "";
+      setActiveSessionId(null);
+      setSessionTitle("");
+      setSelectedSkillId(installedId);
+      setCard(cardReply.data);
+      setPrepared(null);
+      setMessages([]);
+      setStreamStats(null);
+      setFirstTokenMs(null);
+      setTruncatedMessageIds({});
+      if (!data.some((skill) => skill.id === installedId)) {
+        setSkills((current) => [
+          ...current,
+          { id: installedId, name: cardReply.data.name, sourcePath: cardReply.data.sourcePath },
+        ]);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setInstallingSkill(false);
+    }
+  }, [loadSkills]);
+
   const selectSkill = useCallback((id: string) => {
     if (id === selectedSkillId) return;
     setSelectedSkillId(id);
@@ -89,6 +336,10 @@ export function usePromptSession(
     setStreamStats(null);
     setFirstTokenMs(null);
     setTruncatedMessageIds({});
+    activeSessionIdRef.current = null;
+    sessionTitleRef.current = "";
+    setActiveSessionId(null);
+    setSessionTitle("");
     setError("");
   }, [selectedSkillId]);
 
@@ -141,6 +392,80 @@ export function usePromptSession(
     total: estimatedPromptTokens + OUTPUT_RESERVE_TOKENS,
   };
   const overBudget = Boolean(prepared) && budget.total > effectiveBudgetTokens;
+
+  useEffect(() => {
+    if (running || messages.length === 0 || !selectedSkillId || !llmModelId) return;
+    const save = window.api.promptSession.saveHistory;
+    if (!save) return;
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const route = prepared
+        ? {
+            filePath: prepared.file.path,
+            plan: prepared.plan,
+            routeSource: prepared.routeSource,
+            warnings: prepared.warnings,
+            promptTokens: prepared.promptTokens,
+            tokenMethod: prepared.tokenMethod,
+          }
+        : undefined;
+      const request: PromptSessionSaveRequest = {
+        ...(activeSessionIdRef.current ? { id: activeSessionIdRef.current } : {}),
+        title: sessionTitleRef.current.trim() || titleFromMessages(messages, t("session.untitled")),
+        skillPackId: selectedSkillId,
+        llmModelId,
+        messages: messages.map((message) => ({
+          id: message.id,
+          role: message.role,
+          content: message.text,
+          ...(truncatedMessageIds[message.id] ? { truncated: true } : {}),
+        })),
+        materials: materialsSnapshot,
+        ...(route ? { route } : {}),
+      };
+      void save(request)
+        .then((reply) => {
+          if (reply.ok !== true) {
+            setHistoryError(reply.error.message);
+            return;
+          }
+          const saved = reply.data;
+          activeSessionIdRef.current = saved.id;
+          sessionTitleRef.current = saved.title;
+          setActiveSessionId(saved.id);
+          setSessionTitle(saved.title);
+          setHistory((current) => [
+            {
+              id: saved.id,
+              title: saved.title,
+              skillPackId: saved.skillPackId,
+              llmModelId: saved.llmModelId,
+              messageCount: saved.messages.length,
+              createdAt: saved.createdAt,
+              updatedAt: saved.updatedAt,
+            },
+            ...current.filter((entry) => entry.id !== saved.id),
+          ]);
+          setHistoryError("");
+        })
+        .catch((cause: unknown) => {
+          setHistoryError(cause instanceof Error ? cause.message : String(cause));
+        });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [
+    running,
+    messages,
+    selectedSkillId,
+    llmModelId,
+    prepared,
+    materialsSnapshot,
+    truncatedMessageIds,
+    t,
+  ]);
 
   const sendMessage = useCallback(async (text: string) => {
     const userText = text.trim();
@@ -315,6 +640,8 @@ export function usePromptSession(
 
   return {
     skills,
+    installingSkill,
+    installSkill,
     selectedSkillId,
     selectSkill,
     card,
@@ -339,6 +666,17 @@ export function usePromptSession(
     savingMessageId,
     savedPromptIds,
     truncatedMessageIds,
+    history,
+    historyLoading,
+    historyError,
+    historyNotice,
+    activeSessionId,
+    sessionTitle,
+    loadSession,
+    startNewSession,
+    deleteSession,
+    renameSession,
+    exportSession,
     saveMessageAsPrompt,
     localModelId: LOCAL_LLAMA_MODEL_ID,
   };

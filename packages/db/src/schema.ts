@@ -5,6 +5,7 @@ import { PROMPT_ORCHESTRATOR_STATE_SCHEMA } from "./prompt-orchestrator-state";
 import { PROMPT_SCRIPT_FLOW_SCHEMA } from "./prompt-script-flow";
 import { PROMPT_KNOWLEDGE_SCHEMA } from "./prompt-knowledge";
 import { PROMPT_REFERENCE_SCHEMA } from "./prompt-reference";
+import { PROMPT_SESSIONS_SCHEMA } from "./prompt-sessions";
 import { PROMPT_WRITING_PRESET_SCHEMA } from "./prompt-writing-preset";
 import { PLUGIN_SCHEMA } from "./plugin";
 import { PROMPT_VOCAB_SCHEMA } from "./prompt-vocab-schema";
@@ -26,6 +27,7 @@ export const SCHEMA_TABLES =
   MCP_SCHEMA_TABLES +
   STORAGE_PUBLICATION_SCHEMA +
   SYNC_TARGET_SCHEMA +
+  PROMPT_SESSIONS_SCHEMA +
   `
 -- Prompts 表
 CREATE TABLE IF NOT EXISTS prompts (

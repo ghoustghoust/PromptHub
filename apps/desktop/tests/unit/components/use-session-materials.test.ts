@@ -34,6 +34,16 @@ const references = [
   reference("r4", "Fourth"),
 ];
 
+const listReferences = vi.fn(async () => ({ ok: true as const, data: references }));
+const previewReferences = vi.fn(async () => ({
+  ok: true as const,
+  data: { items: [], skipped: [], conflicts: [], categories: [] },
+}));
+const commitReferences = vi.fn(async () => ({
+  ok: true as const,
+  data: { itemIds: ["r1"], skipped: [], conflicts: [] },
+}));
+
 function term(id: string, en: string): PromptVocabularySearchItem {
   return {
     id,
@@ -48,11 +58,27 @@ function term(id: string, en: string): PromptVocabularySearchItem {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
+  listReferences.mockImplementation(async () => ({ ok: true as const, data: references }));
+  previewReferences.mockImplementation(async () => ({
+    ok: true as const,
+    data: { items: [], skipped: [], conflicts: [], categories: [] },
+  }));
+  commitReferences.mockImplementation(async () => ({
+    ok: true as const,
+    data: { itemIds: ["r1"], skipped: [], conflicts: [] },
+  }));
+  Object.defineProperty(window, "electron", {
+    configurable: true,
+    value: { selectFolder: vi.fn(async () => "D:/refs") },
+  });
   Object.defineProperty(window, "api", {
     configurable: true,
     value: {
       promptReference: {
-        list: vi.fn(async () => ({ ok: true, data: references })),
+        list: listReferences,
+        preview: previewReferences,
+        commit: commitReferences,
       },
       promptOrchestrator: {
         listSeries: vi.fn(async () => ({ ok: true, data: ["series-a"] })),
@@ -102,5 +128,20 @@ describe("useSessionMaterials", () => {
     act(() => result.current.toggleReference("r4"));
     expect(result.current.referenceIds).toEqual(["r1", "r2", "r3"]);
     expect(result.current.error).not.toBe("");
+  });
+
+  it("imports a reference library and refreshes the picker", async () => {
+    const { result } = renderHook(() => useSessionMaterials());
+    await waitFor(() => expect(result.current.referenceItems).toHaveLength(4));
+
+    await act(async () => {
+      await result.current.importReferences();
+    });
+
+    expect(previewReferences).toHaveBeenCalledWith({ rootPath: "D:/refs" });
+    expect(commitReferences).toHaveBeenCalledTimes(1);
+    expect(listReferences).toHaveBeenCalledTimes(2);
+    expect(result.current.referenceImportNote).toContain("session.materials.importedReferences");
+    expect(result.current.importingReferences).toBe(false);
   });
 });

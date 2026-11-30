@@ -1,3 +1,69 @@
+import type { PromptVocabularySearchItem } from "./prompt-orchestrator";
+
+export type PromptSessionTermState = "locked" | "recommended" | "reference" | "excluded";
+
+export interface PromptSessionTermSnapshot extends PromptVocabularySearchItem {
+  state?: PromptSessionTermState;
+}
+
+export interface PromptSessionMaterialsSnapshot {
+  terms: PromptSessionTermSnapshot[];
+  referenceIds: string[];
+}
+
+export interface PromptSessionStoredMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  truncated?: boolean;
+}
+
+export interface PromptSessionRouteSnapshot {
+  filePath: string;
+  plan: string;
+  routeSource: "model" | "fallback";
+  warnings: string[];
+  promptTokens?: number;
+  tokenMethod?: "tokenizer" | "estimate";
+}
+
+export interface PromptSessionRecord {
+  id: string;
+  title: string;
+  skillPackId: string;
+  llmModelId: string;
+  messages: PromptSessionStoredMessage[];
+  materials: PromptSessionMaterialsSnapshot;
+  route?: PromptSessionRouteSnapshot;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface PromptSessionSummary {
+  id: string;
+  title: string;
+  skillPackId: string;
+  llmModelId: string;
+  messageCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface PromptSessionExportResult {
+  path: string | null;
+  canceled?: boolean;
+}
+
+export interface PromptSessionSaveRequest {
+  id?: string;
+  title?: string;
+  skillPackId: string;
+  llmModelId: string;
+  messages: PromptSessionStoredMessage[];
+  materials: PromptSessionMaterialsSnapshot;
+  route?: PromptSessionRouteSnapshot;
+}
+
 /** A registered skill package: one folder, one primary skill per session. */
 export interface PromptSessionSkill {
   id: string;
@@ -30,6 +96,11 @@ export interface PromptSessionSkillPrepareRequest {
   userMessage: string;
   llmModelId?: string;
   contextTokens?: number;
+}
+
+export interface PromptSessionSkillFileContent {
+  content: string;
+  tokens: number;
 }
 
 export interface PromptSessionSkillPrepareResult {

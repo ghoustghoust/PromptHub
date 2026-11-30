@@ -101,10 +101,37 @@ function createWindowApiDefaults() {
       prepareSkill: vi.fn().mockResolvedValue({ ok: true, data: null }),
       countTokens: vi.fn().mockResolvedValue({ ok: true, data: { tokens: 0, method: "estimate" } }),
       chat: vi.fn().mockResolvedValue({ ok: true, data: { content: "" } }),
+      readSkillFile: vi.fn().mockResolvedValue({ ok: true, data: { content: "", tokens: 0 } }),
+      listHistory: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+      getHistory: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      saveHistory: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          id: "",
+          title: "",
+          skillPackId: "",
+          llmModelId: "",
+          messages: [],
+          materials: { terms: [], referenceIds: [] },
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      }),
+      deleteHistory: vi.fn().mockResolvedValue({ ok: true, data: { removed: false } }),
+      renameHistory: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      exportHistory: vi.fn().mockResolvedValue({ ok: true, data: { path: null, canceled: true } }),
     },
     promptReference: {
       list: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       remove: vi.fn().mockResolvedValue({ ok: true, data: { removed: false } }),
+      preview: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { items: [], skipped: [], conflicts: [], categories: [] },
+      }),
+      commit: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { itemIds: [], skipped: [], conflicts: [] },
+      }),
     },
     promptAsset: {
       list: vi.fn().mockResolvedValue({ ok: true, data: { items: [], total: 0 } }),

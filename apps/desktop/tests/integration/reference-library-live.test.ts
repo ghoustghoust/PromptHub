@@ -28,6 +28,9 @@ describe.skipIf(!fs.existsSync(ROOT))("real reference library", () => {
     expect(preview.items.length).toBeGreaterThan(0);
     expect(preview.categories.length).toBeGreaterThan(0);
     expect(preview.items.some((item) => Boolean(item.thumbnailPath))).toBe(true);
+    expect(preview.items.filter((item) =>
+      !item.style.lighting || !item.style.framing || !item.style.grading,
+    )).toEqual([]);
 
     const committed = commitReferenceImport(references, preview);
     expect(committed.itemIds.length).toBe(preview.items.length);

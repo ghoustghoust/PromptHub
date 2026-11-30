@@ -143,11 +143,78 @@ describe("director color card import", () => {
       summary: "冷白与深黑对切，空间像手术室。",
       palette: ["#010203"],
       style: {
-        lighting: "冷白 · 深黑 · 低饱和",
         framing: "固定机位 · 对称构图",
       },
     });
-    expect(item?.style.grading).toContain("顶光");
+    expect(item?.style.lighting).toContain("顶光");
+    expect(item?.style.lighting).toContain("冷白 · 深黑 · 低饱和");
+    expect(item?.style.grading).toContain("高");
+  });
+
+  it("prefers a designed tone card over a flat palette strip", () => {
+    write(
+      "01_黑色悬疑与冷调惊悚/004_Thumb_缩略图/assets/color_palettes/palette.json",
+      JSON.stringify({
+        director: { id: "004", name_zh: "缩略图导演", category: "01_黑色悬疑与冷调惊悚" },
+        palette: { primary: [{ hex: "#123456" }] },
+      }),
+    );
+    write(
+      "01_黑色悬疑与冷调惊悚/004_Thumb_缩略图/色卡主文档.md",
+      "# 缩略图导演\n> 冷调缩略图测试\n",
+    );
+    write(
+      "01_黑色悬疑与冷调惊悚/004_Thumb_缩略图/assets/color_palettes/palette_main.png",
+      Buffer.alloc(10),
+    );
+    write(
+      "01_黑色悬疑与冷调惊悚/004_Thumb_缩略图/assets/color_palettes/影调色卡.png",
+      Buffer.alloc(200),
+    );
+
+    const preview = previewReferenceLibrary(root);
+    const item = preview.items.find((entry) => entry.nameZh === "缩略图导演");
+    expect(item?.thumbnailPath).toContain("影调色卡.png");
+  });
+
+  it("parses weighted composition and tone sections from the main document", () => {
+    write(
+      "04_极简冷构/005_Weighted_权重卡/assets/color_palettes/palette.json",
+      JSON.stringify({
+        director: { id: "005", name_zh: "权重卡导演", category: "04_极简冷构" },
+        palette: { primary: [{ hex: "#7d8a8f" }] },
+      }),
+    );
+    write(
+      "04_极简冷构/005_Weighted_权重卡/色卡主文档.md",
+      [
+        "# 权重卡导演",
+        "> 雾灰长镜头与边境冷调。",
+        "### 光影特征",
+        "- **主光**：阴散射光",
+        "- **高光色偏**：雾气弥漫",
+        "- **阴影色偏**：黄昏微光",
+        "- **对比度**：中高对比",
+        "- **整体色调**：冷调",
+        "### 构图运镜（按权重排序）",
+        "1. 超长镜头",
+        "2. 横向移动",
+        "3. 废墟构图",
+        "### 色彩光影（按权重排序）",
+        "1. 雾灰蓝调",
+        "2. 希腊冷光",
+      ].join("\n"),
+    );
+
+    const preview = previewReferenceLibrary(root);
+    const item = preview.items.find((entry) => entry.nameZh === "权重卡导演");
+    expect(item?.style.lighting).toContain("阴散射光");
+    expect(item?.style.lighting).toContain("雾灰蓝调");
+    expect(item?.style.framing).toContain("超长镜头");
+    expect(item?.style.framing).toContain("废墟构图");
+    expect(item?.style.grading).toContain("雾气弥漫");
+    expect(item?.style.grading).toContain("中高对比");
+    expect(item?.style.grading).toContain("冷调");
   });
 
   it("commits metadata and replaces the same source on re-import", () => {

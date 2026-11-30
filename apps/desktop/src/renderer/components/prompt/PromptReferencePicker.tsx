@@ -42,6 +42,14 @@ export function PromptReferencePicker({
     });
   }, [items, category, query]);
   const full = selectedIds.length >= MAX_REFERENCES;
+  const detail = (item: PromptReferenceItem): string =>
+    [
+      item.summary,
+      item.style.lighting ? `Light: ${item.style.lighting}` : "",
+      item.style.framing ? `Framing: ${item.style.framing}` : "",
+      item.style.grading ? `Grading: ${item.style.grading}` : "",
+      item.style.avoid.length > 0 ? `Avoid: ${item.style.avoid.join(", ")}` : "",
+    ].filter(Boolean).join("\n");
 
   return (
     <div className="space-y-2 rounded-lg border border-border/70 p-3" data-testid="orchestrator-reference-picker">
@@ -98,6 +106,7 @@ export function PromptReferencePicker({
                 onClick={() => onToggle(item.id)}
                 disabled={disabled || (full && !selected)}
                 aria-pressed={selected}
+                title={detail(item)}
                 className={`overflow-hidden rounded-md border text-left transition-colors ${
                   selected ? "border-primary ring-2 ring-primary/40" : "border-border hover:border-primary/50"
                 } disabled:cursor-not-allowed disabled:opacity-50`}
@@ -115,6 +124,9 @@ export function PromptReferencePicker({
                 </span>
                 <span className="block px-2 pb-1 text-[10px] text-muted-foreground">
                   {item.category}
+                </span>
+                <span className="line-clamp-2 block px-2 pb-1 text-[10px] leading-4 text-muted-foreground/80">
+                  {item.summary}
                 </span>
               </button>
             );

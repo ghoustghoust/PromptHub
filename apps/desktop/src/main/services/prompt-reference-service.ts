@@ -129,21 +129,58 @@ function imagesIn(directory: string): string[] {
 
 interface ThumbnailCandidate {
   path: string;
-  /** Lower is better; the priority list comes before the fallbacks. */
+  /** Lower is better when two candidates have the same detail weight. */
   rank: number;
+  bytes: number;
 }
 
-/** Best thumbnail of one source, chosen by the fixed priority list. */
+function fileBytes(filePath: string): number {
+  try {
+    return fs.statSync(filePath).size;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Best thumbnail of one source. A card that only has a flat palette strip
+ * should prefer its designed 影调色卡 or a film-still contact sheet; cards
+ * whose palette_main already embeds film stills keep that richer composite.
+ */
 function thumbnailFor(directorDir: string): ThumbnailCandidate | undefined {
   const paletteDir = path.join(directorDir, PALETTE_DIR);
+  const candidates: ThumbnailCandidate[] = [];
   for (let index = 0; index < THUMBNAIL_PRIORITY.length; index += 1) {
     const candidate = path.join(paletteDir, THUMBNAIL_PRIORITY[index]);
-    if (fs.existsSync(candidate)) return { path: candidate, rank: index };
+    if (fs.existsSync(candidate)) {
+      candidates.push({ path: candidate, rank: index, bytes: fileBytes(candidate) });
+    }
+  }
+  for (const name of ["00_frames_contact_sheet.jpg", "frames-contact-sheet.jpg"]) {
+    const candidate = path.join(directorDir, "assets", "film_stills", name);
+    if (fs.existsSync(candidate)) {
+      candidates.push({
+        path: candidate,
+        rank: THUMBNAIL_PRIORITY.length,
+        bytes: fileBytes(candidate),
+      });
+    }
+  }
+  if (candidates.length > 0) {
+    return [...candidates].sort((left, right) =>
+      right.bytes - left.bytes || left.rank - right.rank
+    )[0];
   }
   const paletteImages = imagesIn(paletteDir);
-  if (paletteImages.length > 0) return { path: paletteImages[0], rank: PALETTE_FALLBACK_RANK };
+  if (paletteImages.length > 0) {
+    const first = paletteImages[0];
+    return { path: first, rank: PALETTE_FALLBACK_RANK, bytes: fileBytes(first) };
+  }
   const stills = imagesIn(path.join(directorDir, "assets", "film_stills"));
-  if (stills.length > 0) return { path: stills[0], rank: STILL_FALLBACK_RANK };
+  if (stills.length > 0) {
+    const first = stills[0];
+    return { path: first, rank: STILL_FALLBACK_RANK, bytes: fileBytes(first) };
+  }
   return undefined;
 }
 
@@ -185,10 +222,37 @@ function styleFromMainDoc(directorDir: string): Partial<PromptReferenceStyleProf
       .trim();
     return value || undefined;
   };
-  const grading = section("光影特征");
+  const field = (label: string): string | undefined => {
+    const match = new RegExp(
+      `(?:^|\\n)\\s*[-*]?\\s*\\*\\*${label}\\*\\*\\s*[:：]\\s*([^\\n]+)`,
+    ).exec(text);
+    return match?.[1]?.trim() || undefined;
+  };
+  const listSection = (heading: string): string | undefined => {
+    const match = new RegExp(
+      `###\\s*${heading}[^\\n]*\\n([\\s\\S]*?)(?=\\n###|\\n---|\\n##|$)`,
+    ).exec(text);
+    const values = match?.[1]
+      ?.split("\n")
+      .map((line) => line.replace(/^\s*(?:\d+[.、)]|[-*])\s*/, "").trim())
+      .filter(Boolean)
+      .slice(0, 5);
+    return values && values.length > 0 ? values.join(" · ") : undefined;
+  };
+
+  const mainLight = field("主光方向") ?? field("主光");
+  const colorLight = section("色彩与光影") ?? listSection("色彩光影");
+  const lighting = [mainLight, colorLight].filter(Boolean).join(" · ") || undefined;
+  const grading = [
+    field("高光色偏"),
+    field("阴影色偏"),
+    field("对比度"),
+    field("整体色调"),
+  ].filter(Boolean).join(" · ") || section("光影特征");
+  const framing = section("构图与运镜") ?? listSection("构图运镜");
   return {
-    ...(section("色彩与光影") ? { lighting: section("色彩与光影") } : {}),
-    ...(section("构图与运镜") ? { framing: section("构图与运镜") } : {}),
+    ...(lighting ? { lighting } : {}),
+    ...(framing ? { framing } : {}),
     ...(grading ? { grading } : {}),
   };
 }

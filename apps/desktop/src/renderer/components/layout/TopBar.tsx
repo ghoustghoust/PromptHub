@@ -179,7 +179,9 @@ export function TopBar({
   const isAgentsView = appModule === "agents";
   const isGenerationWorkbench =
     isPromptView &&
-    (promptViewMode === "generation" || promptViewMode === "orchestrator");
+    (promptViewMode === "generation" ||
+      promptViewMode === "orchestrator" ||
+      promptViewMode === "session");
   const isSecondarySidebarCollapsed = isGenerationWorkbench
     ? !isWorkbenchSidebarExpanded
     : isSidebarCollapsed;

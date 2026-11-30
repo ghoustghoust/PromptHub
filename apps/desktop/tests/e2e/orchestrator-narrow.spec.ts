@@ -15,7 +15,7 @@ async function resize(app: Awaited<ReturnType<typeof launchPromptHub>>["app"], w
   }, { width, height });
 }
 
-test("orchestrator writing layer and context controls at 1200 and 900 px", async () => {
+test("orchestrator writing layer and local engine controls at 1200 and 900 px", async () => {
   test.setTimeout(120_000);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-narrow-"));
   const profile = path.join(root, "profile");
@@ -65,10 +65,10 @@ test("orchestrator writing layer and context controls at 1200 and 900 px", async
     await page.waitForTimeout(400);
     await captureAppPage(app, page, path.join(SCREENSHOT_DIR, "04-writing-layer-900.png"));
 
-    // Context control lives in the local engine section; keep it narrow too.
+    // The local engine control carries no llama/GGUF parameter panel anymore.
     await page.getByTestId("orchestrator-model-source-local").click();
-    await page.getByTestId("orchestrator-engine-params-toggle").click();
-    await expect(page.getByTestId("orchestrator-engine-params-toggle")).toContainText("8192 ctx");
+    await expect(page.getByTestId("orchestrator-local-engine")).toBeVisible();
+    await expect(page.getByTestId("orchestrator-engine-params-toggle")).toHaveCount(0);
     await scrollTo("orchestrator-local-engine");
     await page.waitForTimeout(500);
     await captureAppPage(app, page, path.join(SCREENSHOT_DIR, "05-context-900.png"));

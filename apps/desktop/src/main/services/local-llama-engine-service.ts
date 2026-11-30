@@ -6,35 +6,52 @@ import path from "node:path";
 import { monitorEventLoopDelay, type IntervalHistogram } from "node:perf_hooks";
 import {
   DEFAULT_LOCAL_LLAMA_CONFIG,
-  LOCAL_CONTEXT_PRESETS,
-  localContextPresetOf,
   localLlamaEndpoint,
-  type LocalLlamaContextPreset,
-  type LocalLlamaContextSwitchResult,
   type LocalLlamaEngineConfig,
   type LocalLlamaEnginePhase,
   type LocalLlamaEngineStatus,
   type LocalLlamaEventLoopDelay,
   type LocalLlamaStartStage,
   type LocalLlamaUnloadResult,
+  type LocalLlamaVramPreview,
 } from "@prompthub/shared/types";
 import { getUserDataPath } from "../runtime-paths";
 import {
+  buildLocalEngineEnv,
   buildLocalLlamaArgs,
   estimateLocalLlamaVramMb,
   LOCAL_LLAMA_VRAM_SAFETY_MB,
   normalizeLocalLlamaConfig,
 } from "./local-llama-args";
-import { parseGgufMtpSupport, type GgufMtpSupport } from "./gguf-metadata";
 
 export {
+  buildLocalEngineEnv,
   buildLocalLlamaArgs,
   estimateLocalLlamaVramMb,
   LOCAL_LLAMA_VRAM_SAFETY_MB,
   normalizeLocalLlamaConfig,
 };
 
-const START_TIMEOUT_MS = 120_000;
+/** Runtime reservation grows ~14.35 MiB per 1K KV tokens above a fixed base. */
+const KV_RUNTIME_MIB_PER_1K_TOKENS = 14.35;
+
+export function reducedPoolCandidates(requested: number, error: string): number[] {
+  const match = /requires (\d+) bytes, but only (\d+) bytes are available/i.exec(error);
+  const candidates: number[] = [];
+  if (match) {
+    const shortfallMb = (Number(match[1]) - Number(match[2])) / (1024 * 1024);
+    const reduction =
+      Math.ceil((shortfallMb / KV_RUNTIME_MIB_PER_1K_TOKENS) * 1024 / 512) * 512;
+    const target = Math.floor((requested - reduction) / 512) * 512;
+    if (target >= 4096 && target < requested) candidates.push(target);
+  }
+  for (const pool of [8192, 6144, 4096]) {
+    if (pool < requested && !candidates.includes(pool)) candidates.push(pool);
+  }
+  return candidates.slice(0, 2);
+}
+
+const START_TIMEOUT_MS = 300_000;
 const STOP_TIMEOUT_MS = 8_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -204,15 +221,15 @@ export class LocalLlamaEngineService {
   private recentOutput = "";
   private onGpu: boolean | null = null;
   private gpuUsedMb: number | null = null;
+  private effectiveKvPoolTokens: number | null = null;
+  private requestedKvPoolTokens: number | null = null;
   private logStream: WriteStream | null = null;
   private startPromise: Promise<LocalLlamaEngineStatus> | null = null;
-  private switchPromise: Promise<LocalLlamaContextSwitchResult> | null = null;
   /** Measured VRAM delta while this process owns the engine; null when unreadable. */
   private engineVramMb: number | null = null;
   private stopPromise: Promise<LocalLlamaEngineStatus> | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
   private lastActivityAt = Date.now();
-  private readonly mtpSupportCache = new Map<string, GgufMtpSupport>();
 
   constructor(private readonly rootPath?: string) {}
 
@@ -289,36 +306,6 @@ export class LocalLlamaEngineService {
     }
   }
 
-  /** Detects integrated MTP heads from the GGUF metadata prefix (cached per file+mtimes). */
-  private async mtpSupport(modelPath: string): Promise<GgufMtpSupport> {
-    try {
-      const stat = await fs.stat(modelPath);
-      const key = `${modelPath}:${stat.mtimeMs}`;
-      const cached = this.mtpSupportCache.get(key);
-      if (cached) return cached;
-      const handle = await fs.open(modelPath, "r");
-      try {
-        const readPrefix = async (bytes: number): Promise<GgufMtpSupport> => {
-          const buffer = Buffer.alloc(bytes);
-          const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-          return parseGgufMtpSupport(buffer.subarray(0, bytesRead));
-        };
-        let result = await readPrefix(4 * 1024 * 1024);
-        // Tokenizer arrays can push the metadata end past 4 MB; widen once
-        // before concluding that an MTP head is absent.
-        if (result === "unknown" && stat.size > 4 * 1024 * 1024) {
-          result = await readPrefix(Math.min(64 * 1024 * 1024, stat.size));
-        }
-        this.mtpSupportCache.set(key, result);
-        return result;
-      } finally {
-        await handle.close();
-      }
-    } catch {
-      return "unknown";
-    }
-  }
-
   /** Hard preflight: starting into occupied VRAM usually ends in a CPU fallback or OOM. */
   private async checkVram(config: LocalLlamaEngineConfig): Promise<string | null> {
     const usage = await readGpuUsage();
@@ -332,6 +319,21 @@ export class LocalLlamaEngineService {
       `(plus ${LOCAL_LLAMA_VRAM_SAFETY_MB} MiB headroom), but the GPU has ` +
       `${usage.totalMb} MiB. Close ComfyUI or choose a smaller context preset, then start again.`
     );
+  }
+
+  async getVramPreview(): Promise<LocalLlamaVramPreview | null> {
+    const config = await this.readConfig();
+    const usage = await readGpuUsage();
+    if (!usage) return null;
+    const estimatedNeedMb =
+      estimateLocalLlamaVramMb(config) + LOCAL_LLAMA_VRAM_SAFETY_MB;
+    return {
+      totalMb: usage.totalMb,
+      usedMb: usage.usedMb,
+      freeMb: Math.max(0, usage.totalMb - usage.usedMb),
+      estimatedNeedMb,
+      ok: usage.usedMb + estimatedNeedMb <= usage.totalMb,
+    };
   }
 
   async readConfig(): Promise<LocalLlamaEngineConfig> {
@@ -377,11 +379,17 @@ export class LocalLlamaEngineService {
     };
   }
 
-  /** Maps llama-server output to a coarse stage; never fabricates a percentage. */
+  /** Maps infer-serve output to a coarse stage; never fabricates a percentage. */
   private advanceStage(text: string): void {
     if (this.phase !== "starting") return;
     const lower = text.toLowerCase();
-    if (lower.includes("model loaded") || lower.includes("server is listening")) {
+    if (
+      lower.includes("model loaded") ||
+      lower.includes("server is listening") ||
+      lower.includes("listening on http") ||
+      lower.includes("engine ready") ||
+      lower.includes("warmup complete")
+    ) {
       if (this.stage !== "health-check") {
         this.stage = "health-check";
         this.message = "Checking the local endpoint";
@@ -391,7 +399,8 @@ export class LocalLlamaEngineService {
     if (
       lower.includes("load_tensors") ||
       lower.includes("loading model") ||
-      lower.includes("llama_model_loader")
+      lower.includes("llama_model_loader") ||
+      lower.includes("loading weights")
     ) {
       if (this.stage !== "load-weights") {
         this.stage = "load-weights";
@@ -409,9 +418,16 @@ export class LocalLlamaEngineService {
       pid: this.child?.pid ?? null,
       endpoint: localLlamaEndpoint(config.port),
       models: [...this.models],
-      vision: Boolean(config.mmprojPath),
+      vision: config.inferVision,
       onGpu: this.onGpu,
       gpuUsedMb: this.gpuUsedMb,
+      kvPoolTokens: this.phase === "running" ? this.effectiveKvPoolTokens : null,
+      kvPoolRequestedTokens: this.requestedKvPoolTokens,
+      kvPoolDegraded:
+        this.phase === "running" &&
+        this.effectiveKvPoolTokens !== null &&
+        this.requestedKvPoolTokens !== null &&
+        this.effectiveKvPoolTokens < this.requestedKvPoolTokens,
       message: this.message,
       updatedAt: new Date().toISOString(),
     };
@@ -462,14 +478,41 @@ export class LocalLlamaEngineService {
 
   async start(): Promise<LocalLlamaEngineStatus> {
     if (this.startPromise) return this.startPromise;
-    this.startPromise = this.startInternal().finally(() => {
-      this.startPromise = null;
-    });
+    this.startPromise = this.startInternal()
+      .catch(async (firstError: unknown) => {
+        const message = errorMessage(firstError);
+        // The GPU driver can be busy with other desktop apps even when the
+        // preflight estimate passed. NInfer reports the shortfall precisely;
+        // retry with a smaller GPU KV pool instead of failing the start.
+        if (!/runtime reservation requires/i.test(message)) throw firstError;
+        const config = await this.readConfig();
+        let error = firstError;
+        for (const pool of reducedPoolCandidates(config.inferPoolTokens, message)) {
+          try {
+            const status = await this.startInternal(pool);
+            return {
+              ...status,
+              message:
+                `Started with a reduced KV pool (${pool} of ${config.inferPoolTokens} tokens) ` +
+                "to fit free VRAM. Large skill sessions will be blocked until the pool is raised.",
+            };
+          } catch (retryError) {
+            error = retryError;
+          }
+        }
+        throw error;
+      })
+      .finally(() => {
+        this.startPromise = null;
+      });
     return this.startPromise;
   }
 
-  private async startInternal(): Promise<LocalLlamaEngineStatus> {
+  private async startInternal(poolOverride?: number): Promise<LocalLlamaEngineStatus> {
     const config = await this.readConfig();
+    this.requestedKvPoolTokens = config.inferPoolTokens;
+    if (poolOverride !== undefined) config.inferPoolTokens = poolOverride;
+    this.effectiveKvPoolTokens = config.inferPoolTokens;
     if (!this.child) {
       try {
         const models = await this.probe(config);
@@ -502,22 +545,8 @@ export class LocalLlamaEngineService {
       throw new Error(this.message);
     }
 
-    await assertRegularFile(config.executablePath, "llama-server executable");
-    await assertRegularFile(config.modelPath, "GGUF model");
-    if (config.mmprojPath) await assertRegularFile(config.mmprojPath, "mmproj projector");
-
-    if (config.mtpEnabled) {
-      const support = await this.mtpSupport(config.modelPath);
-      if (support === "unsupported") {
-        const message =
-          "This GGUF has no MTP head (nextn_predict_layers is missing or 0). " +
-          "Disable MTP or choose an MTP-capable model.";
-        this.phase = "error";
-        this.managed = false;
-        this.message = message;
-        throw new Error(message);
-      }
-    }
+    await assertRegularFile(config.executablePath, "infer-serve executable");
+    await assertRegularFile(config.modelPath, "NInfer artifact");
 
     const vramProblem = await this.checkVram(config);
     if (vramProblem) {
@@ -541,6 +570,7 @@ export class LocalLlamaEngineService {
 
     const child = spawn(config.executablePath, buildLocalLlamaArgs(config), {
       cwd: path.dirname(config.executablePath),
+      env: buildLocalEngineEnv(config),
       shell: false,
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
@@ -573,12 +603,12 @@ export class LocalLlamaEngineService {
     child.on("exit", (code, signal) => {
       this.stopIdleMonitor();
       this.closeLogStream();
-      startupFailure ||= `llama-server exited (${code ?? signal ?? "unknown"})`;
+      startupFailure ||= `infer-serve exited (${code ?? signal ?? "unknown"})`;
       if (this.child === child) this.child = null;
       this.engineVramMb = null;
       if (this.phase !== "stopping" && this.phase !== "error") {
         this.phase = code === 0 ? "stopped" : "error";
-        this.message = code === 0 ? "" : `llama-server exited (${code ?? signal ?? "unknown"})`;
+        this.message = code === 0 ? "" : `infer-serve exited (${code ?? signal ?? "unknown"})`;
       }
       if (this.phase === "stopping") {
         this.phase = "stopped";
@@ -593,7 +623,7 @@ export class LocalLlamaEngineService {
       while (Date.now() < deadline) {
         if (this.child !== child || startupFailure) {
           const tail = this.recentOutput.slice(-1200).trim();
-          throw new Error(tail ? `${startupFailure || "llama-server exited"}\n${tail}` : (startupFailure || "llama-server exited"));
+          throw new Error(tail ? `${startupFailure || `infer-serve exited`}\n${tail}` : (startupFailure || `infer-serve exited`));
         }
         try {
           this.models = await this.probe(config);
@@ -616,7 +646,7 @@ export class LocalLlamaEngineService {
           await delay(500);
         }
       }
-      throw new Error(`Timed out waiting for llama-server. ${this.recentOutput.slice(-1200)}`);
+      throw new Error(`Timed out waiting for infer-serve. ${this.recentOutput.slice(-1200)}`);
     } catch (error) {
       this.phase = "error";
       this.stage = "idle";
@@ -666,6 +696,8 @@ export class LocalLlamaEngineService {
     this.onGpu = null;
     this.gpuUsedMb = null;
     this.engineVramMb = null;
+    this.effectiveKvPoolTokens = null;
+    this.requestedKvPoolTokens = null;
     this.closeLogStream();
     return this.snapshot(config);
   }
@@ -676,156 +708,8 @@ export class LocalLlamaEngineService {
   }
 
   /**
-   * Switches to a fixed context preset with a hard preflight and rollback.
-   * The old engine is unloaded before the new context is started, because
-   * llama-server cannot resize its KV allocation in place.
-   */
-  async switchContextPreset(
-    preset: LocalLlamaContextPreset,
-    startIfStopped = true,
-  ): Promise<LocalLlamaContextSwitchResult> {
-    if (this.switchPromise) return this.switchPromise;
-    this.switchPromise = this.switchContextPresetInternal(
-      preset,
-      startIfStopped,
-    ).finally(() => {
-      this.switchPromise = null;
-    });
-    return this.switchPromise;
-  }
-
-  private async switchContextPresetInternal(
-    preset: LocalLlamaContextPreset,
-    startIfStopped: boolean,
-  ): Promise<LocalLlamaContextSwitchResult> {
-    const spec = LOCAL_CONTEXT_PRESETS[preset];
-    if (!spec) throw new Error(`Unknown context preset: ${String(preset)}`);
-    const previous = await this.readConfig();
-    const previousPreset = localContextPresetOf(previous);
-    const target = normalizeLocalLlamaConfig({ ...previous, ...spec });
-    const estimateMb = estimateLocalLlamaVramMb(target);
-    const before = await this.getStatus();
-
-    if (before.phase === "running" && !before.managed) {
-      throw new Error(
-        "The running engine was started outside PromptHub. Release it before switching context.",
-      );
-    }
-    if (previousPreset === preset && before.phase === "running") {
-      return {
-        status: before,
-        preset,
-        previousPreset,
-        estimateMb,
-        freeMb: null,
-        rolledBack: false,
-      };
-    }
-
-    // Reject configurations that cannot fit even on an idle card before we
-    // tear down a working engine. The engine's own measured delta is excluded
-    // from "other" usage so a running 8K engine does not count against itself.
-    const usage = await readGpuUsage();
-    const wasRunning =
-      before.phase === "running" ||
-      before.phase === "starting" ||
-      this.child !== null;
-    const nonEngineMb =
-      usage && (!wasRunning || this.engineVramMb !== null)
-        ? Math.max(0, usage.usedMb - (wasRunning ? (this.engineVramMb ?? 0) : 0))
-        : null;
-    if (
-      usage &&
-      nonEngineMb !== null &&
-      estimateMb + nonEngineMb + LOCAL_LLAMA_VRAM_SAFETY_MB > usage.totalMb
-    ) {
-      throw new Error(
-        `Not enough VRAM for ${preset}: about ${estimateMb} MiB is needed for the engine, ` +
-          `${Math.round(nonEngineMb)} MiB is already used by other programs, and the GPU has ` +
-          `${usage.totalMb} MiB.`,
-      );
-    }
-
-    if (wasRunning) await this.unload();
-
-    const after = await readGpuUsage();
-    const freeMb = after ? after.totalMb - after.usedMb : null;
-    if (
-      after &&
-      estimateMb + after.usedMb + LOCAL_LLAMA_VRAM_SAFETY_MB > after.totalMb
-    ) {
-      const restoreError = wasRunning
-        ? await this.restorePrevious(previous)
-        : null;
-      const suffix = restoreError
-        ? ` Rollback also failed: ${restoreError}`
-        : " The previous profile was restored.";
-      throw new Error(
-        `Not enough VRAM after unload: ${Math.round(after.usedMb)} MiB is already in use, ` +
-          `about ${estimateMb} MiB is needed for ${preset}, and the GPU has ${after.totalMb} MiB.${suffix}`,
-      );
-    }
-
-    if (!wasRunning && !startIfStopped) {
-      await this.saveConfig(target);
-      return {
-        status: await this.getStatus(),
-        preset,
-        previousPreset,
-        estimateMb,
-        freeMb,
-        rolledBack: false,
-      };
-    }
-
-    try {
-      await this.saveConfig(target);
-    } catch (error) {
-      const restoreError = wasRunning
-        ? await this.restorePrevious(previous)
-        : null;
-      const suffix = restoreError ? ` Rollback also failed: ${restoreError}` : "";
-      throw new Error(`Could not save ${preset} settings: ${errorMessage(error)}.${suffix}`);
-    }
-
-    try {
-      const status = await this.start();
-      return {
-        status,
-        preset,
-        previousPreset,
-        estimateMb,
-        freeMb,
-        rolledBack: false,
-      };
-    } catch (error) {
-      const targetError = errorMessage(error);
-      const restoreError = await this.restorePrevious(previous);
-      if (restoreError) {
-        throw new Error(
-          `${preset} failed: ${targetError}. Rollback to ${previousPreset} also failed: ${restoreError}`,
-        );
-      }
-      throw new Error(
-        `${preset} failed: ${targetError}. Rolled back to ${previousPreset}.`,
-      );
-    }
-  }
-
-  /** Saves and starts the previous profile; returns an error message on failure. */
-  private async restorePrevious(previous: LocalLlamaEngineConfig): Promise<string | null> {
-    try {
-      await this.saveConfig(previous);
-      await this.start();
-      return null;
-    } catch (error) {
-      return errorMessage(error);
-    }
-  }
-
-  /**
    * Manual unload: ends the engine and waits for the port/VRAM to come back.
-   * Stopping the request queue is not enough — llama-server keeps the weights
+   * Stopping the request queue is not enough — infer-serve keeps the weights
    * resident, so only terminating the process returns VRAM and RAM.
    */
   async unload(): Promise<LocalLlamaUnloadResult> {
@@ -870,9 +754,9 @@ export class LocalLlamaEngineService {
       );
     }
     const name = await processImageName(pid);
-    if (!/llama/i.test(name)) {
+    if (!/infer-serve|ninfer/i.test(name)) {
       throw new Error(
-        `Port ${config.port} is held by ${name || "an unknown process"}; PromptHub only ends llama processes`,
+        `Port ${config.port} is held by ${name || "an unknown process"}; PromptHub only ends local inference engines`,
       );
     }
     await runCommand("taskkill", ["/PID", String(pid), "/T", "/F"]);

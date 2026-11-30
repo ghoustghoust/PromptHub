@@ -1,0 +1,118 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import type { PromptKnowledgeDB } from "@prompthub/db";
+import {
+  prepareSessionSkill,
+  readSessionSkillCard,
+  readSessionSkillFile,
+  shortlistSkillFiles,
+} from "../../../src/main/services/prompt-session-service";
+
+const roots: string[] = [];
+
+function makeSkill(files: Record<string, string>): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-skill-"));
+  roots.push(root);
+  for (const [relative, content] of Object.entries(files)) {
+    const absolute = path.join(root, relative);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, content, "utf8");
+  }
+  return root;
+}
+
+function knowledgeFor(root: string, name = "Test Skill"): PromptKnowledgeDB {
+  return {
+    listPacks: () => [{
+      id: "pack-1",
+      name,
+      kind: "skill",
+      sourcePath: root,
+      sourceHash: "hash",
+      status: "ready",
+      createdAt: 1,
+      updatedAt: 1,
+    }],
+  } as unknown as PromptKnowledgeDB;
+}
+
+afterEach(() => {
+  for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+});
+
+describe("session skill card", () => {
+  it("uses the original frontmatter description and file headings", () => {
+    const root = makeSkill({
+      "SKILL.md": "---\nname: film-kb\ndescription: 影视创作知识库\n---\n# 影视创作知识库\n",
+      "小说篇.md": "# 小说篇\n正文结构。\n",
+      "剧本篇.md": "# 剧本篇\n场景头与对白。\n",
+    });
+    const card = readSessionSkillCard(knowledgeFor(root), "pack-1");
+    expect(card.description).toBe("影视创作知识库");
+    expect(card.files.map((file) => file.path).sort()).toEqual(
+      ["SKILL.md", "剧本篇.md", "小说篇.md"].sort(),
+    );
+    expect(card.entryPaths).toContain("SKILL.md");
+    expect(card.totalTokens).toBeGreaterThan(0);
+  });
+});
+
+describe("session skill routing", () => {
+  it("shortlists the lexically relevant file before calling the route model", () => {
+    const files = Array.from({ length: 20 }, (_, index) => ({
+      path: `模块/${index}/SKILL.md`,
+      title: `模块 ${index}`,
+      bytes: 100,
+      tokens: 100,
+    }));
+    files.push({ path: "动漫与首尾帧-优化方案.md", title: "动漫与首尾帧优化", bytes: 100, tokens: 100 });
+    const card = {
+      id: "pack-1",
+      name: "Skill",
+      sourcePath: "/skill",
+      description: "",
+      files,
+      totalTokens: 2100,
+      entryPaths: ["模块/0/SKILL.md"],
+    };
+    const shortlist = shortlistSkillFiles(card, new Map(), "用动漫与首尾帧的规则写四拍");
+    expect(shortlist.length).toBeLessThanOrEqual(12);
+    expect(shortlist.some((file) => file.path === "动漫与首尾帧-优化方案.md")).toBe(true);
+    expect(shortlist.some((file) => file.path === "模块/0/SKILL.md")).toBe(true);
+  });
+});
+
+describe("session skill prepare", () => {
+  it("loads the only file and returns its original content", async () => {
+    const root = makeSkill({ "小说篇.md": "# 小说篇\n先定档位，再写四拍。\n" });
+    const result = await prepareSessionSkill(knowledgeFor(root), {
+      packId: "pack-1",
+      userMessage: "写一个四拍大纲",
+      contextTokens: 32768,
+    });
+    expect(result.file.path).toBe("小说篇.md");
+    expect(result.content).toContain("先定档位");
+    expect(result.routeSource).toBe("fallback");
+    expect(result.plan).toContain("小说篇");
+  });
+
+  it("blocks a skill file that exceeds the available context", async () => {
+    const root = makeSkill({ "小说篇.md": `# 小说篇\n${"内容".repeat(4000)}` });
+    await expect(prepareSessionSkill(knowledgeFor(root), {
+      packId: "pack-1",
+      userMessage: "写大纲",
+      contextTokens: 4096,
+    })).rejects.toThrow(/needs .*tokens/);
+  });
+});
+
+describe("session skill file safety", () => {
+  it("rejects a relative path that escapes the skill folder", () => {
+    const root = makeSkill({ "小说篇.md": "# 小说篇\n" });
+    expect(() => readSessionSkillFile(knowledgeFor(root), "pack-1", "../secret.md")).toThrow(
+      /escapes the skill folder/,
+    );
+  });
+});

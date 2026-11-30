@@ -8,7 +8,7 @@ file manually. Run the generator after adding, moving, or archiving a change.
 | State | Count |
 | --- | ---: |
 | Active | 39 |
-| Completed | 14 |
+| Completed | 15 |
 | Archived | 235 |
 | Legacy | 1 |
 
@@ -94,6 +94,7 @@ Completion is scoped; it does not itself establish publication.
 
 | Change | Recorded status | Path |
 | --- | --- | --- |
+| `appearance-atlas-vocabulary` | completed | [spec/changes/completed/appearance-atlas-vocabulary/](completed/appearance-atlas-vocabulary/) |
 | `db-prompt-fts-tokenized-search` | completed | [spec/changes/completed/db-prompt-fts-tokenized-search/](completed/db-prompt-fts-tokenized-search/) |
 | `desktop-backup-guidance-card` | completed | [spec/changes/completed/desktop-backup-guidance-card/](completed/desktop-backup-guidance-card/) |
 | `desktop-editor-media-visibility` | completed | [spec/changes/completed/desktop-editor-media-visibility/](completed/desktop-editor-media-visibility/) |

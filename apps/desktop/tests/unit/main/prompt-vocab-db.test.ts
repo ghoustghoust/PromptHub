@@ -49,15 +49,117 @@ describe("PromptVocabDB (in-memory SQLite)", () => {
 
   it("creates all prompt vocab tables", () => {
     const rows = rawDb.all(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('prompt_terms', 'term_relations', 'model_profiles', 'validation_records', 'source_assets')",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('prompt_terms', 'term_relations', 'model_profiles', 'validation_records', 'source_assets', 'visual_boards', 'term_visuals')",
     ) as { name: string }[];
     expect(rows.map((row) => row.name).sort()).toEqual([
       "model_profiles",
       "prompt_terms",
       "source_assets",
       "term_relations",
+      "term_visuals",
       "validation_records",
+      "visual_boards",
     ]);
+  });
+
+  it("stores visual boards and term crops without duplicating rows", () => {
+    const term = addTerm({ id: "fa:AF001", en: "soft round face", category: "face" });
+    expect(
+      db.upsertVisualBoards([
+        { id: "faces", imageFile: "faces.png", width: 100, height: 80, columns: 2, rows: 1, source: "atlas" },
+      ]),
+    ).toBe(1);
+    expect(
+      db.upsertTermVisuals([
+        { termId: term.id, boardId: "faces", cropX: 0, cropY: 0, cropWidth: 50, cropHeight: 80, label: "AF001" },
+      ]),
+    ).toBe(1);
+    expect(db.getTermVisual(term.id)).toEqual({
+      termId: "fa:AF001",
+      boardId: "faces",
+      imageFile: "faces.png",
+      boardWidth: 100,
+      boardHeight: 80,
+      cropX: 0,
+      cropY: 0,
+      cropWidth: 50,
+      cropHeight: 80,
+      label: "AF001",
+    });
+
+    db.upsertVisualBoards([
+      { id: "faces", imageFile: "faces-v2.png", width: 100, height: 80, source: "atlas" },
+    ]);
+    db.upsertTermVisuals([
+      { termId: term.id, boardId: "faces", cropX: 5, cropY: 5, cropWidth: 40, cropHeight: 40, label: "AF001" },
+    ]);
+    expect(db.getTermVisual(term.id)?.imageFile).toBe("faces-v2.png");
+    expect(db.getTermVisual(term.id)?.cropX).toBe(5);
+    expect(
+      (rawDb.all("SELECT COUNT(*) AS count FROM term_visuals")[0] as { count: number }).count,
+    ).toBe(1);
+  });
+
+  it("returns the visual flag in search, browse and resolve results", () => {
+    const term = addTerm({ id: "fa:AF001", en: "soft round face", category: "face", series: "appearance-atlas" });
+    db.upsertVisualBoards([
+      { id: "faces", imageFile: "faces.png", width: 100, height: 100, source: "atlas" },
+    ]);
+    db.upsertTermVisuals([
+      { termId: term.id, boardId: "faces", cropX: 0, cropY: 0, cropWidth: 50, cropHeight: 50 },
+    ]);
+    expect(db.searchTerms({ query: "soft round" })[0]?.visual).toEqual({
+      boardId: "faces",
+      label: null,
+    });
+    expect(db.browseTerms({ category: "face" }).items[0]?.visual).toEqual({
+      boardId: "faces",
+      label: null,
+    });
+    expect(db.resolveTerms(["soft round face"])[0]?.visual).toEqual({
+      boardId: "faces",
+      label: null,
+    });
+  });
+
+  it("filters vocabulary by import source", () => {
+    const atlas = addTerm({ id: "fa:one", en: "atlas term", category: "face" });
+    db.addTerm({ category: "face", en: "other term" });
+    rawDb.prepare("UPDATE prompt_terms SET source = 'female-appearance-atlas' WHERE id = ?").run(atlas.id);
+    expect(db.searchTerms({ source: "female-appearance-atlas" }).map((term) => term.en)).toEqual([
+      "atlas term",
+    ]);
+    expect(
+      db.browseTerms({ category: "face", source: "female-appearance-atlas" }).items.map((term) => term.en),
+    ).toEqual(["atlas term"]);
+  });
+
+  it("cascades term visual bindings and removes boards by source", () => {
+    const term = addTerm({ id: "fa:AF001", en: "soft round face", category: "face" });
+    rawDb.prepare("UPDATE prompt_terms SET source = 'female-appearance-atlas' WHERE id = ?").run(term.id);
+    db.upsertVisualBoards([
+      { id: "faces", imageFile: "faces.png", width: 100, height: 100, source: "female-appearance-atlas" },
+    ]);
+    db.upsertTermVisuals([
+      { termId: term.id, boardId: "faces", cropX: 0, cropY: 0, cropWidth: 50, cropHeight: 50 },
+    ]);
+
+    db.deleteVisualsBySource("female-appearance-atlas");
+    expect(db.getTermVisual(term.id)).toBeNull();
+    expect(
+      (rawDb.all("SELECT COUNT(*) AS count FROM visual_boards")[0] as { count: number }).count,
+    ).toBe(0);
+
+    db.upsertVisualBoards([
+      { id: "faces", imageFile: "faces.png", width: 100, height: 100, source: "female-appearance-atlas" },
+    ]);
+    db.upsertTermVisuals([
+      { termId: term.id, boardId: "faces", cropX: 0, cropY: 0, cropWidth: 50, cropHeight: 50 },
+    ]);
+    rawDb.prepare("DELETE FROM prompt_terms WHERE id = ?").run(term.id);
+    expect(
+      (rawDb.all("SELECT COUNT(*) AS count FROM term_visuals")[0] as { count: number }).count,
+    ).toBe(0);
   });
 
   it("adds a term with defaults and round-trips every field", () => {
@@ -779,6 +881,27 @@ describe("PromptVocabDB legacy schema migration", () => {
 
     const deprecated = db.searchTerms({ query: "watercolor" });
     expect(deprecated.map((term) => term.id)).toEqual(["legacy-watercolor"]);
+  });
+
+  it("creates visual tables for a vocabulary that predates them", () => {
+    const legacy = new DatabaseAdapter(":memory:");
+    rawDb = legacy;
+    legacy.pragma("foreign_keys = ON");
+    legacy.exec(`
+      CREATE TABLE prompt_terms (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL,
+        en TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+    `);
+    migratePromptVocabSchema(legacy);
+    const names = legacy
+      .all(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('visual_boards', 'term_visuals') ORDER BY name",
+      )
+      .map((row) => (row as { name: string }).name);
+    expect(names).toEqual(["term_visuals", "visual_boards"]);
   });
 });
 

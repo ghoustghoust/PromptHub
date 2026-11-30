@@ -331,4 +331,27 @@ describe("PromptTermPicker collections", () => {
     fireEvent.click(screen.getByTestId("term-preset-load"));
     expect(onAdd).toHaveBeenCalledTimes(8);
   });
+
+  it("pins the atlas source when the appearance series is selected", async () => {
+    await renderWithI18n(
+      <PromptTermPicker
+        series="appearance-atlas"
+        seriesOptions={["appearance-atlas"]}
+        selectedTerms={[]}
+        onSeriesChange={() => undefined}
+        onAdd={() => undefined}
+        onRemove={() => undefined}
+        onClear={() => undefined}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(window.api.promptOrchestrator.browseTerms).toHaveBeenCalledWith(
+        expect.objectContaining({
+          series: "appearance-atlas",
+          source: "female-appearance-atlas",
+        }),
+      );
+    });
+  });
 });

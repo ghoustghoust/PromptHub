@@ -2,6 +2,7 @@ import { CheckIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { resolveTermKey } from "@prompthub/shared/utils/prompt-term-key";
 import type { PromptVocabularySearchItem } from "@prompthub/shared/types";
+import { useTermThumbnail } from "./useTermThumbnail";
 
 const CJK_PATTERN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
 
@@ -37,6 +38,7 @@ export function PromptTermChip({
       : ["artist", "work", "meta"].includes(term.category)
         ? "orchestrator.picker.translation.originalName"
         : "orchestrator.picker.translation.missing";
+  const thumbnail = useTermThumbnail(term.id, Boolean(term.visual));
   return (
     <button
       type="button"
@@ -58,6 +60,21 @@ export function PromptTermChip({
       >
         {selected && <CheckIcon className="h-3 w-3" />}
       </span>
+      {term.visual && thumbnail !== null && (
+        <span
+          className="mt-0.5 h-10 w-10 shrink-0 overflow-hidden rounded border border-border bg-muted/50"
+          aria-hidden="true"
+        >
+          {thumbnail ? (
+            <img
+              src={thumbnail}
+              alt=""
+              className="h-full w-full object-cover"
+              data-testid={`${testId}-thumb`}
+            />
+          ) : null}
+        </span>
+      )}
       <span
         className="min-w-0 flex-1 whitespace-normal"
         style={{ overflowWrap: "anywhere", wordBreak: "normal" }}

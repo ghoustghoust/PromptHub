@@ -911,6 +911,109 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `orchestrator-video-resource-scope` 仍通过。
 - **遗留**：共享事实当前没有用户入口；重新接入时应放在 Session/流程，而不是单条改写页。
 
+#### 5.44 Session v1：独立会话页与四段流程（2026-11-29）
+
+- **入口**：新增 `session` 视图模式和侧栏「Session / 会话」，与「提示词编排」并列；单条工作台
+  不变。TopBar、侧栏折叠和提示词过滤都按工作台处理。
+- **页面**：顶部文本模型与开始/停止；左栏阶段、镜数、生成单元素材；中间本步指令、上游材料、
+  产物编辑器和版本列表；右栏运行结果、警告与采用/保存。窄窗改为纵向堆叠。
+- **运行**：复用 `promptOrchestrator.run`。大纲/剧本/分镜使用 K2 caption，生成单元使用
+  H3 `h3` 输出；`stage`、`stepContext`、`shotCount`、`unitMaterials` 沿用现有字段。
+  结果可以「采用为产物」或「结果存为版本」，保存后自动把该版本带入上游材料。
+- **持久化**：复用 `prompt_script_flow` 和 `useScriptFlow`，不新增表；阶段、镜数、素材模式与
+  版本在重载后保留。本步指令与临时草稿是会话状态，不写库。
+- **测试**：新增 `session-view.test.ts`（阶段规则、run 输入、阻断）、`use-prompt-session.test.tsx`
+  （默认模型、run 请求、结果存版本）、`session-workbench-ui.spec.ts`（真实窗口打开 Session、
+  切阶段、填指令、布局截图）；修正阶段轨镜数文案引用。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`、生产构建通过；Session 相关单测 20 例、
+  `test:i18n` 48 例通过；真实窗口用例 1 例通过。截图：
+  `outputs/session-v1-20261129/01-session-1440.png`、`02-session-900.png`。
+- **未完成**：未在本轮自动跑真实本地模型（避免动用户正在运行的引擎）；UI 尚未前置阶段顺序
+  阻断，保存顺序仍由 core 校验；多会话、技能导入、选材台/参考附件、角色级素材和 H3 单单元
+  真实回填均未做。
+
+#### 5.45 Session 本地引擎预检与提示（2026-11-29）
+
+- **现场**：用户运行返回 `LLM composition failed; deterministic fallback used: fetch failed`，
+  同时出现两条词汇/token 提示。检查 `127.0.0.1:8080` 连接被拒绝，确认本地 NInfer 未启动；
+  设置库里只有 `model_local_llama_cpp`（Local NInfer），没有云端模型，所以选择器只显示
+  llama.cpp 不是过滤缺陷。
+- **改法**：Session 选择本地模型时显示引擎状态；未运行时用黄色状态条和「启动引擎」按钮承接
+  `useLocalLlamaEngine.start()`，并阻断运行。选择器旁常驻「模型设置」，只配置本地模型时提示
+  可在设置中添加云端模型。模型调用失败且结果为 `degraded` 时显示黄色回退提示。
+- **警告**：Session 不使用词汇台，过滤「No compatible vocabulary terms were selected.」和
+  token 估算说明两条噪音；保留模型失败与分镜形状警告。
+- **测试**：`filterSessionWarnings` 2 例；真实窗口新增「本地模型未启动时出现启动入口且运行
+  按钮禁用」用例；原 Session 打开/切阶段用例继续通过。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`、生产构建、`test:i18n` 48 例通过；
+  Session 真实窗口 2 例通过。
+- **边界**：不自动启动引擎；云端模型仍需在设置中配置；本轮未启动用户本地引擎做真实生成。
+
+#### 5.46 本地引擎兼容与真实 Session 全流程（2026-11-30）
+
+- **旧配置根因**：当前运行的 manual test profile 使用旧 `local-llama.json`，没有 `engine` 字段且
+  模型是 `.gguf`。缺省逻辑直接落到产品默认 `ninfer`，于是 `.gguf` 被当成 NInfer 并报
+  “NInfer engine requires a .ninfer artifact”。现在 `readEngineKind` 在缺省时按扩展名推断：
+  `.ninfer` → NInfer，`.gguf` → llama.cpp，无路径才用产品默认。
+- **启动超时**：27B NInfer 冷启动包含路由校准和约 6 GiB 权重加载，实测超过 120 秒；主进程
+  启动超时放宽到 300 秒，避免健康检查先判失败。该 manual profile 的 `.gguf` 文件本身已不存在，
+  真实运行应使用正式 NInfer profile。
+- **真实全流程**：把正式 `local-llama.json` 与 `prompthub.db` 复制到隔离 profile，启动 NInfer
+  27B，打开 Session，生成四拍大纲，保存为大纲 v1，reload 后点回大纲仍能找到 v1；全程 4.9 分钟，
+  无 degraded。
+- **证据**：`outputs/session-v1-live-20261129/session-live-outline.png`、
+  `outputs/session-v1-live-20261129/engine-start.log`。
+- **测试**：本地配置 13 例（新增 legacy GGUF / .ninfer 推断）、Session 单测 12 例、i18n 48 例、
+  Session 真实窗口 UI 2 例、真实 NInfer 1 例通过；`typecheck`、`typecheck:tests`、`lint`、
+  生产构建通过。
+- **遗留**：reload 后本步指令不持久化，Run 会因空指令禁用；版本列表在长产物下方，需要滚动。
+  这两项属于下一步布局/会话状态优化，不影响已保存版本。
+
+#### 5.47 Session 改为对话式混合形态（2026-11-30）
+
+- **交互**：Session 中间改为当前阶段的对话。用户说想法或要求修改，助手返回草稿；每版草稿有
+  「保留为版本 / 重新生成 / 丢弃」。保留后才写入版本链；版本列表固定右栏，可继续修改或带入
+  上游；「进入下一步」把当前阶段最新版本带入下一阶段。阶段轨仍限制跳步。
+- **输入**：多轮对话取最近 6 条消息拼进当前阶段的 run prompt，`stepContext` 仍只承载上游版本；
+  阶段契约、规则卡、分镜检查不变。对话只存在当前会话，版本/阶段/镜数/素材模式持久化。
+- **布局**：左 260px 阶段轨，中间对话与输入，右 360px 版本/检查；断点改为 `lg`，避免正常窗口
+  被挤成纵向堆叠；输入框占满中间宽度，消息自动滚到底部。
+- **提示**：过滤「Token counts …」类本地 tokenizer 说明；本地引擎未启动时阻断发送并显示启动入口。
+- **测试**：对话输入 4 例、hook 3 例、Session view 10 例、i18n 48 例；真实窗口 UI 2 例、真实
+  NInfer 对话 1 例通过（4.2 分钟）：启动引擎 → 对话生成四拍大纲 → 保留 v1 → reload → 大纲阶段
+  v1 仍在。
+- **证据**：`outputs/session-v1-live-20261129/session-live-result.png`（生成结果 + v1 + 操作）、
+  `session-live-persisted.png`（reload 后 v1）、`outline.txt`（真实输出）。
+- **未完成**：对话本身未持久化，reload 后回到空会话；真实测试仍只跑了大纲一段，剧本/分镜/生成
+  单元尚未串完；版本对比、逐轮 diff、全片连跑未做。
+
+#### 5.48 Session v2 第一批：Skill 源目录、路由与通用对话（2026-11-30）
+
+- **Skill 注册**：复用现有 `prompt_knowledge_packs` 作为注册表，取其 `sourcePath`；不新建 skill 库、
+  不复制源文件。新增主进程 `prompt-session` IPC：列 skill、读卡片、准备路由、通用对话。
+- **源目录读取**：扫描 skill 文件夹的 `.md`，跳过 `源/`、`tools/`、脚本目录和备份；卡片使用原文
+  frontmatter `description`、文件标题、大小与 token，不生成执行摘要；“查看原文”展示源文本。
+  路径解析拒绝 `../` 越界；单文件超过上下文时阻断并给出 X/Y，不截断。
+- **路由**：首条消息后用小模型调用从文件索引选一个文件和一句计划；模型失败时按关键词回退到
+  入口/章节并写入 warning；界面显示 route 与 plan。skill 原文章节不向用户展开。
+- **通用对话**：新增 `promptSession.chat`，直接用所选 OpenAI 兼容模型和 skill 原文，不叠加四段
+  阶段契约；当前为缓冲返回，流式在下一批。上下文预算按 skill + 对话 + 4096 输出预留计算，超限
+  阻断发送。
+- **界面**：Session 从四段表单改为「skill 选择 + skill 卡 + 对话 + budget/route 右栏」；左栏不再
+  常驻阶段/镜数/素材；本地引擎状态与启动入口保留；模型设置入口保留。参考库/选材台抽屉、会话
+  持久化、保存 Prompt 在后续批次。
+- **测试**：`prompt-session-service` 4 例（卡片原文/单文件加载/超预算/路径越界）；`usePromptSession`
+  2 例（卡片+路由+chat、超预算阻断）；真实窗口 UI 2 例（skill 会话壳、本地引擎预检）；i18n 48 例；
+  `typecheck`、`typecheck:tests`、`lint`、生产构建、`spec:test` 通过。
+- **真实运行受阻**：正式 NInfer 27B 在本次运行前 GPU 只剩约 6.2–6.7GB，32K 引擎启动在运行时预留
+  279MB/可用 224MB 处退出；降到 16K 后引擎可启动，路由调用（201 prompt / 37 output）达到
+  65.9 tok/s，但选中的 skill 文件 16,637 tokens，放不进 16K − 4,096 输出预留；降到 24K 后
+  skill 对话（10,040 prompt）TTFT 4m18s、解码 1.1 tok/s，5 分钟仅输出 50 token 后被取消。
+  结论：8GB 显存 + 27B 无法以可用速度承载大 skill 对话；需要云端模型、更大显存或更小
+  skill/上下文，不是 skill 读取或 IPC 错误。真实 skill 输出对比仍未完成。
+- **未完成**：流式输出、完整会话持久化与会话列表、保存 Prompt、参考/选材台抽屉、真实 NInfer
+  下的 skill 输出对比，以及 skill 安装文件夹选择器。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

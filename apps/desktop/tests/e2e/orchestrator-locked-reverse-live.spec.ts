@@ -63,7 +63,7 @@ test("a locked Chinese term in reverse mode is either kept or reported", async (
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
     await page.waitForLoadState("domcontentloaded");
     const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
     if ((await entry.count()) > 0) await entry.click();

@@ -6,6 +6,10 @@ import {
   XIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import {
+  APPEARANCE_ATLAS_SERIES,
+  APPEARANCE_ATLAS_SOURCE,
+} from "@prompthub/shared/utils/prompt-appearance-atlas";
 import type {
   PromptTermDomain,
   PromptVocabularyBrowseResult,
@@ -81,6 +85,10 @@ export function PromptTermPicker({
   onToggleExpanded,
 }: PromptTermPickerProps) {
   const { t } = useTranslation();
+  // `series` alone also matches rows without a series, so the atlas series
+  // additionally pins the import source to keep other vocabularies out.
+  const sourceFilter =
+    series === APPEARANCE_ATLAS_SERIES ? { source: APPEARANCE_ATLAS_SOURCE } : {};
   const [pools, setPools] = useState<Pool[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("style");
   const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
@@ -115,7 +123,7 @@ export function PromptTermPicker({
       setLoading(true);
       const domainFilter = domain === "all" ? {} : { domain };
       void window.api.promptOrchestrator
-        .searchTerms({ query, series: series || undefined, ...domainFilter, limit: SEARCH_LIMIT })
+        .searchTerms({ query, series: series || undefined, ...domainFilter, ...sourceFilter, limit: SEARCH_LIMIT })
         .then((reply) => {
           if (cancelled) return;
           const items = reply.ok === true ? reply.data : [];
@@ -154,6 +162,7 @@ export function PromptTermPicker({
       subcategory: activeSubcategory ?? undefined,
       series: series || undefined,
       ...domainFilter,
+      ...sourceFilter,
       sort,
       limit: PAGE_SIZE,
       offset: page * PAGE_SIZE,
@@ -437,7 +446,11 @@ export function PromptTermPicker({
                       : "border-border text-muted-foreground hover:bg-muted"
                   }`}
                 >
-                  {value || t("orchestrator.allSeries")}
+                  {value
+                    ? value === APPEARANCE_ATLAS_SERIES
+                      ? t("orchestrator.seriesNames.appearanceAtlas")
+                      : value
+                    : t("orchestrator.allSeries")}
                 </button>
               );
             })}

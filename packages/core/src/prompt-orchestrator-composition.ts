@@ -181,10 +181,10 @@ function parseLayer(value: unknown): PromptCreativityLayer {
   throw new Error("LLM composition field layer must be fixed, flexible, or optional");
 }
 
-function parseField(value: unknown, index: number): PromptOrchestrationField {
-  if (!isRecord(value)) {
-    throw new Error(`LLM composition fields[${index}] must be an object`);
-  }
+function parseField(value: unknown, index: number): PromptOrchestrationField | null {
+  // The final prompt is the contract; a malformed metadata entry is dropped
+  // rather than failing the whole composition round.
+  if (!isRecord(value)) return null;
   const requestedLayer = parseLayer(value.layer);
   const termId = optionalString(value.termId, `fields[${index}].termId`);
   // Only the system can promote a fact to fixed: it does so from user input or
@@ -240,7 +240,10 @@ export function parsePromptComposition(
   return {
     initialPrompt: requiredString(record, "initialPrompt"),
     completePrompt: requiredString(record, "completePrompt"),
-    fields: record.fields.map(parseField),
+    fields: record.fields.flatMap((value, index) => {
+      const field = parseField(value, index);
+      return field ? [field] : [];
+    }),
     ...(mode === "json" || includePayload ? { payload: record.payload } : {}),
     ...(layoutCaptions ? { layoutCaptions } : {}),
   };

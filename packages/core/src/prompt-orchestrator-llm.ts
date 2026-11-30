@@ -356,7 +356,27 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
       body: JSON.stringify({ content: text }),
       timeoutMs: 10_000,
     });
-    if (!response.ok) throw new Error(providerError(response));
+    if (!response.ok) {
+      // NInfer has no llama.cpp `/tokenize`; its Anthropic-compatible
+      // count_tokens route returns the same answer for budgeting purposes.
+      const url = new URL(this.endpoint);
+      const fallback = await this.transport({
+        method: "POST",
+        url: `${url.origin}/v1/messages/count_tokens`,
+        headers,
+        body: JSON.stringify({
+          model: this.config.model,
+          messages: [{ role: "user", content: text }],
+        }),
+        timeoutMs: 10_000,
+      });
+      if (!fallback.ok) throw new Error(providerError(response));
+      const counted = JSON.parse(fallback.body) as { input_tokens?: unknown };
+      if (typeof counted.input_tokens !== "number") {
+        throw new Error("Prompt LLM count_tokens response does not contain input_tokens");
+      }
+      return counted.input_tokens;
+    }
     const parsed = JSON.parse(response.body) as { tokens?: unknown };
     if (!Array.isArray(parsed.tokens)) {
       throw new Error("Prompt LLM /tokenize response does not contain tokens");
@@ -597,6 +617,16 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
       });
       return { content, toolCalls: [] };
     }
-    return parseToolResponse(await this.post(body));
+    try {
+      return parseToolResponse(await this.post(body));
+    } catch (error) {
+      // Providers that cannot constrain several tools reject `required`; retry
+      // with `auto` so the model still sees the retrieval instruction.
+      const message = error instanceof Error ? error.message : String(error);
+      if ((request.toolChoice ?? "auto") === "required" && /tool_choice/i.test(message)) {
+        return parseToolResponse(await this.post({ ...body, tool_choice: "auto" }));
+      }
+      throw error;
+    }
   }
 }

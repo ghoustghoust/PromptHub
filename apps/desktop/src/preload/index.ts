@@ -25,7 +25,9 @@ import { pluginApi } from "./api/plugin";
 import { promptApi } from "./api/prompt";
 import { promptOrchestratorApi } from "./api/prompt-orchestrator";
 import { promptAssetApi } from "./api/prompt-asset";
+import { promptVisualApi } from "./api/prompt-visual";
 import { promptKnowledgeApi } from "./api/prompt-knowledge";
+import { promptSessionApi } from "./api/prompt-session";
 import { promptReferenceApi } from "./api/prompt-reference";
 import { promptWritingPresetsApi } from "./api/prompt-writing-presets";
 import { promptWorkspaceRecoveryApi } from "./api/prompt-workspace-recovery";
@@ -115,8 +117,10 @@ const api = {
   prompt: promptApi,
   promptOrchestrator: promptOrchestratorApi,
   promptKnowledge: promptKnowledgeApi,
+  promptSession: promptSessionApi,
   promptReference: promptReferenceApi,
   promptAsset: promptAssetApi,
+  promptVisual: promptVisualApi,
   promptWritingPresets: promptWritingPresetsApi,
   promptWorkspaceRecovery: promptWorkspaceRecoveryApi,
   agent: agentApi,

@@ -30,6 +30,33 @@ CREATE TABLE IF NOT EXISTS term_aliases (
 CREATE INDEX IF NOT EXISTS idx_term_aliases_key ON term_aliases(alias_key);
 `;
 
+export const PROMPT_VISUAL_SCHEMA = `
+CREATE TABLE IF NOT EXISTS visual_boards (
+  id TEXT PRIMARY KEY,
+  image_file TEXT NOT NULL,
+  width INTEGER,
+  height INTEGER,
+  columns INTEGER,
+  rows INTEGER,
+  source TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS term_visuals (
+  term_id TEXT PRIMARY KEY REFERENCES prompt_terms(id) ON DELETE CASCADE,
+  board_id TEXT NOT NULL REFERENCES visual_boards(id) ON DELETE CASCADE,
+  crop_x INTEGER NOT NULL,
+  crop_y INTEGER NOT NULL,
+  crop_width INTEGER NOT NULL,
+  crop_height INTEGER NOT NULL,
+  label TEXT,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_visual_boards_source ON visual_boards(source);
+CREATE INDEX IF NOT EXISTS idx_term_visuals_board ON term_visuals(board_id);
+`;
+
 export const PROMPT_VOCAB_SCHEMA = `
 CREATE TABLE IF NOT EXISTS prompt_terms (
   id TEXT PRIMARY KEY,
@@ -87,6 +114,8 @@ CREATE TABLE IF NOT EXISTS source_assets (
   created_at INTEGER NOT NULL
 );
 
+${PROMPT_VISUAL_SCHEMA}
+
 ${PROMPT_ALIAS_SCHEMA}
 `;
 
@@ -118,5 +147,6 @@ export function migratePromptVocabSchema(
   }
   // Alias rows arrived after the original vocabulary tables; older databases
   // only have prompt_terms. CREATE ... IF NOT EXISTS keeps this a no-op here.
+  database.exec(PROMPT_VISUAL_SCHEMA);
   database.exec(PROMPT_ALIAS_SCHEMA);
 }

@@ -38,6 +38,11 @@ const PromptOrchestratorWorkbench = lazy(() =>
     default: module.PromptOrchestratorWorkbench,
   })),
 );
+const PromptSessionWorkbench = lazy(() =>
+  import("./PromptSessionWorkbench").then((module) => ({
+    default: module.PromptSessionWorkbench,
+  })),
+);
 
 const loadingFallback = (
   <div className="flex-1 flex items-center justify-center">
@@ -118,6 +123,16 @@ export function PromptViewContainers({
       <div className="absolute inset-0 flex flex-col">
         <Suspense fallback={loadingFallback}>
           <PromptOrchestratorWorkbench />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (viewMode === "session") {
+    return (
+      <div className="absolute inset-0 flex flex-col">
+        <Suspense fallback={loadingFallback}>
+          <PromptSessionWorkbench />
         </Suspense>
       </div>
     );

@@ -1,6 +1,7 @@
 import {
   ChevronDownIcon,
   ChevronUpIcon,
+  ClapperboardIcon,
   GitBranchIcon,
   HashIcon,
   ImageIcon,
@@ -30,7 +31,8 @@ function isPromptFilterActive(
     controller.promptTypeFilter === filter &&
     controller.promptViewMode !== "graph" &&
     controller.promptViewMode !== "generation" &&
-    controller.promptViewMode !== "orchestrator"
+    controller.promptViewMode !== "orchestrator" &&
+    controller.promptViewMode !== "session"
   );
 }
 
@@ -201,6 +203,16 @@ function SidebarPromptStaticNavigation({
         }
         collapsed={controller.isCollapsed}
         onClick={controller.openOrchestratorWorkbench}
+      />
+      <SidebarNavigationItem
+        icon={<ClapperboardIcon className="w-5 h-5" />}
+        label={controller.t("session.title")}
+        active={
+          controller.promptViewMode === "session" &&
+          controller.currentPage === "home"
+        }
+        collapsed={controller.isCollapsed}
+        onClick={controller.openSessionWorkbench}
       />
       <SidebarNavigationItem
         icon={<SparklesIcon className="w-5 h-5" />}

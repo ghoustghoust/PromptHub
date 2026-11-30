@@ -625,12 +625,16 @@ export interface PromptVocabularySearchItem {
   /** Subject domain; omitted rows are treated as shared by older callers. */
   domain?: PromptTermDomain;
   validationStatus: PromptTermValidationStatus;
+  /** Local reference picture bound to the term; display-only, never injected. */
+  visual?: { boardId: string; label: string | null } | null;
 }
 
 export interface PromptVocabularySearchInput {
   query?: string;
   category?: string;
   series?: string;
+  /** Import source such as `female-appearance-atlas`; omitted searches every source. */
+  source?: string;
   /** Specific domain also matches `shared` terms; omit to search every domain. */
   domain?: PromptTermDomain;
   limit?: number;

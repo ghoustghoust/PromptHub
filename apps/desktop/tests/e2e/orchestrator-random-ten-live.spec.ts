@@ -318,7 +318,7 @@ test("ten randomized mixed-language samples stay stable", async () => {
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
 
     await openOrchestrator(page);
     await page.getByTestId("orchestrator-model-source-local").click();

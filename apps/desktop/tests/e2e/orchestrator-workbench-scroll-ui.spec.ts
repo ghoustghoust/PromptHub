@@ -48,7 +48,7 @@ test("the term picker keeps a usable height and scrolls at a short window", asyn
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
     // A short window is where the panels above used to squeeze the picker to nothing.
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setSize(1180, 700);

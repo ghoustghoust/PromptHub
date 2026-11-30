@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
-  LocalLlamaContextPreset,
-  LocalLlamaContextSwitchResult,
   LocalLlamaEngineConfig,
   LocalLlamaEngineStatus,
   LocalLlamaUnloadResult,
+  LocalLlamaVramPreview,
 } from "@prompthub/shared/types";
 import { useSettingsStore } from "../../stores/settings.store";
 
@@ -18,6 +17,7 @@ export function useLocalLlamaEngine() {
   );
   const [status, setStatus] = useState<LocalLlamaEngineStatus | null>(null);
   const [config, setConfig] = useState<LocalLlamaEngineConfig | null>(null);
+  const [vramPreview, setVramPreview] = useState<LocalLlamaVramPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   /** Wall-clock anchor for the staged progress display; null when idle. */
@@ -38,9 +38,21 @@ export function useLocalLlamaEngine() {
     }
   }, []);
 
+  const loadVramPreview = useCallback(async () => {
+    if (!window.api.localLlama?.getVramPreview) return null;
+    try {
+      const next = await window.api.localLlama.getVramPreview();
+      setVramPreview(next);
+      return next;
+    } catch {
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     void loadConfig();
-  }, [loadConfig]);
+    void loadVramPreview();
+  }, [loadConfig, loadVramPreview]);
 
   const refresh = useCallback(async () => {
     if (refreshing.current || busyRef.current || !window.api.localLlama) return;
@@ -93,7 +105,7 @@ export function useLocalLlamaEngine() {
         await connectModel({
           apiUrl: snapshot.endpoint,
           model,
-          name: "Local llama.cpp",
+          name: "Local NInfer",
           vision: snapshot.vision,
           verifiedAt: new Date().toISOString(),
         });
@@ -130,16 +142,17 @@ export function useLocalLlamaEngine() {
         busyRef.current = false;
         setBusy(false);
         stopProgress();
+        void loadVramPreview();
       }
     },
-    [beginProgressPolling, busy, connect, refresh],
+    [beginProgressPolling, busy, connect, loadVramPreview, refresh],
   );
 
   const start = useCallback(() => run("start"), [run]);
   const stop = useCallback(() => run("stop"), [run]);
   const restart = useCallback(() => run("restart"), [run]);
 
-  /** Explicitly unload so llama-server gives VRAM and RAM back to the desktop. */
+  /** Explicitly unload so infer-serve gives VRAM and RAM back to the desktop. */
   const unload = useCallback(async (): Promise<LocalLlamaUnloadResult | null> => {
     if (busy) return null;
     setBusy(true);
@@ -158,77 +171,14 @@ export function useLocalLlamaEngine() {
     } finally {
       busyRef.current = false;
       setBusy(false);
+      void loadVramPreview();
     }
-  }, [busy, refresh]);
-
-  /** Switches context through the preflight/unload/rollback path in the main process. */
-  const switchContextPreset = useCallback(
-    async (
-      preset: LocalLlamaContextPreset,
-      startIfStopped = true,
-    ): Promise<LocalLlamaContextSwitchResult | null> => {
-      if (busy) return null;
-      setBusy(true);
-      busyRef.current = true;
-      setError("");
-      const stopProgress = beginProgressPolling();
-      try {
-        const result = await window.api.localLlama.switchContextPreset(
-          preset,
-          startIfStopped,
-        );
-        setStatus(result.status);
-        await loadConfig();
-        if (result.status.phase === "running" && !(await connect(result.status))) {
-          return null;
-        }
-        return result;
-      } catch (cause) {
-        setError(messageOf(cause));
-        await refresh();
-        return null;
-      } finally {
-        busyRef.current = false;
-        setBusy(false);
-        stopProgress();
-      }
-    },
-    [beginProgressPolling, busy, connect, loadConfig, refresh],
-  );
-
-  /** Saves engine parameters and restarts so the new context budget takes effect. */
-  const saveAndRestart = useCallback(
-    async (patch: Partial<LocalLlamaEngineConfig>) => {
-      if (busy) return null;
-      setBusy(true);
-      busyRef.current = true;
-      setError("");
-      const stopProgress = beginProgressPolling();
-      try {
-        const current = config ?? (await window.api.localLlama.getConfig());
-        const saved = await window.api.localLlama.saveConfig({ ...current, ...patch });
-        setConfig(saved);
-        const next = await window.api.localLlama.restart();
-        setStatus(next);
-        if (!(await connect(next))) return null;
-        return next;
-      } catch (cause) {
-        setError(messageOf(cause));
-        busyRef.current = false;
-        await refresh();
-        return null;
-      } finally {
-        busyRef.current = false;
-        setBusy(false);
-        stopProgress();
-      }
-    },
-    [beginProgressPolling, busy, config, connect, refresh],
-  );
+  }, [busy, loadVramPreview, refresh]);
 
   return {
     status,
     config,
+    vramPreview,
     busy,
     error,
     progressStartedAt,
@@ -240,7 +190,5 @@ export function useLocalLlamaEngine() {
     stop,
     restart,
     unload,
-    saveAndRestart,
-    switchContextPreset,
   };
 }

@@ -147,7 +147,7 @@ test("five new complex prompts expose their real retrieval evidence", async () =
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
 
     await openOrchestrator(page);
     const vocabularyProbe = await page.evaluate(async () => {

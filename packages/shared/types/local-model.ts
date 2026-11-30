@@ -1,35 +1,37 @@
-export type LocalLlamaKvCacheType = "f16" | "q8_0" | "q4_0";
+/** NInfer's KV storage layouts that the 27B ternary artifact supports. */
+export type LocalInferKvDtype = "rk2v4-e8" | "rk4v4-e8";
 
-/** Saved model preset: paths plus the parameters that depend on the model. */
+/** Saved model preset: the artifact path and the context it was started with. */
 export interface LocalLlamaModelProfile {
   id: string;
   name: string;
   modelPath: string;
-  mmprojPath: string;
   contextSize: number;
-  gpuLayers: number;
-  mtpEnabled: boolean;
-  mtpDraftMax: number;
 }
 
 export interface LocalLlamaEngineConfig {
   executablePath: string;
   modelPath: string;
-  mmprojPath: string;
   port: number;
   contextSize: number;
-  /** -1 lets llama.cpp fit the layers to free VRAM and keep headroom for the desktop. */
-  gpuLayers: number;
   parallel: number;
-  flashAttention: boolean;
-  kvCacheType: LocalLlamaKvCacheType;
-  /** Keep the KV cache in host memory (`--no-kv-offload`) to trade speed for context size. */
-  kvOffload: boolean;
-  /** Unified KV buffer across slots; llama.cpp turns it off when --parallel is pinned to 1. */
-  kvUnified: boolean;
-  mtpEnabled: boolean;
-  mtpDraftMax: number;
-  imageMaxTokens: number;
+  /** Public model id the NInfer server advertises on /v1/models. */
+  inferModelId: string;
+  /** Pinned host KV budget in MiB; the enabler for >8K windows on 8 GB cards. */
+  inferHostKvMb: number;
+  /** Ring window in tokens; may exceed the GPU pool when host KV carries the rest. */
+  inferKvWindow: number;
+  /** GPU-resident KV pool in tokens. */
+  inferPoolTokens: number;
+  inferKvDtype: LocalInferKvDtype;
+  /** Pass --structured-output so OpenAI response_format requests are honoured. */
+  inferStructuredOutput: boolean;
+  /** Enable the artifact's vision tower (overlay residency on small cards). */
+  inferVision: boolean;
+  /** Merged tokens per image for the vision overlay window. */
+  inferVisionMaxMerged: number;
+  /** Host-KV page scoring; off is faster for long-context chat in this build. */
+  inferKvmemScore: boolean;
   /** Release the engine after this many idle minutes; 0 keeps it resident. */
   idleUnloadMinutes: number;
   /** Saved model presets shown in Settings. */
@@ -68,6 +70,12 @@ export interface LocalLlamaEngineStatus {
   pid: number | null;
   endpoint: string;
   models: string[];
+  /** GPU-resident KV tokens actually in use; may be below the requested pool after a VRAM fallback. */
+  kvPoolTokens: number | null;
+  /** Pool size requested in settings before any fallback. */
+  kvPoolRequestedTokens: number | null;
+  /** True when the engine had to start with a smaller pool than requested. */
+  kvPoolDegraded: boolean;
   vision: boolean;
   /** false means the model stayed on CPU, which costs an order of magnitude in speed. */
   onGpu: boolean | null;
@@ -77,56 +85,20 @@ export interface LocalLlamaEngineStatus {
   updatedAt: string;
 }
 
+export interface LocalLlamaVramPreview {
+  totalMb: number;
+  usedMb: number;
+  freeMb: number;
+  estimatedNeedMb: number;
+  ok: boolean;
+}
+
 export interface LocalLlamaUnloadResult {
   status: LocalLlamaEngineStatus;
   /** GPU memory the driver reported back after the engine exited; null when unreadable. */
   freedGpuMb: number | null;
   /** True when the engine was started outside PromptHub and had to be terminated by port. */
   stoppedExternal: boolean;
-}
-
-export type LocalLlamaContextPreset = "8k" | "32k" | "64k";
-
-/**
- * Large contexts keep the KV cache in host memory. On an 8 GB card a GPU-side
- * 32K KV cache competes with the weights and MTP buffers; q4 host KV measured
- * roughly 30 t/s versus 80 t/s for 8K GPU KV, which is the documented tradeoff.
- */
-export const LOCAL_CONTEXT_PRESETS: Record<
-  LocalLlamaContextPreset,
-  { contextSize: number; kvCacheType: LocalLlamaKvCacheType; kvOffload: boolean }
-> = {
-  "8k": { contextSize: 8192, kvCacheType: "q8_0", kvOffload: true },
-  "32k": { contextSize: 32768, kvCacheType: "q4_0", kvOffload: false },
-  "64k": { contextSize: 65536, kvCacheType: "q4_0", kvOffload: false },
-};
-
-export function localContextPresetOf(
-  value: Pick<LocalLlamaEngineConfig, "contextSize" | "kvCacheType" | "kvOffload">,
-): LocalLlamaContextPreset | "custom" {
-  for (const preset of Object.keys(LOCAL_CONTEXT_PRESETS) as LocalLlamaContextPreset[]) {
-    const spec = LOCAL_CONTEXT_PRESETS[preset];
-    if (
-      value.contextSize === spec.contextSize &&
-      value.kvCacheType === spec.kvCacheType &&
-      value.kvOffload === spec.kvOffload
-    ) {
-      return preset;
-    }
-  }
-  return "custom";
-}
-
-export interface LocalLlamaContextSwitchResult {
-  status: LocalLlamaEngineStatus;
-  preset: LocalLlamaContextPreset;
-  previousPreset: LocalLlamaContextPreset | "custom";
-  /** Estimated engine-side VRAM need in MiB, excluding the desktop baseline. */
-  estimateMb: number | null;
-  /** Free VRAM measured after the old engine was unloaded. */
-  freeMb: number | null;
-  /** True only when the target failed and the previous profile came back. */
-  rolledBack: boolean;
 }
 
 export interface LocalLlamaModelConnection {
@@ -140,18 +112,18 @@ export interface LocalLlamaModelConnection {
 export const DEFAULT_LOCAL_LLAMA_CONFIG: LocalLlamaEngineConfig = {
   executablePath: "",
   modelPath: "",
-  mmprojPath: "",
   port: 8080,
-  contextSize: 8192,
-  gpuLayers: 99,
+  contextSize: 32768,
   parallel: 1,
-  flashAttention: true,
-  kvCacheType: "q8_0",
-  kvOffload: true,
-  kvUnified: true,
-  mtpEnabled: false,
-  mtpDraftMax: 2,
-  imageMaxTokens: 2048,
+  inferModelId: "j27b",
+  inferHostKvMb: 16384,
+  inferKvWindow: 32768,
+  inferPoolTokens: 11264,
+  inferKvDtype: "rk2v4-e8",
+  inferStructuredOutput: true,
+  inferVision: true,
+  inferVisionMaxMerged: 128,
+  inferKvmemScore: false,
   idleUnloadMinutes: 0,
   modelProfiles: [],
   comfyUrl: "http://127.0.0.1:8288",

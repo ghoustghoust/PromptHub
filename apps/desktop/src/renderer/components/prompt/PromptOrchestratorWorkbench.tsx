@@ -10,8 +10,8 @@ import {
   SparklesIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { APPEARANCE_ATLAS_SERIES } from "@prompthub/shared/utils/prompt-appearance-atlas";
 import { supportsReferenceImages } from "@prompthub/shared/types";
-import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
@@ -20,7 +20,6 @@ import { useToast } from "../ui/Toast";
 import { usePromptOrchestratorWorkbench } from "./usePromptOrchestratorWorkbench";
 import { PromptOrchestratorResultPanel } from "./PromptOrchestratorResultPanel";
 import { useLocalLlamaEngine } from "../settings/useLocalLlamaEngine";
-import { LocalContextPresetPicker } from "../settings/LocalContextPresetPicker";
 import { LocalEngineProgress } from "../settings/LocalEngineProgress";
 import { LOCAL_LLAMA_MODEL_ID } from "../../stores/settings/settings-ai-actions";
 import { useUIStore } from "../../stores/ui.store";
@@ -74,12 +73,10 @@ function SelectControl({
 
 function LocalEngineQuickControl({
   engine,
-  layerTokens,
   onConnected,
   onUnloaded,
 }: {
   engine: ReturnType<typeof useLocalLlamaEngine>;
-  layerTokens: number;
   onConnected: () => void;
   onUnloaded: () => void;
 }) {
@@ -90,29 +87,14 @@ function LocalEngineQuickControl({
   const running = engine.status?.phase === "running";
   const canUnload = running || engine.status?.phase === "error";
   const external = running && !engine.status?.managed;
-  const [paramsOpen, setParamsOpen] = useState(false);
   const [confirmExternal, setConfirmExternal] = useState(false);
   const [unloadNote, setUnloadNote] = useState("");
-  const [contextSize, setContextSize] = useState("");
-  const [imageTokens, setImageTokens] = useState("");
-  const [gpuLayers, setGpuLayers] = useState("");
-  const [mtpEnabled, setMtpEnabled] = useState(false);
-  const [kvUnified, setKvUnified] = useState(true);
 
   useEffect(() => {
     if (!confirmExternal) return;
     const timer = window.setTimeout(() => setConfirmExternal(false), 5000);
     return () => window.clearTimeout(timer);
   }, [confirmExternal]);
-
-  useEffect(() => {
-    if (!engine.config) return;
-    setContextSize(String(engine.config.contextSize));
-    setImageTokens(String(engine.config.imageMaxTokens));
-    setGpuLayers(String(engine.config.gpuLayers));
-    setMtpEnabled(engine.config.mtpEnabled);
-    setKvUnified(engine.config.kvUnified);
-  }, [engine.config]);
 
   const start = async () => {
     setUnloadNote("");
@@ -121,7 +103,6 @@ function LocalEngineQuickControl({
   };
 
   const unload = async () => {
-    // An engine PromptHub did not start is a user process; confirm before ending it.
     if (external && !confirmExternal) {
       setConfirmExternal(true);
       return;
@@ -146,7 +127,6 @@ function LocalEngineQuickControl({
       return;
     }
     if (running) {
-      // Never end an external engine without the same confirmation as unload.
       if (external && !confirmExternal) {
         setConfirmExternal(true);
         return;
@@ -169,28 +149,6 @@ function LocalEngineQuickControl({
     }
   };
 
-  const applyParams = async () => {
-    const ctx = Number(contextSize);
-    const image = Number(imageTokens);
-    const layers = Number(gpuLayers);
-    if (!Number.isInteger(ctx) || ctx < 512 || !Number.isInteger(image) || image < 0) return;
-    if (!Number.isInteger(layers) || layers < -1 || layers > 999) return;
-    if (await engine.saveAndRestart({
-      contextSize: ctx,
-      imageMaxTokens: image,
-      gpuLayers: layers,
-      mtpEnabled,
-      kvUnified,
-    })) {
-      onConnected();
-    }
-  };
-
-  const applyContextPreset = async (preset: "8k" | "32k" | "64k") => {
-    const result = await engine.switchContextPreset(preset, true);
-    if (result?.status.phase === "running") onConnected();
-  };
-
   return (
     <div className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3" data-testid="orchestrator-local-engine">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -199,7 +157,8 @@ function LocalEngineQuickControl({
           <span className="truncate">
             {t("localModel.menu")} · {engine.status ? t(`localModel.phase.${engine.status.phase}`) : t("localModel.checking")}
           </span>
-        </div>        <div className="flex flex-wrap items-center justify-end gap-1">
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-1">
           {!running && (
             <Button size="sm" variant="secondary" onClick={() => void start()} disabled={engine.busy} data-testid="orchestrator-engine-start">
               <PlayIcon className="h-3.5 w-3.5" />{t("localModel.start")}
@@ -258,100 +217,6 @@ function LocalEngineQuickControl({
         <p className="text-[11px] text-destructive" data-testid="orchestrator-engine-cpu-fallback">
           {t("orchestrator.localEngine.cpuFallback")}
         </p>
-      )}
-      <button
-        type="button"
-        className="text-[11px] text-muted-foreground underline-offset-2 hover:underline"
-        onClick={() => setParamsOpen((open) => !open)}
-        data-testid="orchestrator-engine-params-toggle"
-      >
-        {t("orchestrator.localEngine.params")}
-        {engine.config
-          ? ` · ${engine.config.contextSize} ctx / ${engine.config.imageMaxTokens} img`
-          : ""}
-      </button>
-      {paramsOpen && (
-        <div className="space-y-2">
-          <LocalContextPresetPicker
-            contextSize={engine.config?.contextSize ?? 8192}
-            kvCacheType={engine.config?.kvCacheType ?? "q8_0"}
-            kvOffload={engine.config?.kvOffload ?? true}
-            disabled={engine.busy}
-            hint={
-              engine.config &&
-              engine.config.contextSize < 32768 &&
-              layerTokens > 0
-                ? t("orchestrator.localEngine.contextNeedLayer", { tokens: layerTokens })
-                : undefined
-            }
-            onSelect={(preset) => void applyContextPreset(preset)}
-          />
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Input
-              label={t("orchestrator.localEngine.context")}
-              type="number"
-              min={512}
-              step={512}
-              value={contextSize}
-              onChange={(event) => setContextSize(event.target.value)}
-              variant="outlined"
-              data-testid="orchestrator-engine-context"
-            />
-            <Input
-              label={t("orchestrator.localEngine.imageTokens")}
-              type="number"
-              min={0}
-              step={256}
-              value={imageTokens}
-              onChange={(event) => setImageTokens(event.target.value)}
-              variant="outlined"
-              data-testid="orchestrator-engine-image-tokens"
-            />
-            <Input
-              label={t("orchestrator.localEngine.gpuLayers")}
-              type="number"
-              min={-1}
-              value={gpuLayers}
-              onChange={(event) => setGpuLayers(event.target.value)}
-              variant="outlined"
-              data-testid="orchestrator-engine-gpu-layers"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={mtpEnabled}
-                onChange={(event) => setMtpEnabled(event.target.checked)}
-                data-testid="orchestrator-engine-mtp"
-              />
-              {t("orchestrator.localEngine.mtp")}
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={kvUnified}
-                onChange={(event) => setKvUnified(event.target.checked)}
-                data-testid="orchestrator-engine-kv-unified"
-              />
-              {t("orchestrator.localEngine.kvUnified")}
-            </label>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => void applyParams()}
-              disabled={engine.busy}
-              data-testid="orchestrator-engine-apply"
-            >
-              {t("orchestrator.localEngine.applyRestart")}
-            </Button>
-            <span className="text-[11px] text-muted-foreground">
-              {t("orchestrator.localEngine.restartHint")}
-            </span>
-          </div>
-        </div>
       )}
     </div>
   );
@@ -660,7 +525,6 @@ export function PromptOrchestratorWorkbench() {
               </div>
               <LocalEngineQuickControl
                 engine={engine}
-                layerTokens={estimatePromptTokens(state.systemLayer)}
                 onConnected={() => state.setLlmModelId(LOCAL_LLAMA_MODEL_ID)}
                 onUnloaded={() => state.changeModelSource("cloud")}
               />
@@ -696,7 +560,13 @@ export function PromptOrchestratorWorkbench() {
                 value={state.series}
                 options={[
                   { value: "", label: t("orchestrator.allSeries") },
-                  ...state.seriesOptions.map((value) => ({ value, label: value })),
+                  ...state.seriesOptions.map((value) => ({
+                    value,
+                    label:
+                      value === APPEARANCE_ATLAS_SERIES
+                        ? t("orchestrator.seriesNames.appearanceAtlas")
+                        : value,
+                  })),
                 ]}
                 onChange={state.setSeries}
               />

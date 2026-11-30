@@ -1,7 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { DatabaseAdapter, migratePromptVocabSchema } from "@prompthub/db";
+import { DatabaseAdapter, migratePromptVocabSchema, PromptVocabDB } from "@prompthub/db";
+import {
+  APPEARANCE_ATLAS_SOURCE,
+  buildAppearanceAtlasImport,
+} from "@prompthub/shared/utils/prompt-appearance-atlas";
+import type {
+  AppearanceAtlasAliasRow,
+  AppearanceAtlasBoard,
+  AppearanceAtlasDataset,
+  AppearanceAtlasVisualRow,
+} from "@prompthub/shared/types";
 
 /**
  * Imports the bundled reference vocabularies into prompt_terms.
@@ -70,6 +80,14 @@ const AWESOME_README = path.join(
   "Awesome-AI-Image-Prompts",
   "README.md",
 );
+const APPEARANCE_ATLAS_DATA = path.join(
+  ROOT,
+  "prompt",
+  "library",
+  "female-appearance-atlas",
+  "data",
+  "atlas.json",
+);
 
 interface Term {
   id: string;
@@ -79,6 +97,7 @@ interface Term {
   subcategory: string | null;
   en: string;
   zh: string | null;
+  series?: string | null;
   source: string;
   domain: Domain;
 }
@@ -1056,6 +1075,31 @@ function fromAwesomePrompts(): Term[] {
   return terms;
 }
 
+interface AppearanceAtlasImport {
+  terms: Term[];
+  aliases: AppearanceAtlasAliasRow[];
+  visuals: AppearanceAtlasVisualRow[];
+  boards: AppearanceAtlasBoard[];
+  unmappedCategories: string[];
+}
+
+/** Local-only appearance atlas; data and pictures stay under prompt/library. */
+function fromFemaleAppearanceAtlas(): AppearanceAtlasImport | null {
+  if (!fs.existsSync(APPEARANCE_ATLAS_DATA)) {
+    console.warn(`Appearance atlas data not found: ${APPEARANCE_ATLAS_DATA}`);
+    return null;
+  }
+  const dataset = readJson<AppearanceAtlasDataset>(APPEARANCE_ATLAS_DATA);
+  const built = buildAppearanceAtlasImport(dataset);
+  return {
+    terms: built.terms,
+    aliases: built.aliases,
+    visuals: built.visuals,
+    boards: dataset.boards,
+    unmappedCategories: built.unmappedCategories,
+  };
+}
+
 interface ActiveRow {
   id: string;
   en: string;
@@ -1135,6 +1179,7 @@ function main(): void {
   const dbPath = process.argv[2];
   if (!dbPath) throw new Error("Pass the sqlite database path as the first argument");
 
+  const atlas = fromFemaleAppearanceAtlas();
   const all = [
     ...fromTaglib(),
     ...fromTagcats(),
@@ -1147,9 +1192,13 @@ function main(): void {
     ...fromHfPhotoreal(),
     ...fromNuyoah(),
     ...fromAwesomePrompts(),
+    ...(atlas?.terms ?? []),
   ];
   const seen = new Set<string>();
   const unique = all.filter((term) => {
+    // Atlas ids and pictures are stable; keep them even when another source
+    // already has the same English text, so the visual binding stays valid.
+    if (term.source === APPEARANCE_ATLAS_SOURCE) return true;
     const key = `${term.category}\u0000${term.en}`.toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
@@ -1162,7 +1211,7 @@ function main(): void {
     `INSERT OR IGNORE INTO prompt_terms (
        id, category, subcategory, en, zh, series, template, "function",
        applicable_task, applicable_models, source, domain, validation_status, created_at
-     ) VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, '[]', ?, ?, 'unvalidated', ?)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, '[]', ?, ?, 'unvalidated', ?)`,
   );
 
   const findLegacy = db.prepare(
@@ -1180,6 +1229,9 @@ function main(): void {
        'nuyoah-xiezhen-prompt', 'awesome-ai-image-prompts'
      )`,
   );
+  // The atlas is local-only data; only rebuild it when its extracted file exists,
+  // so a missing download cannot erase a previously imported vocabulary.
+  const purgeAtlas = db.prepare("DELETE FROM prompt_terms WHERE source = ?");
 
   let inserted = 0;
   let updated = 0;
@@ -1187,6 +1239,7 @@ function main(): void {
   const now = Date.now();
   const run = db.transaction(() => {
     purgeCorpus.run();
+    if (atlas) purgeAtlas.run(APPEARANCE_ATLAS_SOURCE);
     const repairedLegacyIds = new Set<string>();
     const processedLegacyIds = new Set<string>();
     for (const term of all) {
@@ -1226,6 +1279,7 @@ function main(): void {
         term.subcategory,
         term.en,
         term.zh,
+        term.series ?? null,
         term.source,
         term.domain,
         now,
@@ -1235,6 +1289,27 @@ function main(): void {
     }
   });
   run();
+
+  let atlasStats: Record<string, unknown> | null = null;
+  if (atlas) {
+    const vocab = new PromptVocabDB(db);
+    vocab.deleteVisualsBySource(APPEARANCE_ATLAS_SOURCE);
+    vocab.upsertVisualBoards(
+      atlas.boards.map((board) => ({ ...board, source: APPEARANCE_ATLAS_SOURCE })),
+    );
+    vocab.upsertTermVisuals(atlas.visuals);
+    let aliasRows = 0;
+    for (let index = 0; index < atlas.aliases.length; index += 2000) {
+      aliasRows += vocab.addTermAliases(atlas.aliases.slice(index, index + 2000));
+    }
+    atlasStats = {
+      terms: atlas.terms.length,
+      aliases: aliasRows,
+      visuals: atlas.visuals.length,
+      boards: atlas.boards.length,
+      unmappedCategories: atlas.unmappedCategories,
+    };
+  }
 
   // Rows imported before the domain column existed default to shared; classify
   // the anime/photo/3D signifiers once so filtering works without a re-import.
@@ -1277,6 +1352,7 @@ function main(): void {
         byCategory,
         byDomain,
         bySource,
+        atlas: atlasStats,
       },
       null,
       1,

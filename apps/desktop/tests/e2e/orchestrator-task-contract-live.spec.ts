@@ -152,7 +152,7 @@ test("five new complex prompts publish the same task contract they run under", a
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
 
     await openOrchestrator(page);
     await page.getByTestId("orchestrator-model-source-local").click();

@@ -136,7 +136,7 @@ test("all four script stages run on the real engine and chain their versions", a
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
     const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
     if ((await entry.count()) > 0) await entry.click();
     await expect(page.getByTestId("orchestrator-writing-layer")).toBeVisible({ timeout: 60_000 });

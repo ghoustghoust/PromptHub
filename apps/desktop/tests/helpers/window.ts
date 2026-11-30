@@ -95,6 +95,13 @@ function createWindowApiDefaults() {
       listModules: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       removePack: vi.fn().mockResolvedValue({ ok: true, data: { removed: false } }),
     },
+    promptSession: {
+      listSkills: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+      skillCard: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      prepareSkill: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      countTokens: vi.fn().mockResolvedValue({ ok: true, data: { tokens: 0, method: "estimate" } }),
+      chat: vi.fn().mockResolvedValue({ ok: true, data: { content: "" } }),
+    },
     promptReference: {
       list: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       remove: vi.fn().mockResolvedValue({ ok: true, data: { removed: false } }),
@@ -109,6 +116,9 @@ function createWindowApiDefaults() {
         data: { root: "", counts: {}, inserted: 0, updated: 0, skipped: 0, conflicts: 0 },
       }),
     },
+    promptVisual: {
+      thumbnail: vi.fn().mockResolvedValue({ ok: true, data: null }),
+    },
     localLlama: {
       getConfig: vi.fn(),
       saveConfig: vi.fn(),
@@ -116,10 +126,10 @@ function createWindowApiDefaults() {
       start: vi.fn(),
       stop: vi.fn(),
       restart: vi.fn(),
-      switchContextPreset: vi.fn(),
       unload: vi.fn(),
       selectFile: vi.fn(),
       readLog: vi.fn(),
+      getVramPreview: vi.fn().mockResolvedValue(null),
     },
     generation: {
       delete: vi.fn(),

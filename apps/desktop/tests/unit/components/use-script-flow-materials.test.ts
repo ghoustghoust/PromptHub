@@ -85,4 +85,13 @@ describe("useScriptFlow materials", () => {
     expect(result.current.materials.slots[0].fileName).toBeUndefined();
     expect(result.current.missingMaterialCount).toBe(1);
   });
+
+  it("saves explicitly provided result text as the current stage version", async () => {
+    const { result } = renderHook(() => useScriptFlow());
+    await act(async () => {
+      await result.current.saveVersion("EXT. 雨夜市场街 - NIGHT");
+    });
+    expect(result.current.versions[0]?.text).toBe("EXT. 雨夜市场街 - NIGHT");
+    expect(result.current.draft).toBe("");
+  });
 });

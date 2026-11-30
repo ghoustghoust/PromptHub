@@ -78,7 +78,7 @@ export function ScriptFlowPanel({ state, disabled }: ScriptFlowPanelProps) {
             })}
           </div>
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span>{t("orchestrator.scriptFlow.shotCount")}</span>
+            <span>{t("orchestrator.video.shotCount")}</span>
             <input
               type="number"
               min={1}

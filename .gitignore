@@ -141,3 +141,11 @@ graphify-out/
 
 # 本地模型权重，不进入仓库
 *.gguf
+
+# ========================
+# Local NInfer engine + 27B weights (relocated, not source)
+# ========================
+/models/
+/local-engine/
+/Qwen3.5-9B-*.gguf
+/local-llama*.json

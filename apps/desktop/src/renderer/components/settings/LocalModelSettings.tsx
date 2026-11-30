@@ -11,8 +11,6 @@ import {
 } from "lucide-react";
 import {
   DEFAULT_LOCAL_LLAMA_CONFIG,
-  LOCAL_CONTEXT_PRESETS,
-  type LocalLlamaContextPreset,
   type LocalLlamaEngineConfig,
 } from "@prompthub/shared/types";
 import { useUIStore } from "../../stores/ui.store";
@@ -20,7 +18,6 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { SettingSection } from "./shared";
-import { LocalContextPresetPicker } from "./LocalContextPresetPicker";
 import { LocalEngineProgress } from "./LocalEngineProgress";
 import { useLocalLlamaEngine } from "./useLocalLlamaEngine";
 
@@ -100,27 +97,19 @@ export function LocalModelSettings() {
     setConfig((current) => ({
       ...current,
       modelPath: profile.modelPath,
-      mmprojPath: profile.mmprojPath,
       contextSize: profile.contextSize,
-      gpuLayers: profile.gpuLayers,
-      mtpEnabled: profile.mtpEnabled,
-      mtpDraftMax: profile.mtpDraftMax,
     }));
     setDirty(true);
   };
 
   const saveProfile = () => {
     if (!config.modelPath.trim()) return;
-    const fallback = config.modelPath.split(/[\\/]/).pop()?.replace(/\.gguf$/i, "") ?? "profile";
+    const fallback = config.modelPath.split(/[\\/]/).pop()?.replace(/\.ninfer$/i, "") ?? "profile";
     const profile = {
       id: crypto.randomUUID(),
       name: profileName.trim() || fallback,
       modelPath: config.modelPath,
-      mmprojPath: config.mmprojPath,
       contextSize: config.contextSize,
-      gpuLayers: config.gpuLayers,
-      mtpEnabled: config.mtpEnabled,
-      mtpDraftMax: config.mtpDraftMax,
     };
     update("modelProfiles", [...config.modelProfiles, profile]);
     setProfileName("");
@@ -159,11 +148,11 @@ export function LocalModelSettings() {
     );
   };
 
-  const browse = async (kind: "executable" | "model" | "mmproj") => {
+  const browse = async (kind: "executable" | "model") => {
     try {
       const selected = await window.api.localLlama.selectFile(kind);
       if (!selected) return;
-      const key = kind === "executable" ? "executablePath" : kind === "model" ? "modelPath" : "mmprojPath";
+      const key = kind === "executable" ? "executablePath" : "modelPath";
       update(key, selected);
     } catch (error) {
       setFormError(errorText(error));
@@ -176,19 +165,6 @@ export function LocalModelSettings() {
   );
   const error = formError || engine.error;
 
-  const selectContextPreset = async (preset: LocalLlamaContextPreset) => {
-    setFormError("");
-    if (managedActive) {
-      const result = await engine.switchContextPreset(preset, false);
-      if (!result) return;
-      const saved = await window.api.localLlama.getConfig();
-      setConfig(saved);
-      setDirty(false);
-      return;
-    }
-    setConfig((current) => ({ ...current, ...LOCAL_CONTEXT_PRESETS[preset] }));
-    setDirty(true);
-  };
 
   return (
     <div className="space-y-5 pb-8" data-testid="local-model-settings">
@@ -204,7 +180,7 @@ export function LocalModelSettings() {
             <strong data-testid="local-engine-status">
               {engine.status ? t(`localModel.phase.${engine.status.phase}`) : t("localModel.checking")}
             </strong>
-            {engine.status && (
+            {engine.status && engine.status.phase !== "stopped" && (
               <span className="text-xs text-muted-foreground">
                 {engine.status.managed ? t("localModel.managed") : t("localModel.external")}
               </span>
@@ -214,6 +190,16 @@ export function LocalModelSettings() {
             {engine.status?.endpoint || `http://127.0.0.1:${config.port}/v1`}
             {engine.status?.pid ? ` · PID ${engine.status.pid}` : ""}
           </div>
+          {engine.vramPreview && (
+            <div className={`text-xs ${engine.vramPreview.ok ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400"}`} data-testid="local-vram-preview">
+              {t("localModel.vramPreview", {
+                free: engine.vramPreview.freeMb,
+                total: engine.vramPreview.totalMb,
+                need: engine.vramPreview.estimatedNeedMb,
+              })}
+              {!engine.vramPreview.ok ? ` · ${t("localModel.vramLow")}` : ""}
+            </div>
+          )}
           {(engine.busy || engine.status?.phase === "starting") && (
             <LocalEngineProgress
               phase={engine.status?.phase ?? "starting"}
@@ -224,6 +210,19 @@ export function LocalModelSettings() {
           )}
           {engine.status?.models.length ? (
             <div className="text-xs">Model: {engine.status.models.join(", ")}</div>
+          ) : null}
+          {engine.status?.kvPoolTokens ? (
+            <div className="text-xs text-muted-foreground" data-testid="local-engine-kv-pool">
+              {t("localModel.kvPool", {
+                pool: engine.status.kvPoolTokens,
+                requested: engine.status.kvPoolRequestedTokens ?? engine.status.kvPoolTokens,
+              })}
+            </div>
+          ) : null}
+          {engine.status?.kvPoolDegraded ? (
+            <div className="text-xs text-amber-700 dark:text-amber-400" data-testid="local-engine-kv-degraded">
+              {t("localModel.kvPoolDegraded")}
+            </div>
           ) : null}
           {engine.status?.message && <div className="text-xs text-muted-foreground">{engine.status.message}</div>}
           <div className="flex flex-wrap gap-2">
@@ -263,12 +262,16 @@ export function LocalModelSettings() {
 
       <SettingSection title={t("localModel.filesSection")}>
         <div className="space-y-4 p-4">
-          {(["executable", "model", "mmproj"] as const).map((kind) => {
-            const key = kind === "executable" ? "executablePath" : kind === "model" ? "modelPath" : "mmprojPath";
+          {(["executable", "model"] as const).map((kind) => {
+            const key = kind === "executable" ? "executablePath" : "modelPath";
+            const label =
+              kind === "executable"
+                ? t("localModel.inferExecutablePath")
+                : t("localModel.inferModelPath");
             return (
               <div key={kind}>
                 <label className="mb-1.5 block text-sm font-medium" htmlFor={`local-${kind}`}>
-                  {t(`localModel.${kind}Path`)}
+                  {label}
                 </label>
                 <div className="flex gap-2">
                   <Input id={`local-${kind}`} value={config[key]} onChange={(event) => update(key, event.target.value)} disabled={managedActive} variant="outlined" />
@@ -279,7 +282,6 @@ export function LocalModelSettings() {
               </div>
             );
           })}
-          <p className="text-xs text-muted-foreground">{t("localModel.mmprojHint")}</p>
           <div>
             <label className="mb-1.5 block text-sm font-medium" htmlFor="local-comfy-url">
               {t("localModel.comfyUrl")}
@@ -346,40 +348,31 @@ export function LocalModelSettings() {
               {t("localModel.profileSave")}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">{t("localModel.profileMtpHint")}</p>
         </div>
       </SettingSection>
 
       <SettingSection title={t("localModel.parametersSection")}>
-        <div className="px-4 pt-4">
-          <LocalContextPresetPicker
-            contextSize={config.contextSize}
-            kvCacheType={config.kvCacheType}
-            kvOffload={config.kvOffload}
-            disabled={busy}
-            onSelect={(preset) => void selectContextPreset(preset)}
-          />
-        </div>
         <div className="grid grid-cols-2 gap-4 p-4 md:grid-cols-3">
           <Input label={t("localModel.port")} type="number" value={config.port} onChange={(event) => update("port", Number(event.target.value))} disabled={managedActive} variant="outlined" />
           <Input label={t("localModel.contextSize")} type="number" value={config.contextSize} onChange={(event) => update("contextSize", Number(event.target.value))} disabled={managedActive} variant="outlined" />
-          <Input label={t("localModel.gpuLayers")} type="number" min={-1} value={config.gpuLayers} onChange={(event) => update("gpuLayers", Number(event.target.value))} disabled={managedActive} variant="outlined" />
-          <Input label={t("localModel.parallel")} type="number" min={1} max={16} value={config.parallel} onChange={(event) => update("parallel", Number(event.target.value))} disabled={managedActive} variant="outlined" />
-          <Input label={t("localModel.imageMaxTokens")} type="number" value={config.imageMaxTokens} onChange={(event) => update("imageMaxTokens", Number(event.target.value))} disabled={managedActive} variant="outlined" />
+          <Input label={t("localModel.parallel")} type="number" min={1} max={8} value={config.parallel} onChange={(event) => update("parallel", Number(event.target.value))} disabled={managedActive} variant="outlined" />
+          <Input label={t("localModel.inferModelId")} value={config.inferModelId} onChange={(event) => update("inferModelId", event.target.value)} disabled={managedActive} variant="outlined" />
+          <Input label={t("localModel.inferHostKv")} type="number" min={512} max={32768} value={config.inferHostKvMb} onChange={(event) => update("inferHostKvMb", Number(event.target.value))} disabled={managedActive} variant="outlined" />
+          <Input label={t("localModel.inferKvWindow")} type="number" min={512} max={262144} value={config.inferKvWindow} onChange={(event) => update("inferKvWindow", Number(event.target.value))} disabled={managedActive} variant="outlined" />
+          <Input label={t("localModel.inferPool")} type="number" min={512} max={262144} value={config.inferPoolTokens} onChange={(event) => update("inferPoolTokens", Number(event.target.value))} disabled={managedActive} variant="outlined" />
+          <Input label={t("localModel.inferVisionMerged")} type="number" min={32} max={4096} value={config.inferVisionMaxMerged} onChange={(event) => update("inferVisionMaxMerged", Number(event.target.value))} disabled={managedActive} variant="outlined" />
           <div>
-            <label className="mb-1.5 block text-sm font-medium">{t("localModel.kvCacheType")}</label>
-            <Select ariaLabel={t("localModel.kvCacheType")} value={config.kvCacheType} onChange={(value) => update("kvCacheType", value as LocalLlamaEngineConfig["kvCacheType"])} options={["q8_0", "f16", "q4_0"].map((value) => ({ value, label: value }))} disabled={managedActive} />
+            <label className="mb-1.5 block text-sm font-medium">{t("localModel.inferKvDtype")}</label>
+            <Select ariaLabel={t("localModel.inferKvDtype")} value={config.inferKvDtype} onChange={(value) => update("inferKvDtype", value as LocalLlamaEngineConfig["inferKvDtype"])} options={["rk2v4-e8", "rk4v4-e8"].map((value) => ({ value, label: value }))} disabled={managedActive} />
           </div>
-          <Input label={t("localModel.mtpDraftMax")} type="number" min={1} max={8} value={config.mtpDraftMax} onChange={(event) => update("mtpDraftMax", Number(event.target.value))} disabled={managedActive || !config.mtpEnabled} variant="outlined" />
           <Input label={t("localModel.idleUnload")} type="number" min={0} max={240} value={config.idleUnloadMinutes} onChange={(event) => update("idleUnloadMinutes", Number(event.target.value))} disabled={managedActive} variant="outlined" />
         </div>
         <div className="flex flex-wrap gap-5 border-t border-border/60 px-4 py-3 text-sm">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={config.flashAttention} onChange={(event) => update("flashAttention", event.target.checked)} disabled={managedActive} />{t("localModel.flashAttention")}</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={config.mtpEnabled} onChange={(event) => update("mtpEnabled", event.target.checked)} disabled={managedActive} />{t("localModel.mtpEnabled")}</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={config.kvUnified} onChange={(event) => update("kvUnified", event.target.checked)} disabled={managedActive} />{t("localModel.kvUnified")}</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={config.inferStructuredOutput} onChange={(event) => update("inferStructuredOutput", event.target.checked)} disabled={managedActive} />{t("localModel.inferStructured")}</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={config.inferVision} onChange={(event) => update("inferVision", event.target.checked)} disabled={managedActive} />{t("localModel.inferVision")}</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={config.inferKvmemScore} onChange={(event) => update("inferKvmemScore", event.target.checked)} disabled={managedActive} />{t("localModel.inferKvmemScore")}</label>
         </div>
-        <p className="px-4 text-xs text-muted-foreground">{t("localModel.gpuLayersHint")}</p>
-        <p className="px-4 pb-4 text-xs text-muted-foreground">{t("localModel.mtpHint")}</p>
+        <p className="px-4 text-xs text-muted-foreground">{t("localModel.inferHint")}</p>
         <p className="px-4 pb-4 text-xs text-muted-foreground">{t("localModel.idleUnloadHint")}</p>
       </SettingSection>
 

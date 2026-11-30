@@ -1,18 +1,18 @@
 import {
   DEFAULT_LOCAL_LLAMA_CONFIG,
-  LOCAL_CONTEXT_PRESETS,
+  type LocalInferKvDtype,
   type LocalLlamaEngineConfig,
-  type LocalLlamaKvCacheType,
   type LocalLlamaModelProfile,
 } from "@prompthub/shared/types";
-
-const LOCAL_MODEL_ALIAS = "prompthub-local";
+import fs from "node:fs";
+import path from "node:path";
 
 /** Leave room for the desktop, driver bookkeeping and CUDA context growth. */
 export const LOCAL_LLAMA_VRAM_SAFETY_MB = 64;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  return true;
 }
 
 function readPath(value: unknown, fallback = ""): string {
@@ -48,6 +48,12 @@ function readBoolean(value: unknown, fallback: boolean): boolean {
   return value;
 }
 
+function readInferKvDtype(value: unknown, fallback: LocalInferKvDtype): LocalInferKvDtype {
+  if (value === undefined) return fallback;
+  if (value === "rk2v4-e8" || value === "rk4v4-e8") return value;
+  throw new Error("Unsupported NInfer KV dtype");
+}
+
 function readUrl(value: unknown, fallback: string): string {
   if (value === undefined) return fallback;
   if (typeof value !== "string" || value.includes("\0")) {
@@ -67,57 +73,46 @@ function readUrl(value: unknown, fallback: string): string {
   return parsed.toString();
 }
 
+function isNInferArtifact(value: string): boolean {
+  return value.toLowerCase().endsWith(".ninfer");
+}
+
 function readProfiles(value: unknown): LocalLlamaModelProfile[] {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > 20) {
     throw new Error("Model profiles must be an array of at most 20 items");
   }
-  return value.map((entry, index) => {
+  const profiles: LocalLlamaModelProfile[] = [];
+  value.forEach((entry, index) => {
     if (!isRecord(entry)) throw new Error(`Model profile ${index} must be an object`);
     const id = readPath(entry.id);
     const name = readPath(entry.name);
-    if (!id || !name) throw new Error(`Model profile ${index} needs an id and a name`);
     const modelPath = readPath(entry.modelPath);
+    if (!id || !name) throw new Error(`Model profile ${index} needs an id and a name`);
     if (!modelPath) throw new Error(`Model profile ${index} needs a model path`);
-    return {
+    // Only NInfer artifacts survive the migration; legacy GGUF profiles are dropped.
+    if (!isNInferArtifact(modelPath)) return;
+    profiles.push({
       id,
       name,
       modelPath,
-      mmprojPath: readPath(entry.mmprojPath),
-      contextSize: readInteger(entry.contextSize, 8192, "Profile context size", 512, 262144),
-      gpuLayers: readInteger(entry.gpuLayers, 99, "Profile GPU layers", -1, 999),
-      mtpEnabled: readBoolean(entry.mtpEnabled, false),
-      mtpDraftMax: readInteger(entry.mtpDraftMax, 2, "Profile MTP draft tokens", 1, 8),
-    };
+      contextSize: readInteger(entry.contextSize, 32768, "Profile context size", 512, 262144),
+    });
   });
+  return profiles;
 }
 
 /**
- * Conservative engine-side VRAM estimate in MiB. It intentionally excludes the
- * desktop baseline, because the caller compares it with free memory after an
- * unload. Context presets are measured values; larger custom contexts grow
- * linearly from the 64K point.
+ * Engine-side VRAM estimate in MiB for the NInfer supervisor. The value is
+ * compared with free memory after an unload, so it excludes the desktop.
  */
 export function estimateLocalLlamaVramMb(
-  config: Pick<
-    LocalLlamaEngineConfig,
-    "contextSize" | "mmprojPath" | "parallel"
-  >,
+  config: Pick<LocalLlamaEngineConfig, "contextSize" | "parallel">,
 ): number {
   const contextSize = config.contextSize;
-  let baseMb: number;
-  if (contextSize >= 131072) {
-    baseMb = 6400 + (contextSize - 65536) * 0.012;
-  } else if (contextSize >= 65536) {
-    baseMb = 6400;
-  } else if (contextSize >= 32768) {
-    baseMb = 6150;
-  } else {
-    baseMb = 6300 + Math.max(0, contextSize - 8192) * 0.01;
-  }
-  const visionMb = config.mmprojPath ? 350 : 0;
+  const baseMb = contextSize >= 32768 ? 6650 : 6450;
   const parallelMb = Math.max(0, config.parallel - 1) * 512;
-  return Math.round(baseMb + visionMb + parallelMb);
+  return Math.round(baseMb + parallelMb);
 }
 
 export function normalizeLocalLlamaConfig(
@@ -125,57 +120,56 @@ export function normalizeLocalLlamaConfig(
 ): LocalLlamaEngineConfig {
   if (!isRecord(value)) throw new Error("Local engine config must be an object");
   const defaults = DEFAULT_LOCAL_LLAMA_CONFIG;
-  const requestedKvCacheType = value.kvCacheType ?? defaults.kvCacheType;
-  if (
-    !(["f16", "q8_0", "q4_0"] as const).includes(
-      requestedKvCacheType as LocalLlamaKvCacheType,
-    )
-  ) {
-    throw new Error("Unsupported KV cache type");
-  }
-  const contextSize = readInteger(
-    value.contextSize,
-    defaults.contextSize,
-    "Context size",
-    512,
-    262144,
-  );
-  // Above 8K the measured cost is dominated by KV placement, so large contexts
-  // are a fixed policy: q4 KV in host memory. Keeping this in normalization
-  // prevents manual inputs and old profiles from bypassing the safe preset.
-  const largeContext = contextSize >= LOCAL_CONTEXT_PRESETS["32k"].contextSize;
-  const kvCacheType = largeContext
-    ? LOCAL_CONTEXT_PRESETS["32k"].kvCacheType
-    : (requestedKvCacheType as LocalLlamaKvCacheType);
+  const requestedModelPath = readPath(value.modelPath);
+  // Legacy GGUF paths no longer ship. Clear them instead of asking the user
+  // to pick a GGUF again.
+  const modelPath = isNInferArtifact(requestedModelPath) ? requestedModelPath : "";
+  const requestedExe = readPath(value.executablePath);
+  const executablePath = /infer-serve/i.test(path.basename(requestedExe))
+    ? requestedExe
+    : "";
   return {
-    executablePath: readPath(value.executablePath),
-    modelPath: readPath(value.modelPath),
-    mmprojPath: readPath(value.mmprojPath),
+    executablePath,
+    modelPath,
     port: readInteger(value.port, defaults.port, "Port", 1024, 65535),
-    contextSize,
-    gpuLayers: readInteger(value.gpuLayers, defaults.gpuLayers, "GPU layers", -1, 999),
-    parallel: readInteger(value.parallel, defaults.parallel, "Parallel slots", 1, 16),
-    flashAttention: readBoolean(value.flashAttention, defaults.flashAttention),
-    kvCacheType,
-    kvOffload: largeContext
-      ? false
-      : readBoolean(value.kvOffload, defaults.kvOffload),
-    kvUnified: readBoolean(value.kvUnified, defaults.kvUnified),
-    mtpEnabled: readBoolean(value.mtpEnabled, defaults.mtpEnabled),
-    mtpDraftMax: readInteger(
-      value.mtpDraftMax,
-      defaults.mtpDraftMax,
-      "MTP draft tokens",
-      1,
-      8,
+    contextSize: readInteger(value.contextSize, defaults.contextSize, "Context size", 512, 262144),
+    parallel: readInteger(value.parallel, defaults.parallel, "Parallel slots", 1, 8),
+    inferModelId: readPath(value.inferModelId) || defaults.inferModelId,
+    inferHostKvMb: readInteger(
+      value.inferHostKvMb,
+      defaults.inferHostKvMb,
+      "Host KV budget",
+      512,
+      32768,
     ),
-    imageMaxTokens: readInteger(
-      value.imageMaxTokens,
-      defaults.imageMaxTokens,
-      "Image token budget",
-      128,
-      8192,
+    inferKvWindow: readInteger(
+      value.inferKvWindow,
+      defaults.inferKvWindow,
+      "KV window",
+      512,
+      262144,
     ),
+    inferPoolTokens: readInteger(
+      value.inferPoolTokens,
+      defaults.inferPoolTokens,
+      "KV pool",
+      512,
+      262144,
+    ),
+    inferKvDtype: readInferKvDtype(value.inferKvDtype, defaults.inferKvDtype),
+    inferStructuredOutput: readBoolean(
+      value.inferStructuredOutput,
+      defaults.inferStructuredOutput,
+    ),
+    inferVision: readBoolean(value.inferVision, defaults.inferVision),
+    inferVisionMaxMerged: readInteger(
+      value.inferVisionMaxMerged,
+      defaults.inferVisionMaxMerged,
+      "Vision merged tokens",
+      32,
+      4096,
+    ),
+    inferKvmemScore: readBoolean(value.inferKvmemScore, defaults.inferKvmemScore),
     idleUnloadMinutes: readInteger(
       value.idleUnloadMinutes,
       defaults.idleUnloadMinutes,
@@ -188,45 +182,80 @@ export function normalizeLocalLlamaConfig(
   };
 }
 
-/**
- * Builds the llama-server arguments the desktop app actually uses. Kept pure so
- * the MTP benchmark harness measures the same flag set as production.
- */
-export function buildLocalLlamaArgs(config: LocalLlamaEngineConfig): string[] {
+function inferModelId(config: LocalLlamaEngineConfig): string {
+  if (config.inferModelId.trim()) return config.inferModelId.trim();
+  const base = config.modelPath.split(/[\\/]/).pop() ?? "local-model";
+  return base.replace(/\.ninfer$/i, "") || "local-model";
+}
+
+/** NInfer's serve CLI takes the artifact as its positional first argument. */
+export function buildInferServeArgs(config: LocalLlamaEngineConfig): string[] {
+  const window = Math.max(config.inferKvWindow, config.contextSize);
+  const ring = window > config.inferPoolTokens;
   const args = [
+    config.modelPath,
     "--host", "127.0.0.1",
     "--port", String(config.port),
-    "--model", config.modelPath,
-    "--alias", LOCAL_MODEL_ALIAS,
-    "--ctx-size", String(config.contextSize),
-    ...(config.gpuLayers >= 0 ? ["--n-gpu-layers", String(config.gpuLayers)] : []),
-    "--parallel", String(config.parallel),
-    "--flash-attn", config.flashAttention ? "on" : "off",
-    "--cache-type-k", config.kvCacheType,
-    "--cache-type-v", config.kvCacheType,
-    config.kvOffload ? "--kv-offload" : "--no-kv-offload",
+    "--model-id", inferModelId(config),
+    "--max-context", String(config.contextSize),
+    "--kv-capacity", String(ring ? config.inferPoolTokens : window),
+    "--kv-dtype", config.inferKvDtype,
+    "--host-kv-mib", String(config.inferHostKvMb),
+    "--prefill-chunk", "256",
+    "--max-concurrency", String(config.parallel),
+    "--no-cuda-graph",
+    "--gdn-state-fp16",
+    "--device-state-slots", "0",
+    "--auto-long-anchors",
+    "--spec", "mtp",
+    "--draft-tokens", "4",
+    "--mtp-attention-window", "8",
+    "--no-thinking",
+    "--max-shared-prefixes", "0",
     "--no-webui",
-    // Tool calling and the model-native chat template require the Jinja path;
-    // without it llama.cpp ignores the tools payload and the orchestrator has to
-    // fall back after a wasted request.
-    "--jinja",
   ];
-  if (config.mmprojPath) {
+  if (config.inferStructuredOutput) args.push("--structured-output");
+  if (config.inferVision) {
     args.push(
-      "--mmproj", config.mmprojPath,
-      "--image-max-tokens", String(config.imageMaxTokens),
-    );
-  }
-  // --parallel 1 makes llama.cpp drop the unified KV buffer unless it is requested explicitly.
-  if (config.kvUnified) args.push("--kv-unified");
-  if (config.mtpEnabled) {
-    args.push(
-      "--spec-type", "draft-mtp",
-      "--spec-draft-n-max", String(config.mtpDraftMax),
+      "--vision",
+      "--vision-residency",
+      "overlay",
+      "--vision-max-merged",
+      String(config.inferVisionMaxMerged),
     );
   }
   return args;
 }
 
-export { DEFAULT_LOCAL_LLAMA_CONFIG } from "@prompthub/shared/types";
+/** Compatibility name used by the IPC/service layer; NInfer is the only engine. */
+export function buildLocalLlamaArgs(config: LocalLlamaEngineConfig): string[] {
+  return buildInferServeArgs(config);
+}
 
+/** Extra environment the NInfer ring/VM path reads at startup. */
+export function buildLocalEngineEnv(
+  config: LocalLlamaEngineConfig,
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  // The packaged engine keeps its CUDA/runtime DLLs two levels above the arch
+  // folder (engines/<arch>/infer-serve.exe + runtime/).
+  const runtimeDir = path.resolve(
+    path.dirname(config.executablePath),
+    "..",
+    "..",
+    "runtime",
+  );
+  if (fs.existsSync(runtimeDir)) {
+    env.PATH = `${runtimeDir}${path.delimiter}${env.PATH ?? ""}`;
+  }
+  const window = Math.max(config.inferKvWindow, config.contextSize);
+  if (window > config.inferPoolTokens) env.NINFER_KV_WINDOW = String(window);
+  env.NINFER_HOST_PAGEABLE = "1";
+  env.NINFER_KV_RETRIEVE = "8192";
+  env.NINFER_KV_REUSE_HOSTBACKED = "1";
+  env.NINFER_TERNARY_PTQ1_FAST = "1";
+  env.NINFER_TERNARY_KVMEM_SCORE = config.inferKvmemScore ? "1" : "0";
+  return env;
+}
+
+export { DEFAULT_LOCAL_LLAMA_CONFIG } from "@prompthub/shared/types";

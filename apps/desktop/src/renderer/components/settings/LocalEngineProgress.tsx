@@ -12,7 +12,7 @@ const STAGES: Array<Exclude<LocalLlamaStartStage, "idle">> = [
 ];
 
 /**
- * Staged progress for engine startup. llama-server does not report a trustworthy
+ * Staged progress for engine startup. infer-serve does not report a trustworthy
  * percentage, so this shows which stage is running and how long it has taken
  * instead of inventing a bar position.
  */

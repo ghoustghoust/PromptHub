@@ -43,7 +43,7 @@ export interface ScriptFlowState {
   error: string;
   setStage: (stage: PromptScriptStage) => void;
   setDraft: (text: string) => void;
-  saveVersion: () => Promise<void>;
+  saveVersion: (text?: string) => Promise<void>;
   loadVersion: (text: string) => void;
 }
 
@@ -206,7 +206,7 @@ export function useScriptFlow(): ScriptFlowState {
     [updateSlot],
   );
 
-  const saveVersion = useCallback(async () => {
+  const saveVersion = useCallback(async (text?: string) => {
     setError("");
     // A pending shot-count write would duplicate this one; the saved flow
     // already carries the current setting.
@@ -216,7 +216,7 @@ export function useScriptFlow(): ScriptFlowState {
     }
     try {
       const current = flowRef.current ?? createScriptFlow();
-      const result = recordScriptStep(current, { stage, text: draft });
+      const result = recordScriptStep(current, { stage, text: text ?? draft });
       setSaving(true);
       const reply = await window.api.promptOrchestrator.saveScriptFlow(result.flow);
       if (reply.ok !== true) {

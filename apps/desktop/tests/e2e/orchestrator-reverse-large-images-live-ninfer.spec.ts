@@ -60,7 +60,7 @@ test("reverse mode accepts large exports with no text prompt", async () => {
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
     await page.waitForLoadState("domcontentloaded");
     const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
     if ((await entry.count()) > 0) await entry.click();

@@ -54,6 +54,7 @@
     "spec:index:check": "node scripts/generate-spec-change-index.mjs --check",
     "spec:test": "node --test scripts/spec-governance.test.mjs && pnpm spec:index:check && pnpm spec:traceability",
     "spec:traceability": "node scripts/validate-change-traceability.mjs",
+    "atlas:fetch": "node scripts/fetch-female-appearance-atlas.mjs",
     "verify:web": "pnpm lint:web && pnpm typecheck:web && pnpm test:web -- --run && pnpm build:web",
     "verify:release": "node --experimental-strip-types scripts/verify-release.mts",
     "verify:release:quick": "node --experimental-strip-types scripts/verify-release.mts --profile quick",
@@ -62,6 +63,7 @@
     "typecheck:tests": "pnpm --filter @prompthub/desktop typecheck:tests"
   },
   "devDependencies": {
-    "@types/react": "18.3.27"
+    "@types/react": "18.3.27",
+    "sharp": "^0.35.6"
   }
 }

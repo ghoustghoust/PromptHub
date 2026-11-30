@@ -121,7 +121,7 @@ test("five new complex prompts complete the tool path without downgrading", asyn
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "" });
+    }, source);
 
     await openOrchestrator(page);
     await page.getByTestId("orchestrator-model-source-local").click();

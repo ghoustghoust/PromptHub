@@ -123,7 +123,7 @@ test("five prompts really call the vocabulary tools and recall candidates", asyn
     await page.evaluate(async (nextConfig) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(nextConfig);
-    }, { ...source, mmprojPath: "", contextSize: 32768 });
+    }, { ...source, contextSize: 32768 });
 
     await openOrchestrator(page);
     await page.getByTestId("orchestrator-model-source-local").click();

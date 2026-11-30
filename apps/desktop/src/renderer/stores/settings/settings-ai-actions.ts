@@ -406,7 +406,7 @@ function createLocalLlamaConnectionAction(context: SettingsActionContext) {
       );
       const provider: AIProviderConfig = {
         id: LOCAL_LLAMA_PROVIDER_ID,
-        name: "Local llama.cpp",
+        name: connection.name,
         provider: "llama",
         apiProtocol: "openai",
         apiKey: "",

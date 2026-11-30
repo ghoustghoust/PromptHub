@@ -66,6 +66,12 @@ function parseTermIds(value: unknown): string[] {
 }
 
 function parseStrategy(value: unknown, index: number): PromptTermDecisionStrategy {
+  // Small local models occasionally omit the decision verb. The composition
+  // already carries the final text, so treat a missing strategy as `create`
+  // instead of discarding the whole retrieval round.
+  if (value === undefined || value === null || (typeof value === "string" && !value.trim())) {
+    return "create";
+  }
   const strategy = requiredText(value, `termDecisions[${index}].strategy`, 20);
   if (strategy === "reuse" || strategy === "adapt" ||
       strategy === "create" || strategy === "ignore") {

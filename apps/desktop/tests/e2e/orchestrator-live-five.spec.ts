@@ -6,14 +6,6 @@ import { captureAppPage, launchPromptHub, setAppSettings } from "./helpers/elect
 
 const SCREENSHOT_DIR = path.resolve(__dirname, "../../../../outputs/p9-batch4-20261124");
 const IMAGE_PATH = path.resolve(__dirname, "../../../../prompt/fc388e80facf224fb9cdaeb01fe90870.png");
-const REPO_ROOT = path.resolve(__dirname, "../../../..");
-const MMPROJ_PATH = (() => {
-  const name = fs
-    .readdirSync(REPO_ROOT)
-    .find((entry) => entry.includes(".mmproj") && entry.endsWith(".gguf"));
-  return name ? path.join(REPO_ROOT, name) : "";
-})();
-
 async function chooseMode(page: Page, label: string): Promise<void> {
   await page
     .getByTestId("orchestrator-config-panel")
@@ -84,14 +76,6 @@ test("five real orchestration runs, polish reuse, reverse and cancel", async () 
     const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
     if ((await entry.count()) > 0) await entry.click();
     await expect(page.getByTestId("orchestrator-writing-layer")).toBeVisible();
-
-    // Text runs do not need the vision projector; dropping it keeps 8K fast on
-    // an 8 GB card. It is restored before the reverse run and again at the end.
-    await page.evaluate(async () => {
-      await window.api.localLlama.unload().catch(() => undefined);
-      const config = await window.api.localLlama.getConfig();
-      await window.api.localLlama.saveConfig({ ...config, mmprojPath: "" });
-    });
 
     // Local engine for every run below.
     await page.getByTestId("orchestrator-model-source-local").click();
@@ -175,29 +159,17 @@ test("five real orchestration runs, polish reuse, reverse and cancel", async () 
       );
     }
 
-    // Reverse from a local image through the file input; vision needs mmproj.
-    // 32K + mmproj is the combination verified in P8; 8K leaves too little room
-    // for image tokens plus the output reserve.
-    if (MMPROJ_PATH) {
-      await page.evaluate(async (mmprojPath) => {
-        // Config changes are refused while the managed engine runs.
-        await window.api.localLlama.unload().catch(() => undefined);
-        const config = await window.api.localLlama.getConfig();
-        await window.api.localLlama.saveConfig({ ...config, mmprojPath });
-        await window.api.localLlama.switchContextPreset("32k", true);
-      }, MMPROJ_PATH);
-      await expect
-        .poll(
-          async () =>
-            page.evaluate(async () => {
-              const status = await window.api.localLlama.getStatus();
-              const config = await window.api.localLlama.getConfig();
-              return { phase: status.phase, vision: status.vision, contextSize: config.contextSize };
-            }),
-          { timeout: 300_000 },
-        )
-        .toMatchObject({ phase: "running", vision: true, contextSize: 32768 });
-    }
+    // Vision ships inside the .ninfer artifact, so no mmproj switch is needed.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(async () => {
+            const status = await window.api.localLlama.getStatus();
+            return { phase: status.phase, vision: status.vision, contextSize: (await window.api.localLlama.getConfig()).contextSize };
+          }),
+        { timeout: 300_000 },
+      )
+      .toMatchObject({ phase: "running", vision: true, contextSize: 32768 });
     await chooseMode(page, "Reverse");
     await setIntent(page, "Describe this image in one concise English sentence.");
     await page.getByTestId("orchestrator-image-file-input").setInputFiles(IMAGE_PATH);
@@ -209,20 +181,6 @@ test("five real orchestration runs, polish reuse, reverse and cancel", async () 
     expect(reversed.length).toBeGreaterThan(40);
     await captureAppPage(app, page, path.join(SCREENSHOT_DIR, "run-6-reverse.png"));
   } finally {
-    // Keep the profile ready for vision on the next manual run.
-    if (MMPROJ_PATH) {
-      await page
-        .evaluate(async (mmprojPath) => {
-          await window.api.localLlama.unload().catch(() => undefined);
-          const config = await window.api.localLlama.getConfig();
-          await window.api.localLlama.saveConfig({
-            ...config,
-            mmprojPath,
-            contextSize: 8192,
-          });
-        }, MMPROJ_PATH)
-        .catch(() => undefined);
-    }
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
     fs.writeFileSync(
       path.join(SCREENSHOT_DIR, "live-runs.json"),

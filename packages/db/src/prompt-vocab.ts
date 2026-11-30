@@ -41,6 +41,41 @@ interface PromptTermRow {
   domain: PromptTermDomain;
   validation_status: PromptTermValidationStatus;
   created_at: number;
+  visual_board?: string | null;
+  visual_label?: string | null;
+}
+
+export interface PromptVisualBoardInput {
+  id: string;
+  imageFile: string;
+  width: number;
+  height: number;
+  columns?: number | null;
+  rows?: number | null;
+  source: string;
+}
+
+export interface PromptTermVisualInput {
+  termId: string;
+  boardId: string;
+  cropX: number;
+  cropY: number;
+  cropWidth: number;
+  cropHeight: number;
+  label?: string | null;
+}
+
+export interface PromptTermVisualBinding {
+  termId: string;
+  boardId: string;
+  imageFile: string;
+  boardWidth: number;
+  boardHeight: number;
+  cropX: number;
+  cropY: number;
+  cropWidth: number;
+  cropHeight: number;
+  label: string | null;
 }
 
 interface VocabularyFilter {
@@ -279,6 +314,9 @@ function rowToTerm(row: PromptTermRow): PromptTerm {
   };
 }
 
+const VISUAL_SELECT = `(SELECT board_id FROM term_visuals WHERE term_id = prompt_terms.id) AS visual_board,
+  (SELECT label FROM term_visuals WHERE term_id = prompt_terms.id) AS visual_label`;
+
 function rowToSearchItem(row: PromptTermRow): PromptVocabularySearchItem {
   return {
     id: row.id,
@@ -290,6 +328,9 @@ function rowToSearchItem(row: PromptTermRow): PromptVocabularySearchItem {
     template: row.template,
     domain: normalizeDomain(row.domain),
     validationStatus: row.validation_status,
+    ...(row.visual_board
+      ? { visual: { boardId: row.visual_board, label: row.visual_label ?? null } }
+      : {}),
   };
 }
 
@@ -530,7 +571,7 @@ export class PromptVocabDB {
       `SELECT COUNT(*) AS count FROM prompt_terms WHERE ${termsFilter.conditions.join(" AND ")}`,
     ).get(...termsFilter.params) as { count: number };
     const rows = this.db.prepare(
-      `SELECT * FROM prompt_terms WHERE ${termsFilter.conditions.join(" AND ")}
+      `SELECT *, ${VISUAL_SELECT} FROM prompt_terms WHERE ${termsFilter.conditions.join(" AND ")}
        ORDER BY ${BROWSE_SORT_ORDER[sort]} LIMIT ? OFFSET ?`,
     ).all(...termsFilter.params, limit, offset) as PromptTermRow[];
     const categoryRows = this.db.prepare(
@@ -568,6 +609,10 @@ export class PromptVocabDB {
     if (input.series?.trim()) {
       conditions.push("(series IS NULL OR series = ?)");
       params.push(requireText(input.series, "Search series"));
+    }
+    if (input.source?.trim()) {
+      conditions.push("source = ?");
+      params.push(requireText(input.source, "Search source"));
     }
     if (input.query?.trim()) {
       const query = requireText(input.query, "Search query").replace(/[\\%_]/g, "\\$&");
@@ -611,6 +656,10 @@ export class PromptVocabDB {
       conditions.push("(series IS NULL OR series = ?)");
       params.push(requireText(input.series, "Search series"));
     }
+    if (input.source?.trim()) {
+      conditions.push("source = ?");
+      params.push(requireText(input.source, "Search source"));
+    }
     const hasQuery = Boolean(input.query?.trim());
     // Exact hits first, then the existing alphabetical order. Prefix/word
     // tiers were measured to displace mid-label matches in the picker's top
@@ -638,23 +687,13 @@ export class PromptVocabDB {
     }
     const rows = this.db
       .prepare(
-        `SELECT *${hasQuery ? `, ${relevanceSelect}` : ""} FROM prompt_terms
+        `SELECT *, ${VISUAL_SELECT}${hasQuery ? `, ${relevanceSelect}` : ""} FROM prompt_terms
          WHERE ${conditions.join(" AND ")}
          ORDER BY ${hasQuery ? "match_rank ASC, en ASC" : "en ASC"}
          LIMIT ?`,
       )
       .all(...relevanceParams, ...params, limit) as PromptTermRow[];
-    return rows.map((row) => ({
-      id: row.id,
-      category: row.category,
-      subcategory: row.subcategory,
-      en: row.en,
-      zh: row.zh,
-      series: row.series,
-      template: row.template,
-      domain: normalizeDomain(row.domain),
-      validationStatus: row.validation_status,
-    }));
+    return rows.map(rowToSearchItem);
   }
 
   /**
@@ -678,23 +717,13 @@ export class PromptVocabDB {
     const placeholders = Array.from(keys.keys(), () => "?").join(", ");
     const rows = this.db
       .prepare(
-        `SELECT * FROM prompt_terms
+        `SELECT *, ${VISUAL_SELECT} FROM prompt_terms
          WHERE validation_status <> 'deprecated'
            AND trim(lower(replace(replace(en, '_', ' '), char(92), ''))) IN (${placeholders})
          ORDER BY en ASC`,
       )
       .all(...keys.keys()) as PromptTermRow[];
-    return rows.map((row) => ({
-      id: row.id,
-      category: row.category,
-      subcategory: row.subcategory,
-      en: row.en,
-      zh: row.zh,
-      series: row.series,
-      template: row.template,
-      domain: normalizeDomain(row.domain),
-      validationStatus: row.validation_status,
-    }));
+    return rows.map(rowToSearchItem);
   }
 
   /**
@@ -795,6 +824,153 @@ export class PromptVocabDB {
    * id); relations and validation records are remapped onto it before absorbed
    * rows are deleted, so existing references never dangle. Idempotent.
    */
+  /** Stores board metadata; the picture itself stays in its local library folder. */
+  upsertVisualBoards(boards: PromptVisualBoardInput[]): number {
+    if (!Array.isArray(boards)) throw new Error("Visual boards must be an array");
+    const statement = this.db.prepare(
+      `INSERT INTO visual_boards
+         (id, image_file, width, height, columns, rows, source, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         image_file = excluded.image_file,
+         width = excluded.width,
+         height = excluded.height,
+         columns = excluded.columns,
+         rows = excluded.rows,
+         source = excluded.source`,
+    );
+    const now = Date.now();
+    let changed = 0;
+    this.db.transaction(() => {
+      for (const board of boards) {
+        const id = requireText(board.id, "Visual board id");
+        const imageFile = requireText(board.imageFile, "Visual board image file");
+        const source = requireText(board.source, "Visual board source");
+        if (!Number.isInteger(board.width) || board.width <= 0) {
+          throw new Error(`Visual board width must be a positive integer: ${board.width}`);
+        }
+        if (!Number.isInteger(board.height) || board.height <= 0) {
+          throw new Error(`Visual board height must be a positive integer: ${board.height}`);
+        }
+        if (this.hasNullByte(id, imageFile, source)) {
+          throw new Error("Visual board fields must not contain null bytes");
+        }
+        changed += statement.run(
+          id,
+          imageFile,
+          board.width,
+          board.height,
+          board.columns ?? null,
+          board.rows ?? null,
+          source,
+          now,
+        ).changes;
+      }
+    })();
+    return changed;
+  }
+
+  /** Binds a term to a board cell. The crop is display-only. */
+  upsertTermVisuals(rows: PromptTermVisualInput[]): number {
+    if (!Array.isArray(rows)) throw new Error("Term visuals must be an array");
+    const statement = this.db.prepare(
+      `INSERT INTO term_visuals
+         (term_id, board_id, crop_x, crop_y, crop_width, crop_height, label, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(term_id) DO UPDATE SET
+         board_id = excluded.board_id,
+         crop_x = excluded.crop_x,
+         crop_y = excluded.crop_y,
+         crop_width = excluded.crop_width,
+         crop_height = excluded.crop_height,
+         label = excluded.label`,
+    );
+    const now = Date.now();
+    let changed = 0;
+    this.db.transaction(() => {
+      for (const row of rows) {
+        const termId = requireText(row.termId, "Visual term id");
+        const boardId = requireText(row.boardId, "Visual board id");
+        for (const value of [row.cropX, row.cropY, row.cropWidth, row.cropHeight]) {
+          if (!Number.isInteger(value) || value < 0) {
+            throw new Error(`Visual crop values must be non-negative integers: ${value}`);
+          }
+        }
+        if (row.cropWidth === 0 || row.cropHeight === 0) {
+          throw new Error("Visual crop width and height must be greater than zero");
+        }
+        if (this.hasNullByte(termId, boardId, row.label ?? null)) {
+          throw new Error("Visual binding fields must not contain null bytes");
+        }
+        changed += statement.run(
+          termId,
+          boardId,
+          row.cropX,
+          row.cropY,
+          row.cropWidth,
+          row.cropHeight,
+          row.label ?? null,
+          now,
+        ).changes;
+      }
+    })();
+    return changed;
+  }
+
+  /** Removes every binding and board owned by one import source. */
+  deleteVisualsBySource(source: string): void {
+    const key = requireText(source, "Visual source");
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `DELETE FROM term_visuals
+           WHERE term_id IN (SELECT id FROM prompt_terms WHERE source = ?)`,
+        )
+        .run(key);
+      this.db.prepare("DELETE FROM visual_boards WHERE source = ?").run(key);
+    })();
+  }
+
+  /** Resolves one term's picture binding; the caller owns the image root. */
+  getTermVisual(termId: string): PromptTermVisualBinding | null {
+    const id = requireText(termId, "Visual term id");
+    const row = this.db
+      .prepare(
+        `SELECT v.term_id, v.board_id, b.image_file, b.width, b.height,
+                v.crop_x, v.crop_y, v.crop_width, v.crop_height, v.label
+         FROM term_visuals v
+         JOIN visual_boards b ON b.id = v.board_id
+         WHERE v.term_id = ?`,
+      )
+      .get(id) as
+      | {
+          term_id: string;
+          board_id: string;
+          image_file: string;
+          width: number;
+          height: number;
+          crop_x: number;
+          crop_y: number;
+          crop_width: number;
+          crop_height: number;
+          label: string | null;
+        }
+      | undefined;
+    if (!row) return null;
+    return {
+      termId: row.term_id,
+      boardId: row.board_id,
+      imageFile: row.image_file,
+      boardWidth: row.width,
+      boardHeight: row.height,
+      cropX: row.crop_x,
+      cropY: row.crop_y,
+      cropWidth: row.crop_width,
+      cropHeight: row.crop_height,
+      label: row.label,
+    };
+  }
+
   mergeDuplicatePromptTerms(): PromptTermMergeResult {
     const rows = this.db
       .prepare(`SELECT * FROM prompt_terms ORDER BY id ASC`)

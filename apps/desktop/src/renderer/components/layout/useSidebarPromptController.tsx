@@ -192,12 +192,19 @@ function useSidebarPromptNavigation(
     prompt.setPromptViewMode("orchestrator");
     if (currentPage !== "home") onNavigate("home");
   }, [currentPage, folders, onNavigate, prompt]);
+  const openSessionWorkbench = useCallback(() => {
+    folders.selectFolder(null);
+    prompt.setWorkbenchSidebarExpanded(false);
+    prompt.setPromptViewMode("session");
+    if (currentPage !== "home") onNavigate("home");
+  }, [currentPage, folders, onNavigate, prompt]);
   return {
     openPromptTypeFilter,
     openPromptFolder,
     openRelationshipGraph,
     openGenerationWorkbench,
     openOrchestratorWorkbench,
+    openSessionWorkbench,
   };
 }
 

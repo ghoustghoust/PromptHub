@@ -352,23 +352,53 @@ export async function prepareSessionSkill(
   if (!pack.sourcePath) throw new Error(`Skill pack has no source folder: ${pack.name}`);
   const scanned = scanSkill(pack.sourcePath, pack.id, pack.name);
   const { card } = scanned;
+  const contextTokens = request.contextTokens ?? 32768;
+  const availableForSkill = contextTokens - OUTPUT_RESERVE_TOKENS;
+  // Estimates can be pessimistic for Chinese skills; let the model tokenizer
+  // decide which files actually fit before routing.
+  const countedFiles = new Map<string, PromptSessionTokenCountReply>();
+  for (const candidate of card.files) {
+    const candidateContent = scanned.contents.get(candidate.path) ?? "";
+    countedFiles.set(
+      candidate.path,
+      await countPromptTokens(request.llmModelId, candidateContent, [
+        { role: "user", content: request.userMessage },
+      ]),
+    );
+  }
+  const fittingFiles = card.files.filter(
+    (candidate) => (countedFiles.get(candidate.path)?.tokens ?? candidate.tokens) <= availableForSkill,
+  );
+  if (fittingFiles.length === 0) {
+    throw new Error(
+      `No skill file fits the ${contextTokens}-token budget after the ${OUTPUT_RESERVE_TOKENS}-token reply reserve. Raise the GPU KV pool, use a smaller skill, or switch to a cloud model.`,
+    );
+  }
+  // Route only among files that can actually fit; the full card keeps every file for display.
+  const routingCard: PromptSessionSkillCard = {
+    ...card,
+    files: fittingFiles,
+    entryPaths: card.entryPaths.filter((entry) =>
+      fittingFiles.some((candidate) => candidate.path === entry),
+    ),
+  };
 
   let file: PromptSessionSkillFile;
   let plan: string;
   let warnings: string[] = [];
   let routeSource: "model" | "fallback" = "model";
-  if (card.files.length === 1) {
-    file = card.files[0];
+  if (fittingFiles.length === 1) {
+    file = fittingFiles[0];
     plan = `按 ${file.title} 处理。`;
     routeSource = "fallback";
   } else {
     try {
-      const candidates = shortlistSkillFiles(card, scanned.contents, request.userMessage);
-      const routed = await routeWithModel(card, request.userMessage, request.llmModelId, candidates);
+      const candidates = shortlistSkillFiles(routingCard, scanned.contents, request.userMessage);
+      const routed = await routeWithModel(routingCard, request.userMessage, request.llmModelId, candidates);
       file = routed.file;
       plan = routed.plan;
     } catch (cause) {
-      const fallback = fallbackRoute(card, request.userMessage, cause instanceof Error ? cause.message : String(cause));
+      const fallback = fallbackRoute(routingCard, request.userMessage, cause instanceof Error ? cause.message : String(cause));
       file = fallback.file;
       plan = fallback.plan;
       warnings = fallback.warnings;
@@ -378,8 +408,7 @@ export async function prepareSessionSkill(
 
   const content = scanned.contents.get(file.path);
   if (!content) throw new Error(`Skill file could not be read: ${file.path}`);
-  const contextTokens = request.contextTokens ?? 32768;
-  const counted = await countPromptTokens(request.llmModelId, content, [
+  const counted = countedFiles.get(file.path) ?? await countPromptTokens(request.llmModelId, content, [
     { role: "user", content: request.userMessage },
   ]);
   if (counted.tokens + OUTPUT_RESERVE_TOKENS > contextTokens) {
@@ -432,6 +461,7 @@ export async function sendSessionChat(
       user: `${transcriptOf(request.messages)}\n\nReply to the latest user message.`,
     },
     mode: "professional",
+    plainText: true,
     maxTokens: request.maxTokens ?? 1024,
     ...(onEvent
       ? {

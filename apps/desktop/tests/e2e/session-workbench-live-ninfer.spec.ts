@@ -20,15 +20,6 @@ test("session loads the original skill and streams a richer answer", async () =>
   test.skip(!fs.existsSync(SOURCE_CONFIG) || !fs.existsSync(SOURCE_DB), "real profile is not available");
 
   const source = JSON.parse(fs.readFileSync(SOURCE_CONFIG, "utf8")) as LocalLlamaEngineConfig;
-  // The skill file is about 10k tokens; 16K leaves room for the reply and keeps
-  // KV pressure lower than 32K on an 8 GB card.
-  const isolated = {
-    ...source,
-    contextSize: 24576,
-    inferKvWindow: 24576,
-    inferPoolTokens: 12288,
-    inferHostKvMb: 12288,
-  };
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-session-skill-live-"));
   const profile = path.join(root, "profile");
   let app: ElectronApplication | null = null;
@@ -41,7 +32,7 @@ test("session loads the original skill and streams a richer answer", async () =>
     fs.mkdirSync(path.join(profile, "data"), { recursive: true });
     fs.writeFileSync(
       path.join(profile, "config", "local-llama.json"),
-      JSON.stringify(isolated, null, 2),
+      JSON.stringify(source, null, 2),
       "utf8",
     );
     fs.copyFileSync(SOURCE_DB, path.join(profile, "data", "prompthub.db"));
@@ -54,7 +45,7 @@ test("session loads the original skill and streams a richer answer", async () =>
     await page.evaluate(async (config) => {
       await window.api.localLlama.unload().catch(() => undefined);
       await window.api.localLlama.saveConfig(config);
-    }, isolated);
+    }, source);
 
     await page.getByRole("button", { name: "Session", exact: true }).click();
     await expect(page.getByTestId("session-local-engine-start")).toBeVisible({ timeout: 60_000 });
@@ -76,8 +67,16 @@ test("session loads the original skill and streams a richer answer", async () =>
     await expect(page.getByTestId("session-skill-plan")).toBeVisible({ timeout: 300_000 });
     const assistant = page.getByTestId("session-message-assistant").last();
     await expect(assistant).toBeVisible({ timeout: 900_000 });
-    const text = await assistant.getByTestId("session-message-text").innerText();
-    expect(text.length).toBeGreaterThan(300);
+    const assistantText = assistant.getByTestId("session-message-text");
+    await expect.poll(
+      async () => (await assistantText.innerText()).length,
+      { timeout: 900_000, intervals: [1000] },
+    ).toBeGreaterThan(300);
+    // Wait for the stream to settle so the saved output is the complete answer.
+    await expect(page.getByTestId("session-thinking")).toHaveCount(0, { timeout: 900_000 });
+    const text = await assistantText.innerText();
+    expect(text.length).toBeGreaterThan(500);
+    expect(text).toMatch(/场景|节拍|动作流/);
 
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
     fs.writeFileSync(path.join(OUTPUT_DIR, "skill-output.txt"), text, "utf8");

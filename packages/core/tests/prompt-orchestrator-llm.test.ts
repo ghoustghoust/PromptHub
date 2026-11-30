@@ -44,6 +44,26 @@ function completion(content: string | null, toolCalls?: unknown[], finish = "sto
 }
 
 describe("OpenAiCompatiblePromptLlm tool calling", () => {
+  it("omits response_format for plain-text session chat", async () => {
+    const requests: AITransportRequest[] = [];
+    const transport = async (request: AITransportRequest): Promise<AITransportResponse> => {
+      requests.push(request);
+      return response(completion("plain answer"));
+    };
+    const llm = new OpenAiCompatiblePromptLlm(
+      { endpoint: "http://127.0.0.1:9/v1", model: "local" },
+      transport,
+    );
+    const content = await llm.complete({
+      messages: { system: "system", user: "user" },
+      mode: "professional",
+      plainText: true,
+    });
+    expect(content).toBe("plain answer");
+    const body = JSON.parse(requests[0].body as string) as Record<string, unknown>;
+    expect(body.response_format).toBeUndefined();
+  });
+
   it("sends tools and round-trips assistant tool calls with their results", async () => {
     const requests: AITransportRequest[] = [];
     const transport = async (request: AITransportRequest): Promise<AITransportResponse> => {

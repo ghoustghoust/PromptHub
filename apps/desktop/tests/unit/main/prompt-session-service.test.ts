@@ -98,13 +98,28 @@ describe("session skill prepare", () => {
     expect(result.plan).toContain("小说篇");
   });
 
-  it("blocks a skill file that exceeds the available context", async () => {
+  it("blocks when no skill file fits the available context", async () => {
     const root = makeSkill({ "小说篇.md": `# 小说篇\n${"内容".repeat(4000)}` });
     await expect(prepareSessionSkill(knowledgeFor(root), {
       packId: "pack-1",
       userMessage: "写大纲",
       contextTokens: 4096,
-    })).rejects.toThrow(/needs .*tokens/);
+    })).rejects.toThrow(/No skill file fits/);
+  });
+
+  it("routes only among files that fit the available context", async () => {
+    const root = makeSkill({
+      "小说篇.md": `# 小说篇\n${"内容".repeat(4000)}`,
+      "剧本篇.md": "# 剧本篇\n短剧本。\n",
+    });
+    const result = await prepareSessionSkill(knowledgeFor(root), {
+      packId: "pack-1",
+      userMessage: "写四拍大纲",
+      contextTokens: 4096,
+    });
+    expect(result.file.path).not.toBe("小说篇.md");
+    expect(result.file.tokens).toBeLessThanOrEqual(4096 - 1024);
+    expect(result.card.files).toHaveLength(2);
   });
 });
 

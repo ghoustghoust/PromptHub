@@ -13,6 +13,8 @@ export interface PromptLlmCompletionRequest {
   imageUrls?: string[];
   /** Per-request output budget; layout JSON needs far more than a caption. */
   maxTokens?: number;
+  /** General skill chat returns prose, not a JSON orchestration payload. */
+  plainText?: boolean;
   /** When present, the final content is streamed through these callbacks. */
   stream?: PromptLlmStreamCallbacks;
 }
@@ -592,7 +594,7 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
           content: userContent(request.messages.user, request.imageUrls ?? []),
         },
       ],
-      response_format: { type: "json_object" },
+      ...(request.plainText ? {} : { response_format: { type: "json_object" } }),
     };
     if (request.stream?.onDelta) {
       return this.withStreaming(body, request.stream, async () => {

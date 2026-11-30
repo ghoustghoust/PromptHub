@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type {
   PromptSessionSkill,
   PromptSessionSkillCard,
@@ -7,6 +8,7 @@ import type {
 } from "@prompthub/shared/types";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
 import { useSettingsStore } from "../../stores/settings.store";
+import { usePromptStore } from "../../stores/prompt.store";
 import { LOCAL_LLAMA_MODEL_ID } from "../../stores/settings/settings-ai-actions";
 import type { SessionMessage } from "./session-conversation";
 
@@ -14,6 +16,8 @@ const OUTPUT_RESERVE_TOKENS = 1024;
 
 /** Skill-driven session: one skill, free conversation, explicit save later. */
 export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | null = null) {
+  const { t } = useTranslation();
+  const createPrompt = usePromptStore((state) => state.createPrompt);
   const aiModels = useSettingsStore((state) => state.aiModels);
   const routeDefaults = useSettingsStore((state) => state.modelRouteDefaults);
   const chatModels = useMemo(
@@ -37,6 +41,8 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
   const [running, setRunning] = useState(false);
   const [routing, setRouting] = useState(false);
   const [error, setError] = useState("");
+  const [savingMessageId, setSavingMessageId] = useState<string | null>(null);
+  const [savedPromptIds, setSavedPromptIds] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let active = true;
@@ -251,6 +257,35 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
     [llmModelId, routing, running, selectedSkillId],
   );
 
+  const saveMessageAsPrompt = useCallback(async (message: SessionMessage) => {
+    if (!message.text.trim() || savedPromptIds[message.id] || savingMessageId) return;
+    setSavingMessageId(message.id);
+    setError("");
+    try {
+      const firstLine = message.text
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^#+\s*/, "").trim())
+        .find(Boolean) ?? "";
+      const selectedModel = chatModels.find((model) => model.id === llmModelId);
+      const created = await createPrompt({
+        title: firstLine.slice(0, 32) || t("session.savedPromptDefaultTitle"),
+        description: t("session.savedPromptDescription", {
+          skill: card?.name ?? "",
+          model: selectedModel?.name || selectedModel?.model || "",
+        }),
+        userPrompt: message.text,
+        tags: ["session", ...(card?.name ? [card.name] : [])],
+        folderId: null,
+        source: "prompt-session",
+      });
+      setSavedPromptIds((current) => ({ ...current, [message.id]: created.id }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSavingMessageId(null);
+    }
+  }, [card?.name, chatModels, createPrompt, llmModelId, savedPromptIds, savingMessageId, t]);
+
   return {
     skills,
     selectedSkillId,
@@ -274,6 +309,9 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
     firstTokenMs,
     canSend,
     sendMessage,
+    savingMessageId,
+    savedPromptIds,
+    saveMessageAsPrompt,
     localModelId: LOCAL_LLAMA_MODEL_ID,
   };
 }

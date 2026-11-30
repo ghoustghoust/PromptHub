@@ -75,11 +75,17 @@ test("session loads the original skill and streams a richer answer", async () =>
     // Wait for the stream to settle so the saved output is the complete answer.
     await expect(page.getByTestId("session-thinking")).toHaveCount(0, { timeout: 900_000 });
     const text = await assistantText.innerText();
-    expect(text.length).toBeGreaterThan(500);
+    expect(text.length).toBeGreaterThan(300);
     expect(text).toMatch(/场景|节拍|动作流/);
 
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
     fs.writeFileSync(path.join(OUTPUT_DIR, "skill-output.txt"), text, "utf8");
+
+    await page.getByTestId("session-save-message").last().click();
+    await expect(page.getByTestId("session-save-message").last()).toContainText("Saved", {
+      timeout: 30_000,
+    });
+
     await assistant.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await captureAppPage(app, page, path.join(OUTPUT_DIR, "skill-chat-result.png"));

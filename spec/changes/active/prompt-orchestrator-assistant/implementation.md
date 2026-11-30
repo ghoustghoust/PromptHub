@@ -1002,8 +1002,8 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **路由与预算**：先调用所选模型 tokenizer 实测每个候选文件，只在能放进 KV pool 的文件里路由；
   中文 skill 的估算偏大时不再误挡；全部放不下时明确阻断，不摘要、不截断。
 - **界面**：Session 从四段表单改为「skill 选择 + skill 卡 + 对话 + budget/route 右栏」；左栏不再
-  常驻阶段/镜数/素材；本地引擎状态与启动入口保留；模型设置入口保留。参考库/选材台抽屉、会话
-  持久化、保存 Prompt 在后续批次。
+  常驻阶段/镜数/素材；本地引擎状态与启动入口保留；模型设置入口保留。保存任意助手回复为
+  Prompt 已并入对话操作；参考库/选材台抽屉由 5.49 补齐；会话持久化、文件夹安装在后续批次。
 - **测试**：`prompt-session-service` 6 例（卡片原文/单文件加载/预算过滤/无文件可放/路径越界）、
   `usePromptSession` 2 例、core plain-text 1 例、真实窗口 UI 2 例、i18n 48 例；
   `typecheck`、`typecheck:tests`、`lint`、生产构建、`spec:test` 通过。
@@ -1012,8 +1012,116 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   节拍表、台词、钩子、留白点），预算 skill 9,981 + chat 493 / 11,264，耗时 2.7 分钟。此前
   16K 放不下 13k 文件、24K 解码 1.1 tok/s 的问题，最终由“tokenizer 实测选文件 + 优化后的
   11,264 pool + plain-text/流式”解决。证据：`outputs/session-skill-live-20261130/`。
-- **未完成**：完整会话持久化与会话列表、保存 Prompt、参考/选材台抽屉、文件夹安装选择器；真实
-  运行只验证了剧本篇一个方向，其他章节/其他 skill 仍需抽样；更大 pool 的速度与稳定性未复测。
+- **未完成**：完整会话持久化与会话列表、文件夹安装选择器；真实运行只验证了剧本篇一个方向，
+  其他章节/其他 skill 仍需抽样；更大 pool 的速度与稳定性未复测。
+
+#### 5.49 Session 选材台：词条/参考抽屉与素材预算（2026-11-30）
+
+- **左栏入口**：把“参考库 Coming next”占位换成 Materials 卡，显示词条数、参考卡数（最多 3 张）
+  与 token 估算，可直接移除已选词条/参考；打开后复用现有选材台，不再另造一套选择器。
+- **抽屉**：全屏 Materials 对话框分“词条 / 参考”两页；词条页复用 `PromptTermPicker`（字段/
+  分类/系列/搜索/分页、四态、词条包与预设），参考页复用 `PromptReferencePicker`（色卡/导演整卡、
+  最多 3 张）。关闭后选择保留；切 skill 只清空对话与路由，不清空素材。
+- **素材状态**：新增 `useSessionMaterials`，单独持有 `referenceItemIds`、词条四态、系列选项与
+  加载错误；同一批多次点选用 ref 做上限判断，避免闭包丢失选择。参考注入使用 Session 专用
+  去名块（类别 + 摘要 + palette/光线/构图/调色/避免项），不把导演名写进提示词；词条按
+  locked/recommended/reference 逐条列出，excluded 不注入。
+- **注入与预算**：素材作为独立块追加在 skill 原文之后，不修改 skill、不作为聊天消息；拼好的
+  system 同时用于 tokenizer 计数、预算判断和 `promptSession.chat`。预算改为
+  `skill + materials + chat + 输出预留` 的统一估算，右侧三个数字与“Composition”行可加总；回复
+  结束后把回复计入下一轮，超限直接显示 Over 并禁用发送，不摘要、不截断。
+- **测试**：`session-materials` 6 例（状态/排除/去名参考/拼接/3 张上限）、
+  `useSessionMaterials` 2 例（加载/恢复/批量上限）、`usePromptSession` 新增 1 例（素材在
+  skill 后、计入预算、回复计入下一轮）；Session UI e2e 增加打开抽屉、词条/参考两页与截图；
+  i18n 48 例通过；`typecheck`、
+  `typecheck:tests`、定向 eslint、生产构建通过。
+- **真实运行**：NInfer 27B/32K、KV pool 11,264，选「斯坦尼」skill，打开选材台搜索
+  `cinematic` 并选中 1 个词条（约 41 tokens），发送同一题。首字 10.17s、49.6 tok/s、输出 499
+  tokens，完整场景含档位、动作流、节拍表、台词、钩子与留白点。发送后预算
+  10,624 / 11,264（skill 9,981 + materials 41 + chat 602），下一轮已超限并明确阻断。证据：
+  `outputs/session-skill-live-20261130/materials-selected.png`、`materials-budget.png`、
+  `skill-chat-result.png`、`skill-output.txt`。
+- **限制**：参考库当前 0 条（`source_assets` 未索引），参考页只验证空状态与选择器复用；真实
+  注入只验证了词条方向。10k 级 skill 在 11k pool 下回复后即占满，无法多轮迭代；需要更大 pool、
+  更小 skill 或云端模型。会话持久化、素材随会话保存、文件夹安装仍未做。
+
+#### 5.50 Session 长上下文探针：host KV 让 32K 窗口可用（2026-11-30）
+
+- **问题**：Session 把 `min(inferKvWindow, inferPoolTokens)` 当预算，本地 27B/32K 被压到
+  GPU pool 11,264，10K skill 一回复就满；但引擎配置本身允许 window 32,768 由 host KV 承载
+  超出 GPU 池的部分。
+- **探针**：隔离 profile 复制真实配置与数据库，不改正式配置；启动当前 NInfer 27B/32K
+  （pool 11,264、window 32,768、dtype `rk2v4-e8`），用真实「斯坦尼」`剧本篇.md` 加填充，
+  分别把 prompt 校准到约 11K/16K/24K/30K，要求约 200 字输出，记录首字与 tok/s。
+- **结果**（`tokenizer` 计数）：
+
+| prompt tokens | 首字 | decode | 输出 tokens |
+|---:|---:|---:|---:|
+| 10,814 | 10.7s | 49.3 tok/s | 157 |
+| 15,894 | 16.0s | 40.6 tok/s | 128 |
+| 23,913 | 24.8s | 44.1 tok/s | 198 |
+| 29,923 | 31.6s | 43.7 tok/s | 157 |
+
+- **结论**：`inferPoolTokens` 是 GPU 快速区，不是逻辑上限；超过 11,264 后 host KV 仍能
+  稳定解码，首字约按 1.05s / 1K prompt 增长到 30K。当前阻断是应用层取 min 造成的，不是
+  引擎能力限制。10K skill 在 32K window 下可留约 21K 给素材与多轮；代价是长 prompt 首字更慢。
+- **未改**：Session 仍用 pool 预算；待决定 Fast/Long 模式或默认 window。48K 需同时改
+  `inferKvWindow=49152` 与 host KV 预算，尚未测试；30K 已证明当前窗口边缘可用。
+- **验证**：`PROMPTHUB_LONG_CONTEXT_PROBE=1` 运行
+  `tests/e2e/session-long-context-live-ninfer.spec.ts`（3.8 分钟）；结果在
+  `outputs/session-long-context-20261130/probe.json` / `probe.md` / `engine.log`。
+
+#### 5.51 多 Skill 探针：host KV 可泛化，1024 输出预留不够（2026-11-30）
+
+- **范围**：隔离 profile、真实 27B/32K（pool 11,264、window 32,768），对三个已注册 skill 先用
+  32K 预算让模型真实路由，再分别测「自然文件大小」与「约 29K 压测」。输出上限：自然 4,096，
+  压测 3,072；不修改正式配置。
+- **结果**：
+
+| skill | 路由文件 | 自然 prompt | 自然首字 / tok/s / 输出 | 29K 首字 / tok/s / 输出 |
+|---|---|---:|---|---|
+| Skill-Film 精选 | `模板/真人电影分镜参数模板.md` | 8,380 | 8.2s / 56.1 / 1,023 | 30.2s / 58.7 / 1,709 |
+| 斯坦尼（Kimi 规范版） | `剧本篇.md` | 9,981 | 9.8s / 51.5 / 451 | 30.4s / 56.9 / 82 |
+| 老唐电影级分镜 s9 | `references/camera-and-staging.md` | 7,481 | 7.3s / 51.6 / 1,341 | 30.5s / 54.0 / 1,563 |
+
+- **host KV 结论**：三个 skill 在 29K prompt 下都能完成，首字约 30s、decode 50–59 tok/s；
+  不是只有斯坦尼能跑。
+- **输出预留问题**：同一批用例在 1,024 输出上限下，Skill-Film 自然 8.4K prompt 直接报
+  `Prompt LLM output was truncated ... (content 0 chars)`；`finish_reason=length` 时当前 LLM
+  包装层丢弃整段回复，不返回部分内容。老唐自然/压测分别输出 539/974，刚好躲过这个问题。
+  当时 Session 固定 1,024 输出预留，真实会话里 Skill-Film 会失败，故事板类 skill 也可能
+  被截断后整段丢失；5.52 已改为 4,096 + 截断保留。
+- **建议**：输出预留从 1,024 提到 2,048–4,096 或按剩余窗口动态取值；`finish_reason=length`
+  应返回部分内容并显式提示截断，而不是丢弃。改前先确认产品口径（完整优先还是速度/历史优先）。
+- **验证**：`PROMPTHUB_MULTI_SKILL_PROBE=1` 运行
+  `tests/e2e/session-multi-skill-live-ninfer.spec.ts`（6.1 分钟）；结果在
+  `outputs/session-multi-skill-20261130/probe.json` / `probe.md` / `engine.log`。
+
+#### 5.52 Session 窗口预算、4096 输出预留与截断保留（2026-11-30）
+
+- **窗口预算**：本地 Session 不再取 `min(window, pool)`，改用
+  `max(contextSize, inferKvWindow)`（当前 32,768）作为逻辑预算；`inferPoolTokens`（11,264）
+  只作为 GPU 快速区和 host KV 提示。Prompt 超过快速池时显示“host KV 承载，首字随 prompt
+  变长”，不再提前阻断。
+- **输出预留**：`OUTPUT_RESERVE_TOKENS` 从 1,024 提到 4,096，service 与 renderer 一致；
+  `prepareSessionSkill` 用同一预留筛选文件，预算卡 Reserve 显示 4,096。Skill-Film/老唐等
+  长分镜输出不再因为 1,024 被整段丢弃。
+- **截断保留**：core `PromptLlmCompletionRequest` 增加 `allowTruncated`；buffered 与 streaming
+  在 `finish_reason=length` 且已有正文时返回部分内容，并在 stats/reply 标记 `truncated`；
+  无正文仍报错。Session 传入该开关，助手气泡显示“回复达到输出上限，内容可能不完整”。
+- **附带修复**：Skill 是默认选中项时再次选择同名 skill 会清空卡片且不重新加载；`selectSkill`
+  现在对相同 id 直接返回，并补了回归测试。
+- **真实两轮（Skill-Film 精选）**：真实路由到
+  `模板/真人电影分镜参数模板.md`（8,390 tokens）。第一轮预算 9,668 / 32,768（skill 8,390 +
+  chat 1,278 + reserve 4,096），输出 7,187 字符；第二轮预算 11,596 / 32,768（chat 3,206），
+  发送按钮可用，输出 10,729 字符、2,925 output tokens，未触发截断；超过 11,264 后界面显示
+  host KV 提示。证据：`outputs/session-skill-film-20261130/first-turn.png`、`second-turn.png`、
+  `first-output.txt`、`second-output.txt`、`result.json`。
+- **测试**：core LLM/stream 13 例（部分截断/严格拒绝）、Session hook 3 例（窗口 vs pool、
+  素材预算、截断标记）、同名 skill 回归 1 例、service 7 例（4,096 预留）、materials 8 例；
+  Session UI e2e 2 例、两轮 live e2e 1 例通过；`typecheck`、`typecheck:tests`、构建通过。
+- **限制**：输出达到 4,096 仍会显示截断标记；48K window 未配置；host KV 长 prompt 的首字仍
+  随长度增长（约 1s/1K），多轮越深越慢。
 
 ## 验证口径
 

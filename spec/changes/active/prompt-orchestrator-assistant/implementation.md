@@ -1123,6 +1123,34 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **限制**：输出达到 4,096 仍会显示截断标记；48K window 未配置；host KV 长 prompt 的首字仍
   随长度增长（约 1s/1K），多轮越深越慢。
 
+#### 5.53 Session 持久化、参考导入、Markdown/续写与 Skill 安装（2026-11-30）
+
+- **持久化**：新增 `prompt_sessions` 表（title、skill、model、messages_json、materials_json、
+  route_json、时间戳）及迁移；IPC 提供 list/get/save/delete 和按路由文件读取最新 skill 原文。
+  恢复时重新读取最新源文件并重算首轮 token，避免旧内容快照；旧 skill 缺失时仍显示历史消息，
+  只提示 skill 无法加载。保存只在回复结束后 500ms 防抖触发，首条消息自动建会话、自动标题。
+- **会话列表**：Session 头部增加历史入口；列表显示标题、skill、消息数、更新时间、当前会话高亮，
+  支持新建、继续、重命名、搜索、删除（二次确认）和 Markdown 导出（保存对话框）。换 skill/新
+  会话会清空当前会话句柄；已保存会话仍可从列表恢复。
+- **参考导入**：复用 `prompt-reference-service` 的 preview/commit，新增 IPC 与 preload；选材台
+  参考页增加“导入参考库”按钮，选择目录后导入色卡/导演卡并刷新 picker，最多仍选 3 张。
+  正式用户库已导入“第 1 期冷调与大地”80 张真实色卡（备份留在系统临时目录）；新增受限
+  `local-reference-image://ref/` 协议，只允许 DB 已导入的缩略图绝对路径，源图仍在只读目录。
+  参考卡缩略图已在真实 UI 中显示，不再是占位图。
+- **输出与续写**：助手消息改用现有 `AgentConversationMarkdown` 渲染 GFM/表格/代码；截断消息同时
+  显示提示和“继续”按钮，继续会追加一条明确的续写指令；不静默丢内容。
+- **Skill 安装**：Session 头部增加文件夹安装入口；复用 knowledge preview/commit，安装后刷新
+  skill 列表、选中新包并开新会话；安装中显示 spinner，失败保留原会话。
+- **测试**：Session DB 3 例、Session hook/service/materials/persistence 29 例（恢复、重命名、
+  自动保存、参考导入、skill 安装、窗口预算、截断标记）、真实参考库导入 1 例（80 张色卡，
+  隔离 DB）、参考库真实 UI 1 例（80 张缩略图）、媒体协议 6 例、i18n 48 例、Session UI e2e
+  2 例、Skill-Film 两轮 + 历史 reload live e2e 1 例；`typecheck`、`typecheck:tests`、生产
+  构建通过。
+- **真实证据**：Skill-Film 两轮后历史列表有 1 条会话；reload 后恢复 2 条助手消息，预算
+  11,265 / 32,768，host KV 提示仍在。证据：`outputs/session-skill-film-20261130/after-reload.png`、
+  `history.png`、`result.json`。
+- **未完成**：参考库自动检索/让模型选；skill 安装前模块筛选；会话批量导出。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

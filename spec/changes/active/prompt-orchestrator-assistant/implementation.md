@@ -997,22 +997,23 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **路由**：首条消息后用小模型调用从文件索引选一个文件和一句计划；模型失败时按关键词回退到
   入口/章节并写入 warning；界面显示 route 与 plan。skill 原文章节不向用户展开。
 - **通用对话**：新增 `promptSession.chat`，直接用所选 OpenAI 兼容模型和 skill 原文，不叠加四段
-  阶段契约；当前为缓冲返回，流式在下一批。上下文预算按 skill + 对话 + 4096 输出预留计算，超限
-  阻断发送。
+  阶段契约；支持流式 delta、首字/tok/s 和 plain-text（不再强制 JSON）。输出预留 1024 tokens；
+  预算按本地 KV pool（不是模型标称上下文）计算，skill + 对话 + 输出预留超限即阻断。
+- **路由与预算**：先调用所选模型 tokenizer 实测每个候选文件，只在能放进 KV pool 的文件里路由；
+  中文 skill 的估算偏大时不再误挡；全部放不下时明确阻断，不摘要、不截断。
 - **界面**：Session 从四段表单改为「skill 选择 + skill 卡 + 对话 + budget/route 右栏」；左栏不再
   常驻阶段/镜数/素材；本地引擎状态与启动入口保留；模型设置入口保留。参考库/选材台抽屉、会话
   持久化、保存 Prompt 在后续批次。
-- **测试**：`prompt-session-service` 4 例（卡片原文/单文件加载/超预算/路径越界）；`usePromptSession`
-  2 例（卡片+路由+chat、超预算阻断）；真实窗口 UI 2 例（skill 会话壳、本地引擎预检）；i18n 48 例；
+- **测试**：`prompt-session-service` 6 例（卡片原文/单文件加载/预算过滤/无文件可放/路径越界）、
+  `usePromptSession` 2 例、core plain-text 1 例、真实窗口 UI 2 例、i18n 48 例；
   `typecheck`、`typecheck:tests`、`lint`、生产构建、`spec:test` 通过。
-- **真实运行受阻**：正式 NInfer 27B 在本次运行前 GPU 只剩约 6.2–6.7GB，32K 引擎启动在运行时预留
-  279MB/可用 224MB 处退出；降到 16K 后引擎可启动，路由调用（201 prompt / 37 output）达到
-  65.9 tok/s，但选中的 skill 文件 16,637 tokens，放不进 16K − 4,096 输出预留；降到 24K 后
-  skill 对话（10,040 prompt）TTFT 4m18s、解码 1.1 tok/s，5 分钟仅输出 50 token 后被取消。
-  结论：8GB 显存 + 27B 无法以可用速度承载大 skill 对话；需要云端模型、更大显存或更小
-  skill/上下文，不是 skill 读取或 IPC 错误。真实 skill 输出对比仍未完成。
-- **未完成**：流式输出、完整会话持久化与会话列表、保存 Prompt、参考/选材台抽屉、真实 NInfer
-  下的 skill 输出对比，以及 skill 安装文件夹选择器。
+- **真实运行**：优化后的 NInfer 27B/32K、KV pool 11,264 下，选「斯坦尼」skill 发同一题，路由到
+  `剧本篇.md`；首字 9.97s、52.6 tok/s，输出 1,515 字节的完整场景（档位、权力关系、动作流、
+  节拍表、台词、钩子、留白点），预算 skill 9,981 + chat 493 / 11,264，耗时 2.7 分钟。此前
+  16K 放不下 13k 文件、24K 解码 1.1 tok/s 的问题，最终由“tokenizer 实测选文件 + 优化后的
+  11,264 pool + plain-text/流式”解决。证据：`outputs/session-skill-live-20261130/`。
+- **未完成**：完整会话持久化与会话列表、保存 Prompt、参考/选材台抽屉、文件夹安装选择器；真实
+  运行只验证了剧本篇一个方向，其他章节/其他 skill 仍需抽样；更大 pool 的速度与稳定性未复测。
 
 ## 验证口径
 

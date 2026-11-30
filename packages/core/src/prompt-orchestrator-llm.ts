@@ -15,6 +15,8 @@ export interface PromptLlmCompletionRequest {
   maxTokens?: number;
   /** General skill chat returns prose, not a JSON orchestration payload. */
   plainText?: boolean;
+  /** Keep partial prose when the provider stops at the output limit. */
+  allowTruncated?: boolean;
   /** When present, the final content is streamed through these callbacks. */
   stream?: PromptLlmStreamCallbacks;
 }
@@ -25,6 +27,8 @@ export interface PromptLlmStreamStats {
   completionTokens?: number;
   tokensPerSecond?: number;
   source: "provider" | "estimate";
+  /** The provider stopped at maxTokens; the returned text is incomplete. */
+  truncated?: boolean;
 }
 
 export interface PromptLlmStreamCallbacks {
@@ -185,7 +189,21 @@ function providerError(response: AITransportResponse): string {
   }
 }
 
-function parseResponse(response: AITransportResponse): string {
+interface ParsedCompletion {
+  content: string;
+  truncated: boolean;
+}
+
+function truncatedCompletionError(choice: Record<string, unknown>): Error {
+  return new Error(
+    `Prompt LLM output was truncated; increase maxTokens or context size (${truncationExcerpt(choice)})`,
+  );
+}
+
+function parseResponse(
+  response: AITransportResponse,
+  allowTruncated = false,
+): ParsedCompletion {
   if (!response.ok) throw new Error(providerError(response));
   let parsed: unknown;
   try {
@@ -200,17 +218,17 @@ function parseResponse(response: AITransportResponse): string {
   }
   const choice: unknown = parsed.choices[0];
   if (!isRecord(choice)) throw new Error("Prompt LLM returned an empty choice");
+  const message = isRecord(choice.message) ? choice.message : null;
+  const content = typeof message?.content === "string" ? message.content : "";
   if (choice.finish_reason === "length") {
-    throw new Error(
-      `Prompt LLM output was truncated; increase maxTokens or context size (${truncationExcerpt(choice)})`,
-    );
+    if (allowTruncated && content.trim()) return { content, truncated: true };
+    throw truncatedCompletionError(choice);
   }
-  if (!isRecord(choice.message)) {
+  if (!message) {
     throw new Error("Prompt LLM choice does not contain a message");
   }
-  const content = choice.message.content;
-  if (typeof content === "string" && content.trim()) return content;
-  if (typeof choice.message.reasoning_content === "string") {
+  if (content.trim()) return { content, truncated: false };
+  if (typeof message.reasoning_content === "string") {
     throw new Error(
       "Prompt LLM returned reasoning instead of content; disable thinking on the local engine",
     );
@@ -436,7 +454,8 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
   private async withStreaming(
     body: Record<string, unknown>,
     stream: PromptLlmStreamCallbacks,
-    fallback: () => Promise<string>,
+    fallback: () => Promise<ParsedCompletion>,
+    allowTruncated = false,
   ): Promise<string> {
     const startedAt = Date.now();
     let emitted = false;
@@ -451,17 +470,19 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
           },
         },
         startedAt,
+        allowTruncated,
       );
     } catch (error) {
       if (emitted) throw error;
       stream.onMode?.("buffered");
-      const content = await fallback();
+      const parsed = await fallback();
       stream.onStats?.({
         mode: "buffered",
-        completionTokens: estimatePromptTokens(content),
+        completionTokens: estimatePromptTokens(parsed.content),
         source: "estimate",
+        ...(parsed.truncated ? { truncated: true } : {}),
       });
-      return content;
+      return parsed.content;
     }
   }
 
@@ -469,6 +490,7 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
     body: Record<string, unknown>,
     stream: PromptLlmStreamCallbacks,
     startedAt: number,
+    allowTruncated = false,
   ): Promise<string> {
     const controller = new AbortController();
     const timeout = setTimeout(
@@ -511,6 +533,8 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
       let content = "";
       let firstTokenAt = 0;
       let lastTokenAt = 0;
+      let truncated = false;
+      let truncatedExcerpt = "";
       const usageRef: { value: { completionTokens?: number; promptTokens?: number } | null } = { value: null };
 
       const handleData = (data: string): void => {
@@ -535,9 +559,9 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
         const choice = Array.isArray(parsed.choices) ? parsed.choices[0] : undefined;
         if (!isRecord(choice)) return;
         if (choice.finish_reason === "length") {
-          throw new Error(
-      `Prompt LLM output was truncated; increase maxTokens or context size (${truncationExcerpt(choice)})`,
-    );
+          if (!allowTruncated) throw truncatedCompletionError(choice);
+          truncated = true;
+          truncatedExcerpt = truncationExcerpt(choice);
         }
         const delta = isRecord(choice.delta) ? choice.delta.content : undefined;
         if (typeof delta !== "string" || !delta) return;
@@ -564,7 +588,11 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
         }
       }
       if (!content.trim()) {
-        throw new Error("Prompt LLM returned empty message content");
+        throw truncated
+          ? new Error(
+              `Prompt LLM output was truncated; increase maxTokens or context size (${truncatedExcerpt})`,
+            )
+          : new Error("Prompt LLM returned empty message content");
       }
       const usage = usageRef.value;
       const completionTokens = usage?.completionTokens ?? estimatePromptTokens(content);
@@ -577,6 +605,7 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
           ? { tokensPerSecond: Math.round((completionTokens / generationMs) * 1000 * 10) / 10 }
           : {}),
         source: usage?.completionTokens !== undefined ? "provider" : "estimate",
+        ...(truncated ? { truncated: true } : {}),
       });
       return content;
     } finally {
@@ -597,11 +626,14 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
       ...(request.plainText ? {} : { response_format: { type: "json_object" } }),
     };
     if (request.stream?.onDelta) {
-      return this.withStreaming(body, request.stream, async () => {
-        return parseResponse(await this.post(body));
-      });
+      return this.withStreaming(
+        body,
+        request.stream,
+        async () => parseResponse(await this.post(body), request.allowTruncated),
+        request.allowTruncated,
+      );
     }
-    return parseResponse(await this.post(body));
+    return (await parseResponse(await this.post(body), request.allowTruncated)).content;
   }
 
   async completeWithTools(request: PromptLlmToolRequest): Promise<PromptLlmToolResponse> {
@@ -615,7 +647,7 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
     // tool_calls array before Core can execute anything.
     if (request.stream?.onDelta && (request.toolChoice ?? "auto") === "none") {
       const content = await this.withStreaming(body, request.stream, async () => {
-        return parseToolResponse(await this.post(body)).content;
+        return { content: parseToolResponse(await this.post(body)).content, truncated: false };
       });
       return { content, toolCalls: [] };
     }

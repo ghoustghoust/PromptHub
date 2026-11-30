@@ -26,7 +26,7 @@ import { parseFrontmatter } from "./prompt-knowledge-service";
 const MAX_SKILL_FILES = 120;
 const MAX_SCAN_DEPTH = 3;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const OUTPUT_RESERVE_TOKENS = 1024;
+const OUTPUT_RESERVE_TOKENS = 4096;
 const SKIPPED_DIRS = new Set([
   "源",
   "tools",
@@ -371,7 +371,7 @@ export async function prepareSessionSkill(
   );
   if (fittingFiles.length === 0) {
     throw new Error(
-      `No skill file fits the ${contextTokens}-token budget after the ${OUTPUT_RESERVE_TOKENS}-token reply reserve. Raise the GPU KV pool, use a smaller skill, or switch to a cloud model.`,
+      `No skill file fits the ${contextTokens}-token window after the ${OUTPUT_RESERVE_TOKENS}-token reply reserve. Use a smaller skill, raise the context window, or switch to a cloud model.`,
     );
   }
   // Route only among files that can actually fit; the full card keeps every file for display.
@@ -413,7 +413,7 @@ export async function prepareSessionSkill(
   ]);
   if (counted.tokens + OUTPUT_RESERVE_TOKENS > contextTokens) {
     throw new Error(
-      `Selected skill file ${file.path} needs ${counted.tokens} tokens and the reply reserve is ${OUTPUT_RESERVE_TOKENS}; only ${contextTokens} tokens are available. Raise the GPU KV pool OR use a cloud model/smaller skill.`,
+      `Selected skill file ${file.path} needs ${counted.tokens} tokens and the reply reserve is ${OUTPUT_RESERVE_TOKENS}; only ${contextTokens} tokens are available. Use a cloud model, a smaller skill, or a larger context window.`,
     );
   }
   return {
@@ -455,6 +455,7 @@ export async function sendSessionChat(
   if (!request.system.trim()) throw new Error("Skill content is empty");
   const llm = createLlm(request.llmModelId, 900_000);
   let stats: PromptSessionStreamStats | undefined;
+  let truncated = false;
   const content = await llm.complete({
     messages: {
       system: `${request.system}\n\nFollow the skill's output format and constraints. Reply to the latest user message.`,
@@ -462,18 +463,24 @@ export async function sendSessionChat(
     },
     mode: "professional",
     plainText: true,
-    maxTokens: request.maxTokens ?? 1024,
+    allowTruncated: true,
+    maxTokens: request.maxTokens ?? OUTPUT_RESERVE_TOKENS,
     ...(onEvent
       ? {
           stream: {
             onDelta: (delta: string) => onEvent({ type: "delta", delta }),
             onStats: (next: PromptSessionStreamStats) => {
               stats = next;
+              if (next.truncated) truncated = true;
               onEvent({ type: "stats", stats: next });
             },
           },
         }
       : {}),
   });
-  return { content: content.trim(), ...(stats ? { stats } : {}) };
+  return {
+    content: content.trim(),
+    ...(truncated || stats?.truncated ? { truncated: true } : {}),
+    ...(stats ? { stats } : {}),
+  };
 }

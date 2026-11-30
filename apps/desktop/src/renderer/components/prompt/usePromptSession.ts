@@ -11,11 +11,17 @@ import { useSettingsStore } from "../../stores/settings.store";
 import { usePromptStore } from "../../stores/prompt.store";
 import { LOCAL_LLAMA_MODEL_ID } from "../../stores/settings/settings-ai-actions";
 import type { SessionMessage } from "./session-conversation";
+import { composeSessionSystem } from "./session-materials";
 
-const OUTPUT_RESERVE_TOKENS = 1024;
+const OUTPUT_RESERVE_TOKENS = 4096;
 
 /** Skill-driven session: one skill, free conversation, explicit save later. */
-export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | null = null) {
+export function usePromptSession(
+  contextTokens = 32768,
+  kvPoolTokens: number | null = null,
+  materialsText = "",
+  materialTokens = 0,
+) {
   const { t } = useTranslation();
   const createPrompt = usePromptStore((state) => state.createPrompt);
   const aiModels = useSettingsStore((state) => state.aiModels);
@@ -35,7 +41,6 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
   const [prepared, setPrepared] = useState<PromptSessionSkillPrepareResult | null>(null);
   const [messages, setMessages] = useState<SessionMessage[]>([]);
   const [llmModelId, setLlmModelId] = useState("");
-  const [measuredPromptTokens, setMeasuredPromptTokens] = useState<number | null>(null);
   const [streamStats, setStreamStats] = useState<PromptSessionStreamStats | null>(null);
   const [firstTokenMs, setFirstTokenMs] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
@@ -43,6 +48,7 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
   const [error, setError] = useState("");
   const [savingMessageId, setSavingMessageId] = useState<string | null>(null);
   const [savedPromptIds, setSavedPromptIds] = useState<Record<string, string>>({});
+  const [truncatedMessageIds, setTruncatedMessageIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
@@ -75,15 +81,16 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
   }, [chatModels, routeDefaults, llmModelId]);
 
   const selectSkill = useCallback((id: string) => {
+    if (id === selectedSkillId) return;
     setSelectedSkillId(id);
     setCard(null);
     setPrepared(null);
     setMessages([]);
-    setMeasuredPromptTokens(null);
     setStreamStats(null);
     setFirstTokenMs(null);
+    setTruncatedMessageIds({});
     setError("");
-  }, []);
+  }, [selectedSkillId]);
 
   useEffect(() => {
     if (!selectedSkillId) {
@@ -105,10 +112,9 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
     };
   }, [selectedSkillId]);
 
-  const effectiveBudgetTokens =
-    llmModelId === LOCAL_LLAMA_MODEL_ID && kvPoolTokens && kvPoolTokens > 0
-      ? Math.min(contextTokens, kvPoolTokens)
-      : contextTokens;
+  // The GPU pool is a fast cache, not the logical window: host KV carries the
+// overflow, so the routed skill and history may use the whole window.
+  const effectiveBudgetTokens = contextTokens;
   const skillTokens = prepared?.promptTokens ?? prepared?.file.tokens ?? 0;
   const messageTokens = useMemo(
     () =>
@@ -118,15 +124,21 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
       ),
     [messages, prepared],
   );
-  const estimatedPromptTokens = skillTokens + messageTokens;
-  const totalPromptTokens = measuredPromptTokens ?? estimatedPromptTokens;
+  const estimatedPromptTokens = skillTokens + messageTokens + materialTokens;
+  const hostKvActive =
+    llmModelId === LOCAL_LLAMA_MODEL_ID &&
+    Boolean(kvPoolTokens) &&
+    estimatedPromptTokens > (kvPoolTokens ?? 0);
   const budget = {
     contextTokens: effectiveBudgetTokens,
     kvPoolTokens,
+    fastPoolTokens: kvPoolTokens,
+    hostKvActive,
     skillTokens,
     messageTokens,
+    materialTokens,
     outputReserve: OUTPUT_RESERVE_TOKENS,
-    total: totalPromptTokens + OUTPUT_RESERVE_TOKENS,
+    total: estimatedPromptTokens + OUTPUT_RESERVE_TOKENS,
   };
   const overBudget = Boolean(prepared) && budget.total > effectiveBudgetTokens;
 
@@ -151,7 +163,6 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
         nextPrepared = reply.data;
         setPrepared(nextPrepared);
         setCard(nextPrepared.card);
-        setMeasuredPromptTokens(null);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause));
         return;
@@ -167,16 +178,18 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
       role: message.role,
       content: message.text,
     }));
+    const system = composeSessionSystem(nextPrepared.content, materialsText);
     let promptTokens =
       nextPrepared.promptTokens +
       nextMessages.slice(1).reduce(
         (sum, message) => sum + estimatePromptTokens(message.text),
         0,
-      );
+      ) +
+      materialTokens;
     try {
       const counted = await window.api.promptSession.countTokens({
         llmModelId,
-        system: nextPrepared.content,
+        system,
         messages: chatMessages,
       });
       if (counted.ok === true) promptTokens = counted.data.tokens;
@@ -185,11 +198,10 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
     }
     if (promptTokens + OUTPUT_RESERVE_TOKENS > effectiveBudgetTokens) {
       setError(
-        `Prompt needs ${promptTokens} tokens plus a ${OUTPUT_RESERVE_TOKENS}-token reply reserve, but the local KV pool is ${effectiveBudgetTokens}. Raise the pool, disable vision, use a smaller skill, or switch to a cloud model.`,
+        `Prompt needs ${promptTokens} tokens plus a ${OUTPUT_RESERVE_TOKENS}-token reply reserve, but the context window is ${effectiveBudgetTokens}. Use a smaller skill, free VRAM, or switch to a cloud model.`,
       );
       return;
     }
-    setMeasuredPromptTokens(promptTokens);
     const assistantId = crypto.randomUUID();
     const runId = crypto.randomUUID();
     const startedAt = Date.now();
@@ -202,7 +214,7 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
       const reply = await window.api.promptSession.chat(
         {
           llmModelId,
-          system: nextPrepared.content,
+          system,
           messages: chatMessages,
           maxTokens: OUTPUT_RESERVE_TOKENS,
           runId,
@@ -226,12 +238,18 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
               if (event.stats.firstTokenMs !== undefined) {
                 setFirstTokenMs(event.stats.firstTokenMs);
               }
+              if (event.stats.truncated) {
+                setTruncatedMessageIds((current) => ({ ...current, [assistantId]: true }));
+              }
             }
           },
         },
       );
       if (reply.ok === true) {
         if (reply.data.stats) setStreamStats(reply.data.stats);
+        if (reply.data.truncated) {
+          setTruncatedMessageIds((current) => ({ ...current, [assistantId]: true }));
+        }
         setMessages((current) =>
           current.map((message) =>
             message.id === assistantId && !message.text
@@ -249,7 +267,16 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
     } finally {
       setRunning(false);
     }
-  }, [effectiveBudgetTokens, llmModelId, messages, prepared, running, selectedSkillId]);
+  }, [
+    effectiveBudgetTokens,
+    llmModelId,
+    materialTokens,
+    materialsText,
+    messages,
+    prepared,
+    running,
+    selectedSkillId,
+  ]);
 
   const canSend = useCallback(
     (text: string) =>
@@ -311,6 +338,7 @@ export function usePromptSession(contextTokens = 32768, kvPoolTokens: number | n
     sendMessage,
     savingMessageId,
     savedPromptIds,
+    truncatedMessageIds,
     saveMessageAsPrompt,
     localModelId: LOCAL_LLAMA_MODEL_ID,
   };

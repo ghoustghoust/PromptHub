@@ -90,12 +90,22 @@ describe("usePromptSession skill chat", () => {
     }));
     expect(chat).toHaveBeenCalledOnce();
     const request = chat.mock.calls[0][0];
-    expect(request.maxTokens).toBe(1024);
+    expect(request.maxTokens).toBe(4096);
     expect(request.system).toContain("先定档位");
     expect(request.messages).toEqual([{ role: "user", content: "写一个四拍大纲" }]);
     expect(hook.result.current.plan).toBe("按小说篇处理。");
     expect(hook.result.current.messages).toHaveLength(2);
     expect(hook.result.current.messages[1].text).toContain("信使");
+  });
+
+  it("keeps the loaded card when the same skill is selected again", async () => {
+    install();
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.card?.name).toBe("Skill-Film"));
+
+    act(() => hook.result.current.selectSkill(hook.result.current.selectedSkillId));
+
+    expect(hook.result.current.card?.name).toBe("Skill-Film");
   });
 
   it("blocks a send when the loaded skill exceeds the context budget", async () => {

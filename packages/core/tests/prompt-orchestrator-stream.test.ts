@@ -81,6 +81,39 @@ describe("streaming completions", () => {
     expect(stats.at(-1)?.firstTokenMs).toBeGreaterThanOrEqual(0);
   });
 
+  it("returns partial streamed text and marks it truncated when allowed", async () => {
+    const endpoint = await listen((request, response) => {
+      request.on("data", () => undefined);
+      request.on("end", () => {
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        response.end(
+          sse([
+            { choices: [{ index: 0, delta: { content: "partial storyboard" } }] },
+            { choices: [{ index: 0, delta: {}, finish_reason: "length" }] },
+          ]),
+        );
+      });
+    });
+
+    const llm = new OpenAiCompatiblePromptLlm({ endpoint, model: "local" });
+    const stats: PromptLlmStreamStats[] = [];
+    const deltas: string[] = [];
+    const content = await llm.complete({
+      messages: { system: "system", user: "user" },
+      mode: "professional",
+      plainText: true,
+      allowTruncated: true,
+      stream: {
+        onDelta: (delta) => deltas.push(delta),
+        onStats: (value) => stats.push(value),
+      },
+    });
+
+    expect(content).toBe("partial storyboard");
+    expect(deltas).toEqual(["partial storyboard"]);
+    expect(stats.at(-1)?.truncated).toBe(true);
+  });
+
   it("falls back to a buffered request when the endpoint rejects streaming", async () => {
     let calls = 0;
     const endpoint = await listen((request, response) => {

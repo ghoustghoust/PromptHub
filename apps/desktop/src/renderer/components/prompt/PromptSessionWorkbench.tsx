@@ -5,6 +5,7 @@ import {
   ClapperboardIcon,
   FileTextIcon,
   GaugeIcon,
+  LayersIcon,
   LibraryIcon,
   LoaderCircleIcon,
   PlayIcon,
@@ -12,6 +13,7 @@ import {
   SaveIcon,
   Settings2Icon,
   SquareIcon,
+  XIcon,
   ZapIcon,
 } from "lucide-react";
 import { Button } from "../ui/Button";
@@ -20,19 +22,39 @@ import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 import { useUIStore } from "../../stores/ui.store";
 import { useLocalLlamaEngine } from "../settings/useLocalLlamaEngine";
+import { PromptReferencePicker } from "./PromptReferencePicker";
+import { PromptTermPicker } from "./PromptTermPicker";
 import { usePromptSession } from "./usePromptSession";
+import { useSessionMaterials } from "./useSessionMaterials";
+import { MAX_SESSION_REFERENCES, type SessionTermState } from "./session-materials";
 
-/** One skill, one free conversation; references and saving land in later batches. */
+const TERM_STATE_CLASS: Record<SessionTermState, string> = {
+  locked: "border-primary/40 bg-primary/10 text-primary",
+  recommended: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  reference: "border-border bg-muted text-muted-foreground",
+  excluded: "border-border bg-transparent text-muted-foreground line-through",
+};
+
+/** One skill, one free conversation with optional terms and reference cards. */
 export function PromptSessionWorkbench() {
   const { t } = useTranslation();
   const engine = useLocalLlamaEngine();
-  const session = usePromptSession(
+  const materials = useSessionMaterials();
+  const localWindow = Math.max(
     engine.config?.contextSize ?? 32768,
+    engine.config?.inferKvWindow ?? 0,
+  );
+  const session = usePromptSession(
+    localWindow,
     engine.status?.kvPoolTokens ?? engine.config?.inferPoolTokens ?? null,
+    materials.materialsText,
+    materials.materialTokens,
   );
   const requestSettingsSection = useUIStore((state) => state.requestSettingsSection);
   const [composer, setComposer] = useState("");
   const [showOriginal, setShowOriginal] = useState(false);
+  const [showMaterials, setShowMaterials] = useState(false);
+  const [materialTab, setMaterialTab] = useState<"terms" | "references">("terms");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const localSelected = session.llmModelId === session.localModelId;
   const localRunning = engine.status?.phase === "running";
@@ -52,6 +74,7 @@ export function PromptSessionWorkbench() {
     ...(localBlocked ? [t("session.blocker.localEngine")] : []),
     ...(session.overBudget ? [t("session.blocker.budget")] : []),
   ];
+  const activeTerms = materials.terms.filter((term) => term.state !== "excluded");
   const budgetUsed = Math.max(0, session.budget.total - session.budget.outputReserve);
   const budgetPct = Math.min(
     100,
@@ -226,16 +249,89 @@ export function PromptSessionWorkbench() {
             )}
           </section>
 
-          <section className="rounded-xl border border-dashed border-border/60 bg-card/60 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium">{t("session.referencesTitle")}</p>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-                {t("session.comingNext")}
+          <section
+            className="rounded-xl border border-border/70 bg-card p-3 shadow-sm"
+            data-testid="session-materials"
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="rounded-lg bg-primary/10 p-2 text-primary">
+                <LayersIcon className="h-4 w-4" aria-hidden="true" />
               </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  {t("session.materials.title")}
+                </p>
+                <p className="truncate text-sm font-semibold">
+                  {t("session.materials.summaryCount", {
+                    terms: materials.usableTermCount,
+                    cards: materials.referenceIds.length,
+                    max: MAX_SESSION_REFERENCES,
+                  })}
+                </p>
+              </div>
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-              {t("session.referencesLater")}
-            </p>
+            {activeTerms.length === 0 && materials.referenceIds.length === 0 ? (
+              <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+                {t("session.materials.empty")}
+              </p>
+            ) : (
+              <div className="mt-2.5 max-h-28 space-y-1 overflow-y-auto pr-1">
+                {activeTerms.map((term) => {
+                  const state = term.state ?? "recommended";
+                  return (
+                    <span
+                      key={term.id}
+                      className={`flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] ${TERM_STATE_CLASS[state]}`}
+                      data-testid={`session-material-term-${term.id}`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">
+                        {term.template?.trim() || term.en}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`${t("session.materials.removeTerm")} ${term.en}`}
+                        onClick={() => materials.removeTerm(term.id)}
+                        className="shrink-0 opacity-70 hover:opacity-100"
+                      >
+                        <XIcon className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  );
+                })}
+                {materials.selectedReferences.map((item) => (
+                  <span
+                    key={item.id}
+                    className="flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] text-primary"
+                    data-testid={`session-material-reference-${item.id}`}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{item.nameZh}</span>
+                    <button
+                      type="button"
+                      aria-label={`${t("session.materials.removeReference")} ${item.nameZh}`}
+                      onClick={() => materials.toggleReference(item.id)}
+                      className="shrink-0 opacity-70 hover:opacity-100"
+                    >
+                      <XIcon className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <Button
+              className="mt-3 w-full"
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowMaterials(true)}
+              data-testid="session-open-materials"
+            >
+              <LayersIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("session.materials.open")}
+            </Button>
+            {materials.error && (
+              <p className="mt-2 text-[11px] text-destructive" data-testid="session-materials-error">
+                {materials.error}
+              </p>
+            )}
           </section>
         </aside>
 
@@ -272,6 +368,11 @@ export function PromptSessionWorkbench() {
                       }`}
                     >
                       <span data-testid="session-message-text">{message.text}</span>
+                      {message.role === "assistant" && session.truncatedMessageIds[message.id] && (
+                        <p className="mt-1 text-[10px] text-amber-700 dark:text-amber-400" data-testid="session-truncated">
+                          {t("session.truncated")}
+                        </p>
+                      )}
                       {message.role === "assistant" && message.text.trim() && (
                         <div className="mt-2 flex justify-end">
                           <button
@@ -394,9 +495,18 @@ export function PromptSessionWorkbench() {
             <p className="mt-1.5 text-[10px] text-muted-foreground">
               {t("session.budgetComposition", {
                 skill: session.budget.skillTokens,
+                materials: session.budget.materialTokens,
                 chat: session.budget.messageTokens,
               })}
             </p>
+            {session.budget.hostKvActive && (
+              <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400" data-testid="session-host-kv">
+                {t("session.hostKv", {
+                  prompt: budgetUsed,
+                  pool: session.budget.fastPoolTokens ?? 0,
+                })}
+              </p>
+            )}
             {engine.status?.kvPoolDegraded && (
               <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400" data-testid="session-kv-degraded">
                 {t("session.kvPoolDegraded", {
@@ -477,6 +587,88 @@ export function PromptSessionWorkbench() {
           </section>
         </aside>
       </div>
+
+      <Modal
+        isOpen={showMaterials}
+        onClose={() => setShowMaterials(false)}
+        title={t("session.materials.title")}
+        subtitle={t("session.materials.subtitle")}
+        size="fullscreen"
+        contentClassName="min-h-0 overflow-hidden p-3"
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-muted-foreground" data-testid="session-material-token-count">
+              {t("session.materials.summary", { tokens: materials.materialTokens })}
+            </span>
+            <Button size="sm" onClick={() => setShowMaterials(false)}>
+              {t("session.materials.done")}
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex h-full min-h-0 flex-col gap-3">
+          <div
+            className="flex shrink-0 items-center gap-1"
+            role="tablist"
+            aria-label={t("session.materials.title")}
+          >
+            {(
+              [
+                ["terms", "session.materials.termsTab"],
+                ["references", "session.materials.referencesTab"],
+              ] as const
+            ).map(([value, labelKey]) => {
+              const active = materialTab === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setMaterialTab(value)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                  data-testid={`session-material-tab-${value}`}
+                >
+                  {t(labelKey)}
+                  <span className="ml-1.5 tabular-nums opacity-70">
+                    {value === "terms" ? materials.usableTermCount : materials.referenceIds.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {materials.error && (
+            <p className="shrink-0 text-[11px] text-destructive">{materials.error}</p>
+          )}
+          <div className="min-h-0 flex-1">
+            {materialTab === "terms" ? (
+              <PromptTermPicker
+                series={materials.series}
+                seriesOptions={materials.seriesOptions}
+                selectedTerms={materials.terms}
+                onSeriesChange={materials.setSeries}
+                onAdd={materials.addTerm}
+                onRemove={materials.removeTerm}
+                onStateChange={materials.setTermState}
+                onClear={materials.clearTerms}
+              />
+            ) : (
+              <div className="h-full overflow-y-auto">
+                <PromptReferencePicker
+                  items={materials.referenceItems}
+                  selectedIds={materials.referenceIds}
+                  referenceTokens={materials.referenceTokens}
+                  onToggle={materials.toggleReference}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         isOpen={showOriginal}

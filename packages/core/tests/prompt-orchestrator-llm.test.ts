@@ -64,6 +64,38 @@ describe("OpenAiCompatiblePromptLlm tool calling", () => {
     expect(body.response_format).toBeUndefined();
   });
 
+  it("returns partial plain-text content when truncation is allowed", async () => {
+    const transport = async (): Promise<AITransportResponse> =>
+      response(completion("partial answer", undefined, "length"));
+    const llm = new OpenAiCompatiblePromptLlm(
+      { endpoint: "http://127.0.0.1:9/v1", model: "local" },
+      transport,
+    );
+    const content = await llm.complete({
+      messages: { system: "system", user: "user" },
+      mode: "professional",
+      plainText: true,
+      allowTruncated: true,
+    });
+    expect(content).toBe("partial answer");
+  });
+
+  it("still rejects truncation without an explicit opt-in", async () => {
+    const transport = async (): Promise<AITransportResponse> =>
+      response(completion("partial answer", undefined, "length"));
+    const llm = new OpenAiCompatiblePromptLlm(
+      { endpoint: "http://127.0.0.1:9/v1", model: "local" },
+      transport,
+    );
+    await expect(
+      llm.complete({
+        messages: { system: "system", user: "user" },
+        mode: "professional",
+        plainText: true,
+      }),
+    ).rejects.toThrow("truncated");
+  });
+
   it("sends tools and round-trips assistant tool calls with their results", async () => {
     const requests: AITransportRequest[] = [];
     const transport = async (request: AITransportRequest): Promise<AITransportResponse> => {

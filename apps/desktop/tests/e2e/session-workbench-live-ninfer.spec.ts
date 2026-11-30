@@ -59,6 +59,30 @@ test("session loads the original skill and streams a richer answer", async () =>
     await page.getByRole("option", { name: /斯坦尼/ }).click();
     await expect(page.getByTestId("session-view-original")).toBeVisible({ timeout: 60_000 });
 
+    fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+    await page.getByTestId("session-open-materials").click();
+    await expect(page.getByTestId("term-picker")).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel("Search terms").fill("cinematic");
+    const firstTerm = page
+      .locator('[data-testid^="term-chip-"]')
+      .filter({ hasText: /cinematic/i })
+      .first();
+    await expect(firstTerm).toBeVisible({ timeout: 60_000 });
+    await firstTerm.click();
+    await expect(page.locator('[data-testid^="session-material-term-"]')).toHaveCount(1);
+    const materialsBudget = /materials (\d+)/.exec(
+      await page.getByTestId("session-budget").innerText(),
+    );
+    expect(materialsBudget).not.toBeNull();
+    expect(Number(materialsBudget?.[1] ?? 0)).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    await captureAppPage(app, page, path.join(OUTPUT_DIR, "materials-selected.png"));
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.getByTestId("term-picker")).toBeHidden();
+    await expect(page.getByTestId("session-open-materials")).toBeVisible();
+    await page.waitForTimeout(800);
+    await captureAppPage(app, page, path.join(OUTPUT_DIR, "materials-budget.png"));
+
     await page.getByTestId("session-composer").fill(
       "写一个四拍大纲，每拍一句话：信使在雨夜市场街送一封密封的信，收信人不在，他决定等。",
     );
@@ -78,7 +102,6 @@ test("session loads the original skill and streams a richer answer", async () =>
     expect(text.length).toBeGreaterThan(300);
     expect(text).toMatch(/场景|节拍|动作流/);
 
-    fs.mkdirSync(OUTPUT_DIR, { recursive: true });
     fs.writeFileSync(path.join(OUTPUT_DIR, "skill-output.txt"), text, "utf8");
 
     await page.getByTestId("session-save-message").last().click();

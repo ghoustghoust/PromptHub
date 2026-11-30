@@ -63,6 +63,8 @@ export interface PromptSessionStreamStats {
   completionTokens?: number;
   tokensPerSecond?: number;
   source: "provider" | "estimate";
+  /** The provider stopped at the output limit; the text is incomplete. */
+  truncated?: boolean;
 }
 
 export type PromptSessionChatStreamEvent =
@@ -76,6 +78,7 @@ export interface PromptSessionChatStreamEnvelope {
 
 export interface PromptSessionChatReply {
   content: string;
+  truncated?: boolean;
   stats?: PromptSessionStreamStats;
 }
 

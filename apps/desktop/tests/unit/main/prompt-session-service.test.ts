@@ -115,11 +115,20 @@ describe("session skill prepare", () => {
     const result = await prepareSessionSkill(knowledgeFor(root), {
       packId: "pack-1",
       userMessage: "写四拍大纲",
-      contextTokens: 4096,
+      contextTokens: 8192,
     });
     expect(result.file.path).not.toBe("小说篇.md");
-    expect(result.file.tokens).toBeLessThanOrEqual(4096 - 1024);
+    expect(result.file.tokens).toBeLessThanOrEqual(8192 - 4096);
     expect(result.card.files).toHaveLength(2);
+  });
+
+  it("keeps a 4096-token reply reserve when choosing files", async () => {
+    const root = makeSkill({ "中篇.md": `# 中篇\n${"内容".repeat(2500)}` });
+    await expect(prepareSessionSkill(knowledgeFor(root), {
+      packId: "pack-1",
+      userMessage: "写大纲",
+      contextTokens: 8192,
+    })).rejects.toThrow(/No skill file fits/);
   });
 });
 

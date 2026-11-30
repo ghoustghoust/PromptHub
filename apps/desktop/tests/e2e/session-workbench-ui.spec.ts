@@ -53,11 +53,25 @@ test("session window opens the skill chat shell", async () => {
     await expect(page.getByTestId("session-composer")).toBeVisible();
     await expect(page.getByTestId("session-messages")).toBeVisible();
     await expect(page.getByTestId("session-budget")).toBeVisible();
+    await expect(page.getByTestId("session-materials")).toBeVisible();
     await expect(page.getByText("No skill registered yet.").first()).toBeVisible();
     await page.getByTestId("session-composer").fill("Write a four-beat outline.");
     await expect(page.getByTestId("session-send")).toBeDisabled();
 
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+    await resize(app, 1440, 900);
+    await page.waitForTimeout(300);
+    await page.getByTestId("session-open-materials").click();
+    await expect(page.getByTestId("term-picker")).toBeVisible();
+    await page.waitForTimeout(500);
+    await captureAppPage(app, page, path.join(SCREENSHOT_DIR, "03-materials-terms-1440.png"));
+    await page.getByTestId("session-material-tab-references").click();
+    await expect(page.getByTestId("orchestrator-reference-picker")).toBeVisible();
+    await page.waitForTimeout(500);
+    await captureAppPage(app, page, path.join(SCREENSHOT_DIR, "04-materials-references-1440.png"));
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.getByTestId("term-picker")).toBeHidden();
+
     await resize(app, 1440, 900);
     await page.waitForTimeout(300);
     await captureAppPage(app, page, path.join(SCREENSHOT_DIR, "01-skill-session-1440.png"));

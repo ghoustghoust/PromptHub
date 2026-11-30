@@ -1151,6 +1151,23 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `history.png`、`result.json`。
 - **未完成**：参考库自动检索/让模型选；skill 安装前模块筛选；会话批量导出。
 
+#### 5.54 参考卡字段与缩略图补齐（2026-11-30）
+
+- **原因**：80 张源卡本身不齐。73 张有 manifest 和剧照；7 张只有 `palette.json + 色卡主文档.md`，
+  没有 manifest，部分 `film_stills/` 只有 `README_剧照暂缺.md`。旧导入只把“光影特征”整段塞进
+  grading，未解析主光、构图运镜和色彩权重，所以这些卡看起来只有色调。缺失剧照无法凭空补。
+- **字段解析**：无 manifest 时从主文档解析 `主光/主光方向`、`高光色偏`、`阴影色偏`、`对比度`、
+  `整体色调`，以及 `构图运镜（按权重排序）`、`色彩光影（按权重排序）`；重新导入 80 张后
+  lighting/framing/grading 缺失数为 0。
+- **缩略图选择**：在 `palette_main.png`、`影调色卡.png`、`palette_vertical.png`、参考色板和
+  film-stills contact sheet 之间按实际文件内容/大小选更丰富的一张；安哲用影调色卡，Gus Van Sant
+  用剧照 contact sheet，伊纳里图保留带剧照的 palette composite。
+- **UI**：参考卡增加摘要行；悬停 title 展示摘要、Light/Framing/Grading/Avoid；缩略图协议仍只
+  允许已导入记录的路径。
+- **验证**：真实参考库集成测试断言 80 张卡 style 完整；参考服务 14 例；参考库 UI 80 张卡片
+  与缩略图通过。证据：`outputs/reference-library-ui-20261130/reference-library.png`。
+- **限制**：没有剧照的源卡仍然只有色板和文字；不生成或伪造电影截图。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

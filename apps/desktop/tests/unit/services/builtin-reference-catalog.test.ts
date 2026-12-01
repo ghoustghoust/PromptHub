@@ -1,8 +1,10 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import {
+  assertReferenceSourceRoot,
   catalogVersion,
   readThumbnailDigests,
 } from "../../../../../scripts/builtin-reference-catalog";
@@ -158,5 +160,39 @@ describe("bundled reference catalog", () => {
     const expected = catalogVersion(catalog.entries, thumbnails);
     expect(catalog.version).toBe(expected);
     expect(catalog.version).toMatch(/^sha256:[0-9a-f]{64}$/);
+  });
+});
+
+/**
+ * Regeneration is an explicit maintainer step; ordinary builds and clean
+ * clones rely on the committed bytes, so the guard must only fire for the
+ * explicit regeneration path.
+ */
+describe("reference generator source guard", () => {
+  it("fails loudly with the missing source path", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-reference-source-"));
+    const missing = path.join(root, "director-style");
+    try {
+      const run = (): void => assertReferenceSourceRoot(missing);
+      expect(run).toThrow(/editable reference source is missing/);
+      expect(run).toThrow(missing);
+      expect(run).toThrow(/builtin:references/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts a directory and rejects a file at the source path", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-reference-source-"));
+    const source = path.join(root, "director-style");
+    const file = path.join(root, "not-a-directory");
+    try {
+      fs.mkdirSync(source);
+      fs.writeFileSync(file, "x");
+      expect(() => assertReferenceSourceRoot(source)).not.toThrow();
+      expect(() => assertReferenceSourceRoot(file)).toThrow(/not a directory/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

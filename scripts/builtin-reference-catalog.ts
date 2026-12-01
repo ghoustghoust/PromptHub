@@ -21,6 +21,33 @@ export interface BuiltinReferenceThumbnailDigest {
   sha256: string;
 }
 
+/** Editable reference library inside the repository; not committed. */
+export const REFERENCE_SOURCE_RELATIVE_PATH = path.join("prompt", "references", "director-style");
+
+/**
+ * The committed catalog under `apps/desktop/resources/builtin/references` is
+ * the release artifact. Regeneration is an explicit maintainer step that needs
+ * the editable library, so only that step fails loudly when the source is
+ * absent; ordinary builds and clean clones use the committed bytes as-is.
+ */
+export function assertReferenceSourceRoot(sourceRoot: string): void {
+  let stats: fs.Stats;
+  try {
+    stats = fs.statSync(sourceRoot);
+  } catch {
+    throw new Error(
+      `[builtin-references] editable reference source is missing at ${sourceRoot}; ` +
+        "the committed catalog ships as-is. Run `pnpm builtin:references` only where " +
+        "the source tree is present.",
+    );
+  }
+  if (!stats.isDirectory()) {
+    throw new Error(
+      `[builtin-references] editable reference source is not a directory: ${sourceRoot}`,
+    );
+  }
+}
+
 function compareByName(
   left: BuiltinReferenceThumbnailDigest,
   right: BuiltinReferenceThumbnailDigest,

@@ -72,6 +72,15 @@ function seededThumbnail(directorId: string): string {
   return path.join(imagesDir, "references", `${directorId}.jpg`);
 }
 
+/** Startup logs may carry counts and error classes, never paths or card names. */
+function expectNoPathOrCardLeak(messages: string[]): void {
+  const text = messages.join("\n");
+  expect(text).not.toContain(root);
+  expect(text).not.toContain(imagesDir);
+  expect(text).not.toMatch(/[A-Za-z]:[\\/]/);
+  expect(text).not.toMatch(/references\/[^/\s]+\.jpg/);
+}
+
 function rowsById(): Map<string, PromptReferenceItem> {
   return new Map(references.list().map((row) => [row.id, row]));
 }
@@ -188,6 +197,7 @@ describe("built-in reference seeding", () => {
     expect(fs.readFileSync(seededThumbnail("1"), "utf8")).toBe("thumb-1-v2");
     expect(fs.existsSync(seededThumbnail("3"))).toBe(false);
     expect(installs.get(INSTALL_KEY)?.version).toBe(VERSION_TWO);
+    expectNoPathOrCardLeak(logs);
   });
 
   it("keeps a user library that was imported before the first seed", () => {
@@ -283,6 +293,38 @@ describe("built-in reference seeding", () => {
     expect(result.removed).toBe(1);
     expect(fs.existsSync(seededThumbnail("2"))).toBe(true);
     expect(rowsById().has("builtin-ref-2")).toBe(false);
+    expect(logs.join("\n")).toContain("kept 1 still-referenced thumbnail");
+  });
+
+  it("reports stale thumbnail cleanup as counts without paths or card names", () => {
+    writeCatalog(VERSION_ONE, [entry("1"), entry("2"), entry("3")]);
+    for (const directorId of ["1", "2", "3"]) writeThumbnail(directorId, `thumb-${directorId}`);
+    seed();
+    // Card 2 survives because another row uses its thumbnail.
+    references.saveItems([
+      userRow("user-card", {
+        sourcePath: "user/shared-thumb",
+        thumbnailPath: "references/2.jpg",
+      }),
+    ]);
+    // Card 3 cannot be removed: a non-empty directory occupies its file name.
+    fs.rmSync(seededThumbnail("3"));
+    fs.mkdirSync(seededThumbnail("3"));
+    fs.writeFileSync(path.join(seededThumbnail("3"), "blocker"), "x");
+
+    writeCatalog(VERSION_TWO, [entry("1")]);
+    logs.length = 0;
+    const result = seed({ installedAt: 2_000 });
+
+    expect(result.removed).toBe(2);
+    expect(result.errors).toEqual([]);
+    expect(fs.existsSync(seededThumbnail("2"))).toBe(true);
+    expect(fs.existsSync(seededThumbnail("3"))).toBe(true);
+    const text = logs.join("\n");
+    expect(text).toContain("kept 1 still-referenced thumbnail");
+    expect(text).toMatch(/failed to remove 1 stale thumbnail: \S+/);
+    expect(text).not.toContain("blocker");
+    expectNoPathOrCardLeak(logs);
   });
 
   it("reports a missing catalog without throwing or recording an install", () => {
@@ -293,6 +335,7 @@ describe("built-in reference seeding", () => {
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toMatch(/catalog/i);
     expect(installs.get(INSTALL_KEY)).toBeNull();
+    expectNoPathOrCardLeak(logs);
   });
 
   it("reports a failed database write and leaves no install record", () => {

@@ -57,6 +57,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Startup logs may only carry aggregate counts and error classes. Filesystem
+ * errors embed absolute paths, so only the errno code (or error name) is kept.
+ */
+function classifyError(error: unknown): string {
+  if (isRecord(error)) {
+    const code = error.code;
+    if (typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code)) return code;
+    if (error instanceof Error && error.name && error.name !== "Error") {
+      return error.name;
+    }
+  }
+  return "unknown error";
+}
+
+function pluralize(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 function readText(value: unknown, field: string): string {
   if (typeof value !== "string" || !value.trim()) {
     throw new Error(`Built-in reference catalog ${field} must be a non-empty string`);
@@ -112,35 +131,40 @@ function parseEntry(value: unknown, index: number): BuiltinReferenceCatalogEntry
   if (!isRecord(value)) {
     throw new Error(`Built-in reference catalog entries[${index}] must be an object`);
   }
-  const directorId = readText(value.directorId, `entries[${index}].directorId`);
+  // Diagnostics identify entries by position: director ids are card names and
+  // must not reach startup logs.
+  const label = `entries[${index}]`;
+  const directorId = readText(value.directorId, `${label}.directorId`);
   if (!DIRECTOR_ID.test(directorId)) {
-    throw new Error(`Built-in reference catalog director id is not path-safe: ${directorId}`);
+    throw new Error(`Built-in reference catalog ${label}.directorId is not path-safe`);
   }
-  const id = readText(value.id, `${directorId}.id`);
+  const id = readText(value.id, `${label}.id`);
   if (id !== `builtin-ref-${directorId}`) {
-    throw new Error(`Built-in reference catalog entry ${id} must use id builtin-ref-${directorId}`);
-  }
-  const thumbnail = readText(value.thumbnail, `${directorId}.thumbnail`);
-  if (thumbnail !== `references/thumbs/${directorId}.jpg`) {
     throw new Error(
-      `Built-in reference catalog ${directorId}.thumbnail must be references/thumbs/${directorId}.jpg`,
+      `Built-in reference catalog ${label}.id must use id builtin-ref-<directorId>`,
     );
   }
-  const sourceHash = readText(value.sourceHash, `${directorId}.sourceHash`);
+  const thumbnail = readText(value.thumbnail, `${label}.thumbnail`);
+  if (thumbnail !== `references/thumbs/${directorId}.jpg`) {
+    throw new Error(
+      `Built-in reference catalog ${label}.thumbnail must use references/thumbs/<directorId>.jpg`,
+    );
+  }
+  const sourceHash = readText(value.sourceHash, `${label}.sourceHash`);
   if (!SOURCE_HASH.test(sourceHash)) {
-    throw new Error(`Built-in reference catalog ${directorId}.sourceHash must be a sha256 digest`);
+    throw new Error(`Built-in reference catalog ${label}.sourceHash must be a sha256 digest`);
   }
   return {
     id,
     directorId,
-    nameZh: readText(value.nameZh, `${directorId}.nameZh`),
-    nameEn: readNullableText(value.nameEn, `${directorId}.nameEn`),
-    category: readText(value.category, `${directorId}.category`),
-    nationality: readNullableText(value.nationality, `${directorId}.nationality`),
-    era: readNullableText(value.era, `${directorId}.era`),
-    summary: readText(value.summary, `${directorId}.summary`),
-    palette: parsePalette(value.palette, `${directorId}.palette`),
-    style: parseStyle(value.style, `${directorId}.style`),
+    nameZh: readText(value.nameZh, `${label}.nameZh`),
+    nameEn: readNullableText(value.nameEn, `${label}.nameEn`),
+    category: readText(value.category, `${label}.category`),
+    nationality: readNullableText(value.nationality, `${label}.nationality`),
+    era: readNullableText(value.era, `${label}.era`),
+    summary: readText(value.summary, `${label}.summary`),
+    palette: parsePalette(value.palette, `${label}.palette`),
+    style: parseStyle(value.style, `${label}.style`),
     thumbnail,
     sourceHash,
   };
@@ -161,7 +185,7 @@ function parseCatalog(value: unknown): BuiltinReferenceCatalog {
   const entries = value.entries.map((entry, index) => {
     const parsed = parseEntry(entry, index);
     if (seen.has(parsed.id)) {
-      throw new Error(`Built-in reference catalog has duplicate id ${parsed.id}`);
+      throw new Error(`Built-in reference catalog has a duplicate id at entries[${index}]`);
     }
     seen.add(parsed.id);
     return parsed;
@@ -171,14 +195,22 @@ function parseCatalog(value: unknown): BuiltinReferenceCatalog {
 
 function readCatalog(resourcesPath: string): BuiltinReferenceCatalog {
   const file = path.join(resourcesPath, CATALOG_RELATIVE_PATH);
+  // Logs stay path-free: the catalog location is implied by the bundle, and
+  // parser messages can quote card content.
+  const label = "references/catalog.json";
   let raw: string;
   try {
     raw = fs.readFileSync(file, "utf8");
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Built-in reference catalog is unreadable at ${file}: ${message}`);
+    throw new Error(`Built-in reference catalog ${label} is unreadable: ${classifyError(error)}`);
   }
-  return parseCatalog(JSON.parse(raw) as unknown);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    throw new Error(`Built-in reference catalog ${label} is not valid JSON`);
+  }
+  return parseCatalog(parsed);
 }
 
 /** Resolves a write or read target and rejects anything outside its root. */
@@ -186,7 +218,8 @@ function resolveInside(root: string, target: string, label: string): string {
   const resolved = path.resolve(target);
   const relative = path.relative(path.resolve(root), resolved);
   if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
-    throw new Error(`Built-in reference ${label} escapes its root: ${target}`);
+    // The target may be a user-data path, so the label alone names the failure.
+    throw new Error(`Built-in reference ${label} escapes its root`);
   }
   return resolved;
 }
@@ -238,22 +271,28 @@ function toItem(
 /** Copies one catalog thumbnail into the images directory, keeping its name. */
 function copyCatalogThumbnail(
   entry: BuiltinReferenceCatalogEntry,
+  index: number,
   options: SeedBuiltinReferencesOptions,
 ): void {
+  const label = `catalog thumbnail #${index}`;
   const source = resolveInside(
     options.resourcesPath,
     path.join(options.resourcesPath, entry.thumbnail),
-    `thumbnail for ${entry.directorId}`,
+    label,
   );
   if (!fs.existsSync(source)) {
-    throw new Error(`Built-in reference thumbnail is missing: ${source}`);
+    throw new Error(`Built-in reference ${label} is missing`);
   }
   const target = resolveInside(
     options.imagesDir,
     path.join(options.imagesDir, REFERENCE_IMAGE_DIR, `${entry.directorId}.jpg`),
-    `thumbnail target for ${entry.directorId}`,
+    `${label} target`,
   );
-  copyThumbnail(source, target);
+  try {
+    copyThumbnail(source, target);
+  } catch (error) {
+    throw new Error(`Built-in reference ${label} could not be copied: ${classifyError(error)}`);
+  }
 }
 
 interface AppliedCatalog {
@@ -283,7 +322,7 @@ function applyCatalog(
   let inserted = 0;
   let updated = 0;
   let skippedEntries = 0;
-  const items = catalog.entries.flatMap((entry) => {
+  const items = catalog.entries.flatMap((entry, index) => {
     const id = builtinItemId(entry.directorId);
     const sourcePath = builtinSourcePath(entry.directorId);
     const previous = existingById.get(id);
@@ -293,7 +332,7 @@ function applyCatalog(
       skippedEntries += 1;
       return [];
     }
-    copyCatalogThumbnail(entry, options);
+    copyCatalogThumbnail(entry, index, options);
     if (previous) updated += 1;
     else inserted += 1;
     return [toItem(entry, catalog.version, previous?.createdAt ?? installedAt, installedAt)];
@@ -323,7 +362,7 @@ function thumbnailKey(imagesDir: string, thumbnailPath: string): string {
 /**
  * Removes thumbnails of rows that left the catalog. Files still referenced by
  * any remaining row survive, so a user-replaced or reused thumbnail is never
- * deleted by name alone.
+ * deleted by name alone. Logs stay aggregate: counts plus error classes only.
  */
 function removeStaleThumbnails(
   imagesDir: string,
@@ -336,19 +375,37 @@ function removeStaleThumbnails(
       row.thumbnailPath ? [thumbnailKey(imagesDir, row.thumbnailPath)] : [],
     ),
   );
+  let kept = 0;
+  let removed = 0;
+  const failures = new Map<string, number>();
   for (const row of stale) {
     const directorId = row.sourcePath.slice(BUILTIN_REFERENCE_SOURCE_PREFIX.length);
     if (!DIRECTOR_ID.test(directorId)) continue;
     const target = path.resolve(imagesDir, REFERENCE_IMAGE_DIR, `${directorId}.jpg`);
     if (referenced.has(thumbnailKey(imagesDir, target))) {
-      log(`[builtin-reference] kept ${REFERENCE_IMAGE_DIR}/${directorId}.jpg: still referenced`);
+      kept += 1;
       continue;
     }
     try {
       fs.rmSync(target, { force: true });
+      removed += 1;
     } catch (error) {
-      log(`[builtin-reference] could not remove ${target}: ${String(error)}`);
+      const code = classifyError(error);
+      failures.set(code, (failures.get(code) ?? 0) + 1);
     }
+  }
+  if (kept > 0) {
+    log(`[builtin-reference] kept ${pluralize(kept, "still-referenced thumbnail")}`);
+  }
+  if (removed > 0) {
+    log(`[builtin-reference] removed ${pluralize(removed, "stale thumbnail")}`);
+  }
+  const failed = [...failures.values()].reduce((total, count) => total + count, 0);
+  if (failed > 0) {
+    const reasons = [...failures]
+      .map(([code, count]) => (count === 1 ? code : `${code} (${count})`))
+      .join(", ");
+    log(`[builtin-reference] failed to remove ${pluralize(failed, "stale thumbnail")}: ${reasons}`);
   }
 }
 

@@ -72,6 +72,14 @@ test("--check exits 0 for the committed manifest", () => {
   assert.match(result.stdout, /manifest matches/);
 });
 
+test("keeps reference regeneration out of the build chain", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  // Committed thumbnail bytes are the release artifact; builds must not
+  // re-encode them or require the editable prompt/ source tree.
+  assert.doesNotMatch(pkg.scripts["builtin:prepare"], /prepare-builtin-references/);
+  assert.match(pkg.scripts["builtin:references"], /prepare-builtin-references/);
+});
+
 test("--check exits 1 with a diff summary and leaves the manifest untouched", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-builtin-check-"));
   try {

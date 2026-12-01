@@ -1348,7 +1348,8 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `entries[0].tools[3].status` 这类路径列出差异并以退出码 1 结束，不写文件。`--manifest <path>` 仅供脚本测试
   指向临时副本。运行方式：`pnpm builtin:check`；构建链仍只用 `builtin:prepare`，不阻塞本地迭代。
   `scripts/prepare-builtin-resources.test.mjs` 覆盖干净状态、`status`/`inputSchema`/`sourceHash` 漂移与 CLI
-  退出码；该测试并入 `test:ci-config`。
+  退出码；该测试并入 `test:ci-config`。参考目录与缩略图不从构建链生成：`builtin:prepare` 只生成 manifest，
+  `builtin:references` 才是显式再生成入口，已提交的 `resources/builtin/references` 字节随包发布。
 - **验证**：core 版面工具 21 例与既有版面 6 例、脚本 5 例（`node --test`）、`pnpm builtin:check` 退出码 0、
   `typecheck`、`typecheck:tests`、文件行数、改动 ESLint 与生产构建通过；生成模式重跑后 `resources/builtin`
   无差异，说明 `--check` 重构没有改变产物。

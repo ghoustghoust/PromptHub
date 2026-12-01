@@ -394,7 +394,7 @@ Expected: PASS。
 - Create: `scripts/builtin-reference-catalog.ts`（catalog 类型与 `version` 契约，纯函数，供生成器与测试共用）
 - Create: `apps/desktop/resources/builtin/references/catalog.json`（生成物）
 - Create: `apps/desktop/resources/builtin/references/thumbs/*.jpg`（生成物，约 2.6MB）
-- Modify: `package.json`（`builtin:prepare` = 既有 manifest 生成 + 参考生成）
+- Modify: `package.json`（`builtin:prepare` 只生成 manifest；新增 `builtin:references` 显式重建参考 catalog 与缩略图）
 
 - [ ] **Step 1: 脚本实现**
 
@@ -436,16 +436,17 @@ fs.writeFileSync(catalogPath, JSON.stringify({ version: catalogVersion(entries, 
 
 - [ ] **Step 2: 生成并核验**
 
-Root script：
+Root scripts：
 
 ```json
-"builtin:prepare": "node scripts/prepare-builtin-resources.mjs && pnpm --filter @prompthub/desktop exec tsx ../../scripts/prepare-builtin-references.ts"
+"builtin:prepare": "node scripts/prepare-builtin-resources.mjs",
+"builtin:references": "pnpm --filter @prompthub/desktop exec tsx ../../scripts/prepare-builtin-references.ts"
 ```
 
-Run: `pnpm builtin:prepare`
+Run: `pnpm builtin:references`（仅维护者本机，且存在 `prompt/` 源树）
 Expected: `catalog.json` 200 条；`thumbs` 200 张；目录总大小 ≤5MB；重复运行版本与文件字节不变。
 
-`builtin:prepare` 依赖本地 `prompt/` 源树（`.gitignore` 未跟踪，干净克隆没有该目录）：源树存在时重新生成，否则该步骤在写入前失败，干净克隆直接打包已提交的 `resources/builtin/references`。
+`builtin:prepare` 只生成 manifest，供 `electron:dev/build` 链使用；参考目录与缩略图是已提交的发布产物，构建直接打包 `apps/desktop/resources/builtin/references`，不再重新编码，因此干净克隆（无 `prompt/`）可正常构建，构建也不会改写已提交字节。`builtin:references` 是唯一再生成入口，源树缺失时以非零退出码明确失败；`assertReferenceSourceRoot` 守护该显式路径，单测覆盖缺失目录与同名文件两种情形。
 
 - [ ] **Step 3: 提交点（需用户同意）**
 
@@ -468,7 +469,7 @@ Expected: `catalog.json` 200 条；`thumbs` 200 张；目录总大小 ≤5MB；�
 - 参考记录 id 固定为 `builtin-ref-<directorId>`；复制 `references/thumbs/<directorId>.jpg`，`thumbnailPath` 存相对 images 目录的 `references/<directorId>.jpg`（不改名、不重新编码）。
 - 安装记录复用 `builtin_content_installs`：`key="references:director-style"`，`kind="reference"`，`version=catalogVersion`（`sha256:` 内容哈希，已覆盖缩略图字节），`sourceHash`/`targetHash` 用 catalog hash，`packId=null`；表无 CHECK 约束，无需迁移。
 - catalog 条目的 `nameEn`/`nationality`/`era` 可能为 `null`，种子按可空处理。
-- 用户库优先：`prompt_reference_items` 非空且没有任何 `builtin:director-style/` 行时（升级前已导入 200 张导演色卡的真实用户库），整轮跳过播种，不删除、不改写任何用户行，只把当前 catalog 版本写入安装记录；后续启动即使 catalog 版本变化也保持跳过，只更新安装记录版本。启动日志只记录聚合数量（行数、catalog 条目数、版本），不记录卡片名称或用户路径。
+- 用户库优先：`prompt_reference_items` 非空且没有任何 `builtin:director-style/` 行时（升级前已导入 200 张导演色卡的真实用户库），整轮跳过播种，不删除、不改写任何用户行，只把当前 catalog 版本写入安装记录；后续启动即使 catalog 版本变化也保持跳过，只更新安装记录版本。启动日志只记录聚合数量（行数、catalog 条目数、版本）与错误分类（errno），不记录卡片名称、`references/<id>.jpg` 文件名或用户路径；清理失败按数量与错误码聚合记录。
 
 - [ ] **Step 1: 写失败测试**
 

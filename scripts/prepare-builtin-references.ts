@@ -5,21 +5,25 @@ import type { PromptReferenceItemPreview } from "../packages/shared/types/prompt
 import { previewReferenceLibrary } from "../apps/desktop/src/main/services/prompt-reference-service";
 import { isReferenceThumbnailSource } from "../apps/desktop/src/main/services/reference-thumbnail-path";
 import {
+  assertReferenceSourceRoot,
   catalogVersion,
   readThumbnailDigests,
+  REFERENCE_SOURCE_RELATIVE_PATH,
   type BuiltinReferenceCatalog,
   type BuiltinReferenceCatalogEntry,
 } from "./builtin-reference-catalog";
 
 /**
- * Builds the bundled reference catalog from the editable color-card library.
- * The generated tree is what the app reads at runtime; prompt/ stays the
- * source of truth. Output must be byte-identical for an unchanged source, so
+ * Regenerates the bundled reference catalog from the editable color-card
+ * library. The generated tree is committed and ships inside the app, so
+ * builds read the committed bytes and never re-encode here. Run it explicitly
+ * with `pnpm builtin:references`; that step needs prompt/, which a clean clone
+ * does not carry. Output must be byte-identical for an unchanged source, so
  * every field and file name is derived from card content only.
  */
 
 const ROOT = path.resolve(__dirname, "..");
-const SOURCE_ROOT = path.join(ROOT, "prompt", "references", "director-style");
+const SOURCE_ROOT = path.join(ROOT, REFERENCE_SOURCE_RELATIVE_PATH);
 /** Everything below this root is copied into the packaged app. */
 const BUILTIN_ROOT = path.join(ROOT, "apps", "desktop", "resources", "builtin");
 const REFERENCES_ROOT = path.join(BUILTIN_ROOT, "references");
@@ -55,9 +59,7 @@ function directoryBytes(directory: string): number {
 }
 
 function requireSourceRoot(): string {
-  if (!fs.existsSync(SOURCE_ROOT) || !fs.statSync(SOURCE_ROOT).isDirectory()) {
-    fail(`reference library root is missing: ${SOURCE_ROOT}`);
-  }
+  assertReferenceSourceRoot(SOURCE_ROOT);
   return SOURCE_ROOT;
 }
 

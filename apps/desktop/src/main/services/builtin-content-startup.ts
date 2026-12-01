@@ -62,7 +62,9 @@ export function seedBuiltinReferencesForCurrentApp(
     logStartupEvent({
       event: "startup:builtin_references",
       inserted: seeded.inserted,
+      updated: seeded.updated,
       removed: seeded.removed,
+      skippedEntries: seeded.skippedEntries,
       skipped: seeded.skipped,
       errors: seeded.errors.length,
     });

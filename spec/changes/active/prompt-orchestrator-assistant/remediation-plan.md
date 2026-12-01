@@ -464,10 +464,11 @@ Expected: `catalog.json` 200 条；`thumbs` 200 张；目录总大小 ≤5MB；�
 - Test: `apps/desktop/tests/unit/main/builtin-reference-service.test.ts`
 
 **Interfaces:**
-- `seedBuiltinReferences(db, { resourcesPath, imagesDir, installedAt }): { inserted: number; skipped: boolean }`。
+- `seedBuiltinReferences(db, { resourcesPath, imagesDir, installedAt }): { inserted: number; updated: number; removed: number; skippedEntries: number; skipped: boolean; errors: string[] }`；`inserted` 只计新建行，`updated` 计就地刷新的内置行，`skippedEntries` 计因 id 被其他来源占用而未处理的目录条目。
 - 参考记录 id 固定为 `builtin-ref-<directorId>`；复制 `references/thumbs/<directorId>.jpg`，`thumbnailPath` 存相对 images 目录的 `references/<directorId>.jpg`（不改名、不重新编码）。
 - 安装记录复用 `builtin_content_installs`：`key="references:director-style"`，`kind="reference"`，`version=catalogVersion`（`sha256:` 内容哈希，已覆盖缩略图字节），`sourceHash`/`targetHash` 用 catalog hash，`packId=null`；表无 CHECK 约束，无需迁移。
 - catalog 条目的 `nameEn`/`nationality`/`era` 可能为 `null`，种子按可空处理。
+- 用户库优先：`prompt_reference_items` 非空且没有任何 `builtin:director-style/` 行时（升级前已导入 200 张导演色卡的真实用户库），整轮跳过播种，不删除、不改写任何用户行，只把当前 catalog 版本写入安装记录；后续启动即使 catalog 版本变化也保持跳过，只更新安装记录版本。启动日志只记录聚合数量（行数、catalog 条目数、版本），不记录卡片名称或用户路径。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -485,9 +486,10 @@ it("copies thumbnails and seeds stable ids once", () => {
 
 - [ ] **Step 2: 实现与启动接线**
 
-- 读取 catalog；`version`（`sha256:` 内容哈希，含缩略图字节）与安装记录一致则跳过；
+- 读取 catalog；用户库优先规则命中（表非空且无内置行）时整轮跳过并只写安装记录；否则 `version`（`sha256:` 内容哈希，含缩略图字节）与安装记录一致则跳过；
 - 复制 `references/thumbs/<directorId>.jpg` 到 `imagesDir/references`，文件名保持不变；
-- `PromptReferenceDB.saveItems` 写入（sourcePath 用 `builtin:director-style/<directorId>`；sourceHash 用 catalog hash）；
+- `PromptReferenceDB.saveItems` 写入（sourcePath 用 `builtin:director-style/<directorId>`；sourceHash 用 catalog hash）；已存在但 sourcePath 不同的同名 id 行属于用户数据，不删除，跳过该目录条目并计入 `skippedEntries`；
+- 清理目录外旧缩略图时，只删除与内置行文件名匹配且不再被任何剩余行引用的文件；
 - 启动顺序：`seedBuiltinContent(...)` 之后调用；异常只记录日志，不阻塞窗口。
 
 - [ ] **Step 3: 测试通过**

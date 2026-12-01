@@ -26,6 +26,7 @@ let imagesDir: string;
 let database: DatabaseAdapter.Database;
 let installs: BuiltinContentDB;
 let references: PromptReferenceDB;
+let logs: string[];
 
 function entry(directorId: string, overrides: Partial<BuiltinReferenceCatalogEntry> = {}): BuiltinReferenceCatalogEntry {
   return {
@@ -63,6 +64,7 @@ function seed(overrides: { installedAt?: number } = {}): ReturnType<typeof seedB
     resourcesPath: resources,
     imagesDir,
     installedAt: overrides.installedAt ?? 1_000,
+    log: (message: string) => logs.push(message),
   });
 }
 
@@ -74,7 +76,10 @@ function rowsById(): Map<string, PromptReferenceItem> {
   return new Map(references.list().map((row) => [row.id, row]));
 }
 
-const userRow = (id: string): PromptReferenceItem => ({
+const userRow = (
+  id: string,
+  overrides: Partial<PromptReferenceItem> = {},
+): PromptReferenceItem => ({
   id,
   nameZh: "用户卡片",
   category: "用户分类",
@@ -85,12 +90,14 @@ const userRow = (id: string): PromptReferenceItem => ({
   sourceHash: "b".repeat(64),
   createdAt: 10,
   updatedAt: 10,
+  ...overrides,
 });
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-builtin-reference-"));
   resources = path.join(root, "resources");
   imagesDir = path.join(root, "profile", "images");
+  logs = [];
   database = new DatabaseAdapter(":memory:");
   migratePromptReference(database);
   migrateBuiltinContent(database);
@@ -111,6 +118,8 @@ describe("built-in reference seeding", () => {
     const first = seed();
 
     expect(first.inserted).toBe(3);
+    expect(first.updated).toBe(0);
+    expect(first.skippedEntries).toBe(0);
     expect(first.skipped).toBe(false);
     expect(first.errors).toEqual([]);
     const rows = references.list();
@@ -147,7 +156,7 @@ describe("built-in reference seeding", () => {
     fs.writeFileSync(seededThumbnail("2"), "kept");
     const second = seed();
 
-    expect(second).toMatchObject({ inserted: 0, skipped: true, errors: [] });
+    expect(second).toMatchObject({ inserted: 0, updated: 0, skipped: true, errors: [] });
     expect(fs.readFileSync(seededThumbnail("2"), "utf8")).toBe("kept");
     expect(references.list()).toHaveLength(3);
   });
@@ -165,8 +174,10 @@ describe("built-in reference seeding", () => {
     writeThumbnail("1", "thumb-1-v2");
     const result = seed({ installedAt: 2_000 });
 
-    expect(result.inserted).toBe(2);
+    expect(result.inserted).toBe(0);
+    expect(result.updated).toBe(2);
     expect(result.removed).toBe(1);
+    expect(result.skippedEntries).toBe(0);
     expect(result.skipped).toBe(false);
     const rows = rowsById();
     expect([...rows.keys()].sort()).toEqual(["builtin-ref-1", "builtin-ref-2"]);
@@ -179,20 +190,99 @@ describe("built-in reference seeding", () => {
     expect(installs.get(INSTALL_KEY)?.version).toBe(VERSION_TWO);
   });
 
-  it("updates an existing row that already owns a built-in id", () => {
-    references.saveItems([userRow("builtin-ref-1")]);
+  it("keeps a user library that was imported before the first seed", () => {
+    // Upgrade path: a real profile already imported the 200-card catalog, so
+    // there is no built-in install record and no built-in source prefix.
+    references.saveItems([
+      userRow("user-card-1", { nameZh: "黑泽明", sourcePath: "user/director-style/001" }),
+      userRow("user-card-2", { nameZh: "希区柯克", sourcePath: "user/director-style/002" }),
+    ]);
     writeCatalog(VERSION_ONE, [entry("1"), entry("2")]);
     writeThumbnail("1", "thumb-1");
     writeThumbnail("2", "thumb-2");
 
-    const result = seed();
+    const first = seed();
 
+    expect(first).toMatchObject({
+      inserted: 0,
+      updated: 0,
+      removed: 0,
+      skippedEntries: 0,
+      skipped: true,
+      errors: [],
+    });
+    const rowsAfterFirst = references.list();
+    expect(rowsAfterFirst.map((row) => row.id).sort()).toEqual(["user-card-1", "user-card-2"]);
+    expect(rowsAfterFirst.every((row) => row.id.startsWith("builtin-ref-"))).toBe(false);
+    expect(rowsAfterFirst.map((row) => row.nameZh).sort()).toEqual(["希区柯克", "黑泽明"]);
+    expect(fs.existsSync(path.join(imagesDir, "references"))).toBe(false);
+    expect(installs.get(INSTALL_KEY)?.version).toBe(VERSION_ONE);
+    // Startup notes stay aggregate-only: no card names or user paths.
+    const startupNote = logs.join("\n");
+    expect(startupNote).toContain("2");
+    expect(startupNote).toContain(VERSION_ONE);
+    expect(startupNote).not.toContain("黑泽明");
+    expect(startupNote).not.toContain("user/director-style");
+
+    // A new catalog version must not resurrect seeding over the user library.
+    writeCatalog(VERSION_TWO, [entry("1"), entry("2"), entry("3")]);
+    writeThumbnail("3", "thumb-3");
+    const second = seed({ installedAt: 2_000 });
+
+    expect(second).toMatchObject({ inserted: 0, updated: 0, skipped: true, errors: [] });
+    expect(references.list().map((row) => row.id).sort()).toEqual([
+      "user-card-1",
+      "user-card-2",
+    ]);
+    expect(fs.existsSync(path.join(imagesDir, "references"))).toBe(false);
+    expect(installs.get(INSTALL_KEY)?.version).toBe(VERSION_TWO);
+    expect(installs.get(INSTALL_KEY)?.installedAt).toBe(2_000);
+  });
+
+  it("leaves a row that owns a built-in id from another source untouched", () => {
+    writeCatalog(VERSION_ONE, [entry("1"), entry("2")]);
+    writeThumbnail("1", "thumb-1");
+    writeThumbnail("2", "thumb-2");
+    seed();
+    // A user row ends up owning a built-in id through its own source path.
+    references.remove("builtin-ref-1");
+    references.saveItems([userRow("builtin-ref-1", { sourcePath: "user/replaced-card" })]);
+
+    writeCatalog(VERSION_TWO, [entry("1", { summary: "新风格" }), entry("2", { summary: "新风格" })]);
+    writeThumbnail("1", "thumb-1-v2");
+    const result = seed({ installedAt: 2_000 });
+
+    expect(result.inserted).toBe(0);
+    expect(result.updated).toBe(1);
+    expect(result.removed).toBe(0);
+    expect(result.skippedEntries).toBe(1);
     expect(result.errors).toEqual([]);
-    expect(result.inserted).toBe(2);
     const rows = rowsById();
-    expect(rows.get("builtin-ref-1")?.sourcePath).toBe("builtin:director-style/1");
-    expect(rows.get("builtin-ref-1")?.nameZh).toBe("导演 1");
+    expect(rows.get("builtin-ref-1")?.sourcePath).toBe("user/replaced-card");
+    expect(rows.get("builtin-ref-1")?.nameZh).toBe("用户卡片");
     expect(rows.get("builtin-ref-1")?.createdAt).toBe(10);
+    expect(rows.get("builtin-ref-2")?.summary).toBe("新风格");
+    expect(installs.get(INSTALL_KEY)?.version).toBe(VERSION_TWO);
+  });
+
+  it("keeps a stale thumbnail that another row still references", () => {
+    writeCatalog(VERSION_ONE, [entry("1"), entry("2")]);
+    writeThumbnail("1", "thumb-1");
+    writeThumbnail("2", "thumb-2");
+    seed();
+    references.saveItems([
+      userRow("user-card", {
+        sourcePath: "user/shared-thumb",
+        thumbnailPath: "references/2.jpg",
+      }),
+    ]);
+
+    writeCatalog(VERSION_TWO, [entry("1")]);
+    const result = seed({ installedAt: 2_000 });
+
+    expect(result.removed).toBe(1);
+    expect(fs.existsSync(seededThumbnail("2"))).toBe(true);
+    expect(rowsById().has("builtin-ref-2")).toBe(false);
   });
 
   it("reports a missing catalog without throwing or recording an install", () => {

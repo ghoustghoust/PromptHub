@@ -40,8 +40,15 @@ export interface SeedBuiltinReferencesOptions {
 }
 
 export interface SeedBuiltinReferencesResult {
+  /** Built-in rows created by this run. */
   inserted: number;
+  /** Built-in rows refreshed in place by this run. */
+  updated: number;
+  /** Built-in rows removed because the catalog dropped them. */
   removed: number;
+  /** Catalog entries left untouched because another source owns their id. */
+  skippedEntries: number;
+  /** True when the run wrote no reference rows at all. */
   skipped: boolean;
   errors: string[];
 }
@@ -228,16 +235,40 @@ function toItem(
   };
 }
 
+/** Copies one catalog thumbnail into the images directory, keeping its name. */
+function copyCatalogThumbnail(
+  entry: BuiltinReferenceCatalogEntry,
+  options: SeedBuiltinReferencesOptions,
+): void {
+  const source = resolveInside(
+    options.resourcesPath,
+    path.join(options.resourcesPath, entry.thumbnail),
+    `thumbnail for ${entry.directorId}`,
+  );
+  if (!fs.existsSync(source)) {
+    throw new Error(`Built-in reference thumbnail is missing: ${source}`);
+  }
+  const target = resolveInside(
+    options.imagesDir,
+    path.join(options.imagesDir, REFERENCE_IMAGE_DIR, `${entry.directorId}.jpg`),
+    `thumbnail target for ${entry.directorId}`,
+  );
+  copyThumbnail(source, target);
+}
+
 interface AppliedCatalog {
   inserted: number;
+  updated: number;
   removed: number;
+  skippedEntries: number;
   /** Rows that no longer exist in the catalog; their files may be cleaned up. */
   stale: PromptReferenceItem[];
 }
 
 /**
  * Copies every catalog thumbnail and rewrites the built-in rows in one
- * transaction. Rows outside the built-in source prefix are never touched.
+ * transaction. Rows outside the built-in source prefix are never touched, and a
+ * catalog entry whose id is already owned by another source is skipped.
  */
 function applyCatalog(
   db: Database.Database,
@@ -249,55 +280,70 @@ function applyCatalog(
   const existing = references.list();
   const existingById = new Map(existing.map((row) => [row.id, row]));
 
-  const items = catalog.entries.map((entry) => {
-    const source = resolveInside(
-      options.resourcesPath,
-      path.join(options.resourcesPath, entry.thumbnail),
-      `thumbnail for ${entry.directorId}`,
-    );
-    if (!fs.existsSync(source)) {
-      throw new Error(`Built-in reference thumbnail is missing: ${source}`);
+  let inserted = 0;
+  let updated = 0;
+  let skippedEntries = 0;
+  const items = catalog.entries.flatMap((entry) => {
+    const id = builtinItemId(entry.directorId);
+    const sourcePath = builtinSourcePath(entry.directorId);
+    const previous = existingById.get(id);
+    // A user-owned row may already use a built-in id. Replacing it would
+    // destroy user data, so leave both the row and the entry alone.
+    if (previous && previous.sourcePath !== sourcePath) {
+      skippedEntries += 1;
+      return [];
     }
-    const target = resolveInside(
-      options.imagesDir,
-      path.join(options.imagesDir, REFERENCE_IMAGE_DIR, `${entry.directorId}.jpg`),
-      `thumbnail target for ${entry.directorId}`,
-    );
-    copyThumbnail(source, target);
-    const previous = existingById.get(builtinItemId(entry.directorId));
-    return toItem(entry, catalog.version, previous?.createdAt ?? installedAt, installedAt);
+    copyCatalogThumbnail(entry, options);
+    if (previous) updated += 1;
+    else inserted += 1;
+    return [toItem(entry, catalog.version, previous?.createdAt ?? installedAt, installedAt)];
   });
 
-  const catalogIds = new Set(items.map((item) => item.id));
+  const entryIds = new Set(catalog.entries.map((entry) => builtinItemId(entry.directorId)));
   const stale = existing.filter(
-    (row) => row.sourcePath.startsWith(BUILTIN_REFERENCE_SOURCE_PREFIX) && !catalogIds.has(row.id),
+    (row) => row.sourcePath.startsWith(BUILTIN_REFERENCE_SOURCE_PREFIX) && !entryIds.has(row.id),
   );
-  // A user-created row may already own a built-in id; it cannot share the
-  // primary key with the seeded row, so the current owner is replaced.
-  const displaced: PromptReferenceItem[] = [];
-  for (const item of items) {
-    const previous = existingById.get(item.id);
-    if (previous && previous.sourcePath !== item.sourcePath) displaced.push(previous);
-  }
 
   db.transaction(() => {
-    for (const row of displaced) references.remove(row.id);
     for (const row of stale) references.remove(row.id);
     references.saveItems(items);
   })();
 
-  return { inserted: items.length, removed: stale.length, stale };
+  return { inserted, updated, removed: stale.length, skippedEntries, stale };
 }
 
+/** Case-normalized comparison key for a stored or resolved thumbnail path. */
+function thumbnailKey(imagesDir: string, thumbnailPath: string): string {
+  const resolved = path.resolve(imagesDir, thumbnailPath);
+  return process.platform === "win32" || process.platform === "darwin"
+    ? resolved.toLowerCase()
+    : resolved;
+}
+
+/**
+ * Removes thumbnails of rows that left the catalog. Files still referenced by
+ * any remaining row survive, so a user-replaced or reused thumbnail is never
+ * deleted by name alone.
+ */
 function removeStaleThumbnails(
   imagesDir: string,
   stale: PromptReferenceItem[],
+  remaining: PromptReferenceItem[],
   log: (message: string) => void,
 ): void {
+  const referenced = new Set(
+    remaining.flatMap((row) =>
+      row.thumbnailPath ? [thumbnailKey(imagesDir, row.thumbnailPath)] : [],
+    ),
+  );
   for (const row of stale) {
     const directorId = row.sourcePath.slice(BUILTIN_REFERENCE_SOURCE_PREFIX.length);
     if (!DIRECTOR_ID.test(directorId)) continue;
     const target = path.resolve(imagesDir, REFERENCE_IMAGE_DIR, `${directorId}.jpg`);
+    if (referenced.has(thumbnailKey(imagesDir, target))) {
+      log(`[builtin-reference] kept ${REFERENCE_IMAGE_DIR}/${directorId}.jpg: still referenced`);
+      continue;
+    }
     try {
       fs.rmSync(target, { force: true });
     } catch (error) {
@@ -306,10 +352,89 @@ function removeStaleThumbnails(
   }
 }
 
+function installRecord(
+  catalog: BuiltinReferenceCatalog,
+  options: SeedBuiltinReferencesOptions,
+  installedAt: number,
+): BuiltinInstallRecord {
+  return {
+    key: BUILTIN_REFERENCE_INSTALL_KEY,
+    kind: "reference",
+    version: catalog.version,
+    sourceHash: catalog.version,
+    targetPath: path.resolve(options.imagesDir, REFERENCE_IMAGE_DIR),
+    targetHash: catalog.version,
+    packId: null,
+    installedAt,
+  };
+}
+
 /**
- * Idempotent first-run seed. A catalog whose version matches the install
- * record is skipped entirely; every failure is reported in `errors` and never
- * thrown, so startup can log it and continue.
+ * True when the profile already has reference cards but none of them came from
+ * the built-in seed. Those rows predate this feature (an imported catalog) and
+ * must never be duplicated or rewritten by seeding.
+ */
+function userOwnsLibrary(rows: PromptReferenceItem[]): boolean {
+  return (
+    rows.length > 0 &&
+    !rows.some((row) => row.sourcePath.startsWith(BUILTIN_REFERENCE_SOURCE_PREFIX))
+  );
+}
+
+function runSeed(
+  db: Database.Database,
+  catalog: BuiltinReferenceCatalog,
+  options: SeedBuiltinReferencesOptions,
+  installedAt: number,
+  log: (message: string) => void,
+): SeedBuiltinReferencesResult {
+  const empty: SeedBuiltinReferencesResult = {
+    inserted: 0,
+    updated: 0,
+    removed: 0,
+    skippedEntries: 0,
+    skipped: false,
+    errors: [],
+  };
+  const installs = new BuiltinContentDB(db);
+  const references = new PromptReferenceDB(db);
+  const existing = references.list();
+  if (userOwnsLibrary(existing)) {
+    // Record the version and touch no row: seeding here would duplicate the
+    // user's own catalog, and later version changes change nothing.
+    installs.upsert(installRecord(catalog, options, installedAt));
+    log(
+      `[builtin-reference] skipped: ${existing.length} existing cards, 0 built-in rows; ` +
+        `catalog ${catalog.version} (${catalog.entries.length} cards) recorded`,
+    );
+    return { ...empty, skipped: true };
+  }
+  if (installs.get(BUILTIN_REFERENCE_INSTALL_KEY)?.version === catalog.version) {
+    log(`[builtin-reference] catalog ${catalog.version} is already installed`);
+    return { ...empty, skipped: true };
+  }
+  const applied = applyCatalog(db, catalog, options, installedAt);
+  // Only a complete write earns the install record, so a failed run retries.
+  installs.upsert(installRecord(catalog, options, installedAt));
+  removeStaleThumbnails(options.imagesDir, applied.stale, references.list(), log);
+  log(
+    `[builtin-reference] catalog ${catalog.version}: ${applied.inserted} added, ` +
+      `${applied.updated} updated, ${applied.removed} removed, ${applied.skippedEntries} skipped`,
+  );
+  return {
+    inserted: applied.inserted,
+    updated: applied.updated,
+    removed: applied.removed,
+    skippedEntries: applied.skippedEntries,
+    skipped: false,
+    errors: [],
+  };
+}
+
+/**
+ * Idempotent first-run seed. A matching install version or a user-owned library
+ * is skipped; every failure is reported in `errors` and never thrown, so
+ * startup can log it and continue.
  */
 export function seedBuiltinReferences(
   db: Database.Database,
@@ -317,53 +442,33 @@ export function seedBuiltinReferences(
 ): SeedBuiltinReferencesResult {
   const log = options.log ?? (() => undefined);
   const installedAt = options.installedAt ?? Date.now();
-  const result: SeedBuiltinReferencesResult = {
-    inserted: 0,
-    removed: 0,
-    skipped: false,
-    errors: [],
-  };
   let catalog: BuiltinReferenceCatalog;
   try {
     catalog = readCatalog(options.resourcesPath);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    result.skipped = true;
-    result.errors.push(message);
     log(`[builtin-reference] skipped: ${message}`);
-    return result;
+    return {
+      inserted: 0,
+      updated: 0,
+      removed: 0,
+      skippedEntries: 0,
+      skipped: true,
+      errors: [message],
+    };
   }
   try {
-    const installs = new BuiltinContentDB(db);
-    if (installs.get(BUILTIN_REFERENCE_INSTALL_KEY)?.version === catalog.version) {
-      result.skipped = true;
-      log(`[builtin-reference] catalog ${catalog.version} is already installed`);
-      return result;
-    }
-    const applied = applyCatalog(db, catalog, options, installedAt);
-    const record: BuiltinInstallRecord = {
-      key: BUILTIN_REFERENCE_INSTALL_KEY,
-      kind: "reference",
-      version: catalog.version,
-      sourceHash: catalog.version,
-      targetPath: path.resolve(options.imagesDir, REFERENCE_IMAGE_DIR),
-      targetHash: catalog.version,
-      packId: null,
-      installedAt,
-    };
-    // Only a complete write earns the install record, so a failed run retries.
-    installs.upsert(record);
-    removeStaleThumbnails(options.imagesDir, applied.stale, log);
-    result.inserted = applied.inserted;
-    result.removed = applied.removed;
-    log(
-      `[builtin-reference] catalog ${catalog.version}: ${applied.inserted} cards, ${applied.removed} removed`,
-    );
-    return result;
+    return runSeed(db, catalog, options, installedAt, log);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    result.errors.push(message);
     log(`[builtin-reference] seed failed: ${message}`);
-    return result;
+    return {
+      inserted: 0,
+      updated: 0,
+      removed: 0,
+      skippedEntries: 0,
+      skipped: false,
+      errors: [message],
+    };
   }
 }

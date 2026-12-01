@@ -106,6 +106,15 @@ export function PromptSessionWorkbench() {
     : "—";
   const streamOutput = session.streamStats?.completionTokens ?? "—";
 
+  const refreshReferences = materials.refreshReferences;
+
+  // The built-in reference catalog seeds after the first renderer mount, so the
+  // mount-time load can return an empty library. Opening the modal is the first
+  // moment the user sees the picker, so refresh then.
+  useEffect(() => {
+    if (showMaterials) void refreshReferences();
+  }, [showMaterials, refreshReferences]);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ block: "end" });

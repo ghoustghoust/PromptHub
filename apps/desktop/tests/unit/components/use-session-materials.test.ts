@@ -130,6 +130,21 @@ describe("useSessionMaterials", () => {
     expect(result.current.error).not.toBe("");
   });
 
+  it("refreshes references after a load that ran before the library existed", async () => {
+    listReferences.mockImplementationOnce(async () => ({ ok: true as const, data: [] }));
+    const { result } = renderHook(() => useSessionMaterials());
+
+    await waitFor(() => expect(listReferences).toHaveBeenCalledTimes(1));
+    expect(result.current.referenceItems).toHaveLength(0);
+
+    await act(async () => {
+      await result.current.refreshReferences();
+    });
+
+    expect(listReferences).toHaveBeenCalledTimes(2);
+    expect(result.current.referenceItems.map((item) => item.id)).toEqual(["r1", "r2", "r3", "r4"]);
+  });
+
   it("imports a reference library and refreshes the picker", async () => {
     const { result } = renderHook(() => useSessionMaterials());
     await waitFor(() => expect(result.current.referenceItems).toHaveLength(4));

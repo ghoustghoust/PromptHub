@@ -42,6 +42,14 @@ export function useSessionMaterials() {
     return reply.data;
   }, []);
 
+  const refreshReferences = useCallback(async (): Promise<void> => {
+    try {
+      await loadReferences();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  }, [loadReferences]);
+
   useEffect(() => {
     let active = true;
     void Promise.all([
@@ -167,6 +175,7 @@ export function useSessionMaterials() {
     selectedReferences,
     referenceTokens,
     toggleReference,
+    refreshReferences,
     snapshot,
     restore,
     importingReferences,

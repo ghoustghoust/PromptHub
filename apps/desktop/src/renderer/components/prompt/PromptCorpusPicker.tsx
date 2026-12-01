@@ -124,6 +124,7 @@ export function PromptCorpusPicker({
     }
     if (!folderPath) return;
     setImporting(true);
+    let importError = "";
     try {
       const reply = await window.api.promptCorpus.importFolder({ folderPath });
       if (reply.ok !== true) throw new Error(reply.error.message);
@@ -139,19 +140,29 @@ export function PromptCorpusPicker({
             : "",
           link.linkedEntries > 0
             ? t("session.corpus.linked", {
-                entries: link.linkedEntries,
-                links: link.links,
+                prompts: link.linkedEntries,
+                matches: link.links,
               })
             : "",
         ]
           .filter(Boolean)
           .join(" "),
       );
-      await loadStats();
-      await loadList(0, false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      importError = cause instanceof Error ? cause.message : String(cause);
     } finally {
+      // A failed link pass still leaves the imported entries committed, so the
+      // stats and list always reload to show whatever the import stored.
+      try {
+        await loadStats();
+      } catch (cause) {
+        const reason = cause instanceof Error ? cause.message : String(cause);
+        importError = importError || reason;
+      }
+      await loadList(0, false);
+      // The refresh clears the error state, so the import failure is restored
+      // last and stays visible next to the reloaded entries.
+      if (importError) setError(importError);
       setImporting(false);
     }
   }, [loadStats, loadList, t]);

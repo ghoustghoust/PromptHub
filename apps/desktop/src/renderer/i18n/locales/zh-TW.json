@@ -4917,7 +4917,7 @@
       "importing": "匯入中…",
       "imported": "已從 {{sources}} 個圖包匯入 {{count}} 條提示詞。",
       "skippedEntries": "另有 {{count}} 條沒有正向提示詞，已略過。",
-      "linked": "已將 {{entries}} 條語料關聯到 {{links}} 個詞條。",
+      "linked": "建鏈結果：{{prompts}} 條語料 / {{matches}} 個詞條匹配。",
       "useAsDraft": "設為底稿",
       "draftTitle": "底稿：{{title}}",
       "draftClear": "清除底稿",

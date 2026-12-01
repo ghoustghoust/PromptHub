@@ -4917,7 +4917,7 @@
       "importing": "インポート中…",
       "imported": "{{sources}} 個のパックから {{count}} 件のプロンプトをインポートしました。",
       "skippedEntries": "ポジティブプロンプトのない {{count}} 件はスキップしました。",
-      "linked": "{{entries}} 件のコーパスを {{links}} 件の語彙にリンクしました。",
+      "linked": "リンク結果：{{prompts}} 件のプロンプト / {{matches}} 件の語彙一致。",
       "useAsDraft": "下書きにする",
       "draftTitle": "下書き：{{title}}",
       "draftClear": "下書きをクリア",

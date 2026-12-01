@@ -4917,7 +4917,7 @@
       "importing": "Importando…",
       "imported": "Se importaron {{count}} prompts de {{sources}} paquete(s).",
       "skippedEntries": "Se omitieron {{count}} entradas sin prompt positivo.",
-      "linked": "{{entries}} prompts del corpus vinculados a {{links}} términos.",
+      "linked": "Pasada de vinculación: {{prompts}} prompts / {{matches}} coincidencias de términos.",
       "useAsDraft": "Usar como borrador",
       "draftTitle": "Borrador: {{title}}",
       "draftClear": "Borrar borrador",

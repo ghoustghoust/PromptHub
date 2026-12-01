@@ -145,4 +145,29 @@ describe("prompt corpus IPC", () => {
     expect(stored.count).toBe(1);
     db.close();
   });
+
+  it("surfaces a vocabulary relink failure while keeping the terms", async () => {
+    const { handlers, IPC_CHANNELS, db } = await setup();
+    db.exec(
+      "ALTER TABLE prompt_corpus_entries RENAME TO prompt_corpus_entries_offline",
+    );
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const response = (await handlers[IPC_CHANNELS.PROMPT_VOCAB_IMPORT_LEXICON](null, {
+        folderPath: root,
+      })) as Reply<unknown>;
+      expect(response.ok).toBe(false);
+      expect((response as Extract<Reply<unknown>, { ok: false }>).error.message).toMatch(
+        /relink/i,
+      );
+      expect(logged).toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+    const stored = db.prepare("SELECT en FROM prompt_terms WHERE en = 'bikini'").get() as
+      | { en: string }
+      | undefined;
+    expect(stored?.en).toBe("bikini");
+    db.close();
+  });
 });

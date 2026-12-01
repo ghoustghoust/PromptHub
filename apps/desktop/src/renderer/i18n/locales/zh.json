@@ -5075,7 +5075,7 @@
       "importing": "导入中…",
       "imported": "已从 {{sources}} 个图包导入 {{count}} 条提示词。",
       "skippedEntries": "另有 {{count}} 条没有正向提示词，已跳过。",
-      "linked": "已将 {{entries}} 条语料关联到 {{links}} 个词条。",
+      "linked": "建链结果：{{prompts}} 条语料 / {{matches}} 个词条匹配。",
       "useAsDraft": "设为底稿",
       "draftTitle": "底稿：{{title}}",
       "draftClear": "清除底稿",

@@ -4917,7 +4917,7 @@
       "importing": "Importiere…",
       "imported": "{{count}} Prompts aus {{sources}} Pack(s) importiert.",
       "skippedEntries": "{{count}} Einträge ohne positiven Prompt wurden übersprungen.",
-      "linked": "{{entries}} Korpus-Prompts mit {{links}} Begriffen verknüpft.",
+      "linked": "Verknüpfungslauf: {{prompts}} Prompts / {{matches}} Begriffsübereinstimmungen.",
       "useAsDraft": "Als Entwurf verwenden",
       "draftTitle": "Entwurf: {{title}}",
       "draftClear": "Entwurf löschen",

@@ -13,13 +13,27 @@ import type {
 import { importCorpusFolder } from "../services/prompt-corpus-service";
 import { importVocabularyFolder } from "../services/prompt-vocab-import-service";
 
+/** Logs the full failure chain; IPC replies only carry the top-level message. */
+function logOperationFailure(error: unknown): void {
+  if (!(error instanceof Error)) {
+    console.error("Prompt corpus IPC operation failed", String(error));
+    return;
+  }
+  console.error("Prompt corpus IPC operation failed", error.stack ?? error.message);
+  if (error.cause instanceof Error) {
+    console.error("Caused by", error.cause.stack ?? error.cause.message);
+  } else if (error.cause !== undefined) {
+    console.error("Caused by", String(error.cause));
+  }
+}
+
 async function reply<T>(
   operation: () => T | Promise<T>,
 ): Promise<PromptKnowledgeIPCReply<T>> {
   try {
     return { ok: true, data: await operation() };
   } catch (error) {
-    console.error("Prompt corpus IPC operation failed", error);
+    logOperationFailure(error);
     return {
       ok: false,
       error: {

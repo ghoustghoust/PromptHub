@@ -8,6 +8,7 @@ import type {
   PromptCorpusImportSkip,
   PromptCorpusImportWithLinksResult,
 } from "@prompthub/shared/types";
+import { describeJsonFailure } from "./json-parse-error";
 
 interface ParsedPack {
   sourceId: string;
@@ -148,10 +149,7 @@ export function scanCorpusFolder(folderPath: string): {
         packs.push(parsed);
       }
     } catch (cause) {
-      skipped.push({
-        file: name,
-        reason: cause instanceof Error ? cause.message : String(cause),
-      });
+      skipped.push({ file: name, reason: describeJsonFailure(cause) });
     }
   }
   return { packs, skipped };
@@ -197,6 +195,7 @@ export function importCorpusFolder(
     const reason = cause instanceof Error ? cause.message : String(cause);
     throw new Error(
       `Imported ${imported} corpus entries from ${sources.length} source(s), but term linking failed: ${reason}. Re-run the import to retry linking.`,
+      { cause },
     );
   }
 }

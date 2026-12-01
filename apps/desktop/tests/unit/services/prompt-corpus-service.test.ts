@@ -116,6 +116,20 @@ describe("prompt corpus import", () => {
     expect(corpus.list().items[0]?.positive).toBe("replaced");
   });
 
+  it("does not leak pack content into a skipped-file reason", () => {
+    fs.writeFileSync(
+      path.join(root, "leaky.json"),
+      '{"type":"pack","entries":[{"id":"a","tags":SUPERSECRETLEAK}]}',
+      "utf8",
+    );
+
+    const scanned = scanCorpusFolder(root);
+
+    expect(scanned.skipped).toHaveLength(1);
+    expect(scanned.skipped[0]?.reason).toMatch(/invalid JSON/i);
+    expect(scanned.skipped[0]?.reason).not.toContain("SECRETLEAK");
+  });
+
   it("rejects a folder with no usable packs", () => {
     write("not-a-pack.json", { hello: "world" });
     expect(() => importCorpusFolder(database, root)).toThrow(/No prompt packs found/);
@@ -186,6 +200,13 @@ describe("prompt corpus import", () => {
       expect(() => importCorpusFolder(corpusOnly, root)).toThrow(
         /term linking failed/i,
       );
+      let failure: Error | undefined;
+      try {
+        importCorpusFolder(corpusOnly, root);
+      } catch (error) {
+        failure = error as Error;
+      }
+      expect(failure?.cause).toBeInstanceOf(Error);
       const stored = corpusOnly
         .prepare("SELECT COUNT(*) AS count FROM prompt_corpus_entries")
         .get() as { count: number };

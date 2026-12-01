@@ -5462,6 +5462,7 @@
       "noIssues": "Keine Layout-Probleme gefunden.",
       "alignApplied": "{{count}} Boxen ausgerichtet.",
       "alignNoChange": "Boxen sind bereits ausgerichtet.",
+      "toolFailed": "Das Layout-Werkzeug ist fehlgeschlagen. Bitte erneut versuchen.",
       "previewTitle": "Layout-Vorschau",
       "previewHint": "Nur zur menschlichen Prüfung; das exportierte MOSS-Layout-JSON bleibt maßgeblich.",
       "previewCounts": "{{count}} Boxen in Zeichenreihenfolge.",

@@ -5855,6 +5855,7 @@
       "noIssues": "No layout issues found.",
       "alignApplied": "Aligned {{count}} boxes.",
       "alignNoChange": "Boxes are already aligned.",
+      "toolFailed": "The layout tool failed. Try again.",
       "previewTitle": "Layout preview",
       "previewHint": "Human review only; the exported MOSS layout JSON stays the source of truth.",
       "previewCounts": "{{count}} boxes in draw order.",

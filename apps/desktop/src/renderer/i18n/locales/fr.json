@@ -5463,6 +5463,7 @@
       "noIssues": "Aucun problème de mise en page.",
       "alignApplied": "{{count}} blocs alignés.",
       "alignNoChange": "Les blocs sont déjà alignés.",
+      "toolFailed": "L’outil de mise en page a échoué. Réessayez.",
       "previewTitle": "Aperçu de la mise en page",
       "previewHint": "Pour vérification humaine uniquement ; le JSON MOSS exporté reste la référence.",
       "previewCounts": "{{count}} blocs dans l'ordre de dessin.",

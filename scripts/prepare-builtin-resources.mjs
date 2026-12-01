@@ -73,7 +73,7 @@ const TOOLS = [
       required: ["termId"],
     },
     permissions: ["db:read"],
-    status: "planned",
+    status: "available",
   },
   {
     id: "moss.lint",

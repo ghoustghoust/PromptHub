@@ -5462,6 +5462,7 @@
       "noIssues": "レイアウトの問題は見つかりません。",
       "alignApplied": "{{count}} 個のボックスを整列しました。",
       "alignNoChange": "ボックスは整列済みです。",
+      "toolFailed": "レイアウトツールの実行に失敗しました。もう一度お試しください。",
       "previewTitle": "レイアウトプレビュー",
       "previewHint": "人による確認用です。出力される MOSS レイアウト JSON が正本です。",
       "previewCounts": "描画順に {{count}} 個のボックス。",

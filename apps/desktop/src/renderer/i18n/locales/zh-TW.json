@@ -5462,6 +5462,7 @@
       "noIssues": "沒有發現版面問題。",
       "alignApplied": "已對齊 {{count}} 個框體。",
       "alignNoChange": "框體已經對齊。",
+      "toolFailed": "佈局工具執行失敗，請重試。",
       "previewTitle": "版面預覽",
       "previewHint": "僅供人工檢查；匯出的 MOSS 版面 JSON 仍是最終結果。",
       "previewCounts": "共 {{count}} 個框體，依繪製順序。",

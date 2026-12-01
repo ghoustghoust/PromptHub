@@ -5462,6 +5462,7 @@
       "noIssues": "No se encontraron problemas de diseño.",
       "alignApplied": "{{count}} cajas alineadas.",
       "alignNoChange": "Las cajas ya están alineadas.",
+      "toolFailed": "La herramienta de diseño falló. Inténtalo de nuevo.",
       "previewTitle": "Vista previa del diseño",
       "previewHint": "Solo para revisión humana; el JSON MOSS exportado sigue siendo la referencia.",
       "previewCounts": "{{count}} cajas en orden de dibujo.",

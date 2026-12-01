@@ -5853,6 +5853,7 @@
       "noIssues": "没有发现版面问题。",
       "alignApplied": "已对齐 {{count}} 个框体。",
       "alignNoChange": "框体已经对齐。",
+      "toolFailed": "布局工具执行失败，请重试。",
       "previewTitle": "版面预览",
       "previewHint": "仅供人工检查；导出的 MOSS 版面 JSON 仍是最终结果。",
       "previewCounts": "共 {{count}} 个框体，按绘制顺序。",

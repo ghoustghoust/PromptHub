@@ -76,8 +76,11 @@ export function PromptOrchestratorPickerWorkspace({
 
   function showExamples(term: PromptVocabularySearchItem): void {
     setExamples({ term, loading: true, error: null, items: [] });
-    void window.api.promptCorpus
-      .termExamples({ termId: term.id, limit: 5 })
+    void window.api.builtinTool
+      .run<PromptCorpusEntry[]>({
+        id: "corpus.examples",
+        input: { termId: term.id, limit: 5 },
+      })
       .then((reply) => {
         if (reply.ok === false) {
           const message = reply.error.message;

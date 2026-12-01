@@ -2,8 +2,6 @@ import { ipcRenderer } from "electron";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
   DesktopPromptCorpusImportRequest,
-  DesktopPromptCorpusTermExamplesRequest,
-  PromptCorpusEntry,
   PromptCorpusImportResult,
   PromptCorpusListResult,
   PromptCorpusQuery,
@@ -23,9 +21,5 @@ export const promptCorpusApi = {
   importFolder: (request: DesktopPromptCorpusImportRequest) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_CORPUS_IMPORT, request) as Promise<
       PromptKnowledgeIPCReply<PromptCorpusImportResult>
-    >,
-  termExamples: (request: DesktopPromptCorpusTermExamplesRequest) =>
-    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_CORPUS_TERM_EXAMPLES, request) as Promise<
-      PromptKnowledgeIPCReply<PromptCorpusEntry[]>
     >,
 };

@@ -146,7 +146,9 @@ function createWindowApiDefaults() {
         ok: true,
         data: { imported: 0, skippedEntries: 0, sources: [], skipped: [] },
       }),
-      termExamples: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+    },
+    builtinTool: {
+      run: vi.fn().mockResolvedValue({ ok: true, data: [] }),
     },
     promptAsset: {
       list: vi.fn().mockResolvedValue({ ok: true, data: { items: [], total: 0 } }),

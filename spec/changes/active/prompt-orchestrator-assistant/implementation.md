@@ -1289,6 +1289,30 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   16px 以下的薄框向外扩展时优先保留刚对齐的公共边。保留用户绘制顺序，不自动把背景重排到最前；
   这一点与 `align_bboxes.py` 的“背景→前景排序”不同，该排序会改变用户语义顺序，故不采纳。
 
+#### 5.60 内置工具注册表与执行器（2026-12-01）
+
+- **注册表**：新增 `apps/desktop/src/main/services/builtin-tool-service.ts`；
+  `createBuiltinToolRegistry` 按 manifest 声明的 id 注册 handler，入口按 schema 子集
+  （object/string/number/integer/boolean/array、required、additionalProperties:false、properties、
+  minimum/maximum）校验输入，返回 `UNKNOWN_TOOL` / `INVALID_INPUT` / `TOOL_FAILED`。版面三工具在
+  schema 之后先过 `mossLayoutValidationError`；`corpus.examples` 复用 `parseTermExamplesRequest`
+  清理 null 字节并使用默认 5 条。
+- **IPC 与 preload**：新增 `builtin:tool:run` 通道与 `window.api.builtinTool.run<T>()`
+  （泛型 `BuiltinToolRunResult<T>`）；移除 `prompt:corpus:term-examples` 通道、preload
+  `promptCorpus.termExamples`、对应服务分支与共享请求类型，词条例句改由 `corpus.examples` 提供。
+- **界面**：版面画布的检查/对齐/预览改为异步工具调用，最新请求优先、过期回包丢弃，失败显示
+  `orchestrator.layout.toolFailed`，调用期间按钮与网格选择禁用；对齐仍提示移动数量、
+  `maxShiftPx` 与非 32 倍数画布的 8px 中心偏移提示。
+- **状态与契约**：`corpus.examples` 改为 `available`；`available` 表示有 handler 且有真实消费者，
+  `planned` 仅表示声明。新增单测读取 `resources/builtin/manifest.json`，断言 `available` id 集合
+  等于注册表 id 集合，且 `planned` 不在注册表。
+- **验证**：注册表 11 例、内置内容 5 例、语料服务 6 例；shared 122 例、core 版面 17 例；
+  `typecheck`、`typecheck:tests`、i18n 48 例、文件行数、改动 ESLint 与生产构建通过；Electron e2e
+  `orchestrator-layout-canvas-ui`（47.3s）与便携 `prompt-corpus`（29.8s、43.4s）3 例通过。
+- **边界**：`lexicon.search`、`corpus.search` 与 image.probe/verify、visual.scan 仍为 `planned`；
+  Quick 现有 `resolve_vocabulary/search_vocabulary` 暂不并入 manifest id；真实库 live 语料 e2e
+  （需 `PROMPTHUB_CORPUS_EXAMPLES_LIVE=1`）本次未运行。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

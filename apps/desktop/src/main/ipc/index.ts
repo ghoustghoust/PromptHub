@@ -55,6 +55,7 @@ import { registerPromptAssetIPC } from "./prompt-asset.ipc";
 import { registerPromptVisualIPC } from "./prompt-visual.ipc";
 import { registerPromptReferenceIPC } from "./prompt-reference.ipc";
 import { registerPromptCorpusIPC } from "./prompt-corpus.ipc";
+import { registerBuiltinToolIPC } from "./builtin-tool.ipc";
 import { registerPromptWritingPresetIPC } from "./prompt-writing-preset.ipc";
 import { registerLocalLlamaIPC } from "./local-llama.ipc";
 import { SkillInstaller } from "../services/skill-installer";
@@ -90,6 +91,7 @@ const REBINDABLE_DB_CHANNELS = [
   IPC_CHANNELS.PROMPT_ORCHESTRATOR_GENERATE_SKILL,
   IPC_CHANNELS.PROMPT_ORCHESTRATOR_SERIES,
   IPC_CHANNELS.PROMPT_ORCHESTRATOR_VOCABULARY_SEARCH,
+  IPC_CHANNELS.BUILTIN_TOOL_RUN,
   IPC_CHANNELS.PROMPT_KNOWLEDGE_PREVIEW,
   IPC_CHANNELS.PROMPT_KNOWLEDGE_COMMIT,
   IPC_CHANNELS.PROMPT_KNOWLEDGE_LIST,
@@ -631,6 +633,7 @@ function registerAllIpcGroups(
   registerIpcGroup("prompt-session", () => registerPromptSessionIPC(db));
   registerIpcGroup("prompt-reference", () => registerPromptReferenceIPC(db));
   registerIpcGroup("prompt-corpus", () => registerPromptCorpusIPC(db));
+  registerIpcGroup("builtin-tool", () => registerBuiltinToolIPC(db));
   registerIpcGroup("prompt-asset", () => registerPromptAssetIPC(db));
   registerIpcGroup("prompt-visual", () => registerPromptVisualIPC(db));
   registerIpcGroup("prompt-writing-presets", () =>

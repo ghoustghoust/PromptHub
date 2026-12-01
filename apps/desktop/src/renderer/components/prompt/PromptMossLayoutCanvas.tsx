@@ -18,17 +18,13 @@ import {
   XIcon,
 } from "lucide-react";
 import type {
+  PromptMossLayoutAlignment,
   PromptMossLayoutBox,
   PromptMossLayoutDiagnosticsResult,
   PromptMossLayoutDraft,
   PromptMossLayoutPreview,
   PromptMossNormalizedBBox,
 } from "@prompthub/shared/types";
-import {
-  alignMossLayoutBoxes,
-  diagnoseMossLayout,
-  previewMossLayout,
-} from "@prompthub/core/prompt-moss-layout-tools";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
@@ -109,6 +105,9 @@ export function PromptMossLayoutCanvas({
   const [diagnostics, setDiagnostics] = useState<PromptMossLayoutDiagnosticsResult | null>(null);
   const [layoutPreview, setLayoutPreview] = useState<PromptMossLayoutPreview | null>(null);
   const [toolNote, setToolNote] = useState("");
+  const [toolBusy, setToolBusy] = useState(false);
+  /** Latest tool call wins; replies from a superseded call are dropped. */
+  const toolRequestRef = useRef(0);
   const [alignShiftPx, setAlignShiftPx] = useState<number | null>(null);
   /** Model space is center-origin, so a canvas extent that is 16- but not 32-multiple is 8px off. */
   const [alignCenterOffset, setAlignCenterOffset] = useState(false);
@@ -152,40 +151,75 @@ export function PromptMossLayoutCanvas({
     };
   }
 
-  function runLayoutLint(): void {
-    setToolNote("");
+  async function runLayoutLint(): Promise<void> {
     setAlignShiftPx(null);
     setAlignCenterOffset(false);
-    setDiagnostics(diagnoseMossLayout(currentDraft()));
+    const result = await runLayoutTool<PromptMossLayoutDiagnosticsResult>(
+      "moss.lint",
+      { draft: currentDraft() },
+    );
+    if (result) setDiagnostics(result);
   }
 
-  function runLayoutAlign(): void {
-    try {
-      const result = alignMossLayoutBoxes(currentDraft(), alignGrid);
-      editor.setBoxes(result.draft.boxes);
-      setDiagnostics(null);
-      setAlignShiftPx(Math.round(result.maxShiftPx * 10) / 10);
-      setAlignCenterOffset(numericWidth % 32 !== 0 || numericHeight % 32 !== 0);
-      setToolNote(
-        result.adjusted.length > 0
-          ? t("orchestrator.layout.alignApplied", { count: result.adjusted.length })
-          : t("orchestrator.layout.alignNoChange"),
-      );
-    } catch (error) {
-      setAlignShiftPx(null);
-      setAlignCenterOffset(false);
-      setToolNote(error instanceof Error ? error.message : String(error));
-    }
+  async function runLayoutAlign(): Promise<void> {
+    setAlignShiftPx(null);
+    setAlignCenterOffset(false);
+    const width = numericWidth;
+    const height = numericHeight;
+    const result = await runLayoutTool<PromptMossLayoutAlignment>("layout.align", {
+      draft: currentDraft(),
+      gridPx: alignGrid,
+    });
+    if (!result) return;
+    editor.setBoxes(result.draft.boxes);
+    setDiagnostics(null);
+    setAlignShiftPx(Math.round(result.maxShiftPx * 10) / 10);
+    setAlignCenterOffset(width % 32 !== 0 || height % 32 !== 0);
+    setToolNote(
+      result.adjusted.length > 0
+        ? t("orchestrator.layout.alignApplied", { count: result.adjusted.length })
+        : t("orchestrator.layout.alignNoChange"),
+    );
   }
 
-  function openLayoutPreview(): void {
+  async function openLayoutPreview(): Promise<void> {
+    setAlignShiftPx(null);
+    setAlignCenterOffset(false);
+    const result = await runLayoutTool<PromptMossLayoutPreview>("layout.preview", {
+      draft: currentDraft(),
+    });
+    if (result) setLayoutPreview(result);
+  }
+
+  /**
+   * Runs one built-in layout tool through the main process. A reply is applied
+   * only while it is still the newest request, so a slow call cannot overwrite
+   * a newer canvas edit or diagnostic result.
+   */
+  async function runLayoutTool<T>(
+    id: string,
+    input: Record<string, unknown>,
+  ): Promise<T | null> {
+    const token = toolRequestRef.current + 1;
+    toolRequestRef.current = token;
+    setToolBusy(true);
+    setToolNote("");
     try {
-      setLayoutPreview(previewMossLayout(currentDraft()));
-      setToolNote("");
-      setAlignShiftPx(null);
-      setAlignCenterOffset(false);
+      const reply = await window.api.builtinTool.run<T>({ id, input });
+      if (token !== toolRequestRef.current) return null;
+      if (!reply.ok) {
+        setToolNote(t("orchestrator.layout.toolFailed"));
+        return null;
+      }
+      return reply.data;
     } catch (error) {
-      setToolNote(error instanceof Error ? error.message : String(error));
+      if (token === toolRequestRef.current) {
+        console.error("Built-in layout tool failed", id, error);
+        setToolNote(t("orchestrator.layout.toolFailed"));
+      }
+      return null;
+    } finally {
+      if (token === toolRequestRef.current) setToolBusy(false);
     }
   }
 
@@ -477,7 +511,7 @@ export function PromptMossLayoutCanvas({
               size="sm"
               variant="ghost"
               onClick={runLayoutLint}
-              disabled={isAssisting || editor.boxes.length === 0 || dimensionInvalid}
+              disabled={isAssisting || toolBusy || editor.boxes.length === 0 || dimensionInvalid}
               data-testid="layout-lint"
             >
               <ListChecksIcon className="h-3.5 w-3.5" />{t("orchestrator.layout.lint")}
@@ -496,7 +530,7 @@ export function PromptMossLayoutCanvas({
                   onChange={(value) => setAlignGrid(Number(value))}
                   ariaLabel={t("orchestrator.layout.alignGrid")}
                   presentation="compact"
-                  disabled={isAssisting}
+                  disabled={isAssisting || toolBusy}
                 />
               </div>
             </div>
@@ -504,7 +538,7 @@ export function PromptMossLayoutCanvas({
               size="sm"
               variant="ghost"
               onClick={runLayoutAlign}
-              disabled={isAssisting || editor.boxes.length === 0 || dimensionInvalid}
+              disabled={isAssisting || toolBusy || editor.boxes.length === 0 || dimensionInvalid}
               data-testid="layout-align"
             >
               <Wand2Icon className="h-3.5 w-3.5" />{t("orchestrator.layout.align")}
@@ -513,7 +547,7 @@ export function PromptMossLayoutCanvas({
               size="sm"
               variant="ghost"
               onClick={openLayoutPreview}
-              disabled={isAssisting || editor.boxes.length === 0 || dimensionInvalid}
+              disabled={isAssisting || toolBusy || editor.boxes.length === 0 || dimensionInvalid}
               data-testid="layout-preview"
             >
               <EyeIcon className="h-3.5 w-3.5" />{t("orchestrator.layout.preview")}

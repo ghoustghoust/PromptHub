@@ -93,8 +93,3 @@ export interface PromptCorpusTermLink {
 export interface DesktopPromptCorpusImportRequest {
   folderPath: string;
 }
-
-export interface DesktopPromptCorpusTermExamplesRequest {
-  termId: string;
-  limit?: number;
-}

@@ -40,6 +40,21 @@ export interface BuiltinContentManifest {
   entries: BuiltinContentEntry[];
 }
 
+/** One validated dispatch into a declared built-in tool. */
+export interface BuiltinToolRunRequest {
+  id: string;
+  input: unknown;
+}
+
+export type BuiltinToolErrorCode =
+  | "UNKNOWN_TOOL"
+  | "INVALID_INPUT"
+  | "TOOL_FAILED";
+
+export type BuiltinToolRunResult<T = unknown> =
+  | { ok: true; data: T }
+  | { ok: false; error: { code: BuiltinToolErrorCode; message: string } };
+
 export interface BuiltinInstallRecord {
   key: string;
   kind: BuiltinContentKind;

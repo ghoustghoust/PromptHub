@@ -1,13 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import sharp from "sharp";
-import type {
-  PromptReferenceItemPreview,
-  PromptReferenceStyleProfile,
-} from "../packages/shared/types/prompt-reference";
+import type { PromptReferenceItemPreview } from "../packages/shared/types/prompt-reference";
 import { previewReferenceLibrary } from "../apps/desktop/src/main/services/prompt-reference-service";
 import { isReferenceThumbnailSource } from "../apps/desktop/src/main/services/reference-thumbnail-path";
+import {
+  catalogVersion,
+  readThumbnailDigests,
+  type BuiltinReferenceCatalog,
+  type BuiltinReferenceCatalogEntry,
+} from "./builtin-reference-catalog";
 
 /**
  * Builds the bundled reference catalog from the editable color-card library.
@@ -18,16 +20,11 @@ import { isReferenceThumbnailSource } from "../apps/desktop/src/main/services/re
 
 const ROOT = path.resolve(__dirname, "..");
 const SOURCE_ROOT = path.join(ROOT, "prompt", "references", "director-style");
-const BUILTIN_REFERENCES = path.join(
-  ROOT,
-  "apps",
-  "desktop",
-  "resources",
-  "builtin",
-  "references",
-);
-const THUMBNAIL_DIR = path.join(BUILTIN_REFERENCES, "thumbs");
-const CATALOG_PATH = path.join(BUILTIN_REFERENCES, "catalog.json");
+/** Everything below this root is copied into the packaged app. */
+const BUILTIN_ROOT = path.join(ROOT, "apps", "desktop", "resources", "builtin");
+const REFERENCES_ROOT = path.join(BUILTIN_ROOT, "references");
+const THUMBNAIL_DIR = path.join(REFERENCES_ROOT, "thumbs");
+const CATALOG_PATH = path.join(REFERENCES_ROOT, "catalog.json");
 
 const THUMBNAIL_WIDTH = 320;
 const JPEG_QUALITY = 72;
@@ -37,28 +34,6 @@ const EXPECTED_ENTRY_COUNT = 200;
 const SAFE_DIRECTOR_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const OWNED_THUMBNAIL = /^[A-Za-z0-9][A-Za-z0-9_-]*\.jpg$/;
 
-export interface BuiltinReferenceCatalogEntry {
-  id: string;
-  directorId: string;
-  nameZh: string;
-  nameEn: string | null;
-  category: string;
-  nationality: string | null;
-  era: string | null;
-  summary: string;
-  palette: string[];
-  style: PromptReferenceStyleProfile;
-  /** Bundle-relative path inside resources/builtin. */
-  thumbnail: string;
-  sourceHash: string;
-}
-
-export interface BuiltinReferenceCatalog {
-  /** Content hash of the entries; changes only when the catalog changes. */
-  version: string;
-  entries: BuiltinReferenceCatalogEntry[];
-}
-
 function fail(message: string): never {
   throw new Error(`[builtin-references] ${message}`);
 }
@@ -67,11 +42,6 @@ function fail(message: string): never {
 function compareById(left: { id: string }, right: { id: string }): number {
   if (left.id === right.id) return 0;
   return left.id < right.id ? -1 : 1;
-}
-
-export function catalogVersion(entries: readonly BuiltinReferenceCatalogEntry[]): string {
-  const digest = createHash("sha256").update(JSON.stringify(entries), "utf8").digest("hex");
-  return `sha256:${digest}`;
 }
 
 function directoryBytes(directory: string): number {
@@ -92,19 +62,24 @@ function requireSourceRoot(): string {
 }
 
 /**
- * The bundle directory is generated, never authored. Refuse to write into a
- * path that escaped the builtin resources tree before touching any file.
+ * The bundle directory is generated, never authored. Every write target is
+ * resolved and checked against the packaged builtin root, so a bad constant or
+ * an escaping relative segment fails before any file is touched.
  */
-function requireOutputDirectories(): void {
-  const relative = path.relative(BUILTIN_REFERENCES, THUMBNAIL_DIR);
-  if (relative.startsWith("..") || path.isAbsolute(relative)) {
-    fail(`thumbnail directory escapes the builtin tree: ${THUMBNAIL_DIR}`);
+function assertInsideBuiltinRoot(target: string): string {
+  const resolved = path.resolve(target);
+  const relative = path.relative(BUILTIN_ROOT, resolved);
+  if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
+    fail(`write target is outside the builtin bundle: ${resolved}`);
   }
-  const catalogRelative = path.relative(BUILTIN_REFERENCES, CATALOG_PATH);
-  if (catalogRelative.startsWith("..") || path.isAbsolute(catalogRelative)) {
-    fail(`catalog path escapes the builtin tree: ${CATALOG_PATH}`);
-  }
-  fs.mkdirSync(THUMBNAIL_DIR, { recursive: true });
+  return resolved;
+}
+
+function requireOutputDirectories(): string {
+  const thumbnailDirectory = assertInsideBuiltinRoot(THUMBNAIL_DIR);
+  assertInsideBuiltinRoot(CATALOG_PATH);
+  fs.mkdirSync(thumbnailDirectory, { recursive: true });
+  return thumbnailDirectory;
 }
 
 function thumbFileName(directorId: string | undefined): string {
@@ -176,18 +151,19 @@ interface BuildSummary {
 
 async function buildCatalog(): Promise<BuildSummary> {
   const preview = previewReferenceLibrary(requireSourceRoot());
-  requireOutputDirectories();
+  const thumbnailDirectory = requireOutputDirectories();
 
   const entries: BuiltinReferenceCatalogEntry[] = [];
-  const keep = new Set<string>();
+  const targets = new Map<string, string>();
   for (const item of preview.items) {
     const fileName = thumbFileName(item.directorId);
     const sourcePath = item.thumbnailPath;
     if (!sourcePath || !isReferenceThumbnailSource(sourcePath) || !fs.existsSync(sourcePath)) {
       fail(`card has no usable thumbnail image: ${item.sourcePath}`);
     }
-    await writeThumbnail(sourcePath, path.join(THUMBNAIL_DIR, fileName));
-    keep.add(fileName);
+    const targetPath = assertInsideBuiltinRoot(path.join(thumbnailDirectory, fileName));
+    await writeThumbnail(sourcePath, targetPath);
+    targets.set(fileName, targetPath);
     entries.push(buildEntry(item, fileName));
   }
 
@@ -203,9 +179,10 @@ async function buildCatalog(): Promise<BuildSummary> {
     );
   }
 
-  const catalog: BuiltinReferenceCatalog = { version: catalogVersion(entries), entries };
+  const thumbnails = readThumbnailDigests(thumbnailDirectory, [...targets.keys()]);
+  const catalog: BuiltinReferenceCatalog = { version: catalogVersion(entries, thumbnails), entries };
   const catalogBytes = writeCatalog(catalog);
-  const staleRemoved = removeStaleThumbnails(keep);
+  const staleRemoved = removeStaleThumbnails(new Set(targets.keys()));
   const thumbnailBytes = directoryBytes(THUMBNAIL_DIR);
   if (thumbnailBytes > THUMBNAIL_BUDGET_BYTES) {
     console.warn(

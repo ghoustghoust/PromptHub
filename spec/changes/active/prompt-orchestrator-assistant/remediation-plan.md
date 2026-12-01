@@ -391,6 +391,7 @@ Expected: PASS。
 
 **Files:**
 - Create: `scripts/prepare-builtin-references.ts`（用 tsx 运行，复用导入服务的预览逻辑）
+- Create: `scripts/builtin-reference-catalog.ts`（catalog 类型与 `version` 契约，纯函数，供生成器与测试共用）
 - Create: `apps/desktop/resources/builtin/references/catalog.json`（生成物）
 - Create: `apps/desktop/resources/builtin/references/thumbs/*.jpg`（生成物，约 2.6MB）
 - Modify: `package.json`（`builtin:prepare` = 既有 manifest 生成 + 参考生成）
@@ -399,14 +400,14 @@ Expected: PASS。
 
 ```js
 import { previewReferenceLibrary } from "../apps/desktop/src/main/services/prompt-reference-service.ts";
-import { referenceThumbnailPath } from "../apps/desktop/src/main/services/reference-thumbnail-path.ts";
+import { catalogVersion, readThumbnailDigests } from "./builtin-reference-catalog.ts";
 import sharp from "sharp";
 
 const preview = previewReferenceLibrary("prompt/references/director-style");
 const entries = [];
 for (const item of preview.items) {
-  const target = referenceThumbnailPath(thumbsDir, item.thumbnailPath);
-  await sharp(item.thumbnailPath).rotate().resize({ width: 320, withoutEnlargement: true }).jpeg({ quality: 72 }).toFile(target);
+  const fileName = `${item.directorId}.jpg`;
+  await sharp(item.thumbnailPath).rotate().resize({ width: 320, withoutEnlargement: true }).jpeg({ quality: 72 }).toFile(path.join(thumbsDir, fileName));
   entries.push({
     id: `builtin-ref-${item.directorId}`,
     directorId: item.directorId,
@@ -418,12 +419,20 @@ for (const item of preview.items) {
     summary: item.summary,
     palette: item.palette,
     style: item.style,
-    thumbnail: `references/thumbs/${path.basename(target)}`,
+    thumbnail: `references/thumbs/${fileName}`,
     sourceHash: item.sourceHash,
   });
 }
-fs.writeFileSync(catalogPath, JSON.stringify({ version: 1, entries }, null, 2) + "\n");
+entries.sort(byId);
+const thumbnails = readThumbnailDigests(thumbsDir, entries.map((entry) => path.basename(entry.thumbnail)));
+fs.writeFileSync(catalogPath, JSON.stringify({ version: catalogVersion(entries, thumbnails), entries }, null, 2) + "\n");
 ```
+
+契约说明：
+
+- `version` 是 `sha256:` 内容哈希，输入为 `{ entries, thumbnails: [[name, sha256], ...] }`；`entries` 按 `id`、`thumbnails` 按文件名排序，不含时间戳或主机路径。缩略图字节进入版本，源图重新编码后即使卡片字段不变，版本也会改变，避免 Task 5b 跳过必要的重播种。
+- 缩略图文件名为 `<directorId>.jpg`；不复用 `referenceThumbnailPath()`（其文件名含绝对路径与 mtime，克隆后不可复现），该 helper 仍用于用户自有源图。
+- 生成器只写入 `apps/desktop/resources/builtin` 内的路径，写前逐项校验目标未越出该根。
 
 - [ ] **Step 2: 生成并核验**
 
@@ -434,7 +443,9 @@ Root script：
 ```
 
 Run: `pnpm builtin:prepare`
-Expected: `catalog.json` 200 条；`thumbs` 200 张；目录总大小 ≤5MB。
+Expected: `catalog.json` 200 条；`thumbs` 200 张；目录总大小 ≤5MB；重复运行版本与文件字节不变。
+
+`builtin:prepare` 依赖本地 `prompt/` 源树（`.gitignore` 未跟踪，干净克隆没有该目录）：源树存在时重新生成，否则该步骤在写入前失败，干净克隆直接打包已提交的 `resources/builtin/references`。
 
 - [ ] **Step 3: 提交点（需用户同意）**
 
@@ -454,8 +465,9 @@ Expected: `catalog.json` 200 条；`thumbs` 200 张；目录总大小 ≤5MB。
 
 **Interfaces:**
 - `seedBuiltinReferences(db, { resourcesPath, imagesDir, installedAt }): { inserted: number; skipped: boolean }`。
-- 参考记录 id 固定为 `builtin-ref-<directorId>`；`thumbnailPath` 存相对 images 目录的 `references/<file>.jpg`。
-- 安装记录复用 `builtin_content_installs`：`key="references:director-style"`，`kind="reference"`，`version=catalogVersion`，`sourceHash`/`targetHash` 用 catalog hash，`packId=null`；表无 CHECK 约束，无需迁移。
+- 参考记录 id 固定为 `builtin-ref-<directorId>`；复制 `references/thumbs/<directorId>.jpg`，`thumbnailPath` 存相对 images 目录的 `references/<directorId>.jpg`（不改名、不重新编码）。
+- 安装记录复用 `builtin_content_installs`：`key="references:director-style"`，`kind="reference"`，`version=catalogVersion`（`sha256:` 内容哈希，已覆盖缩略图字节），`sourceHash`/`targetHash` 用 catalog hash，`packId=null`；表无 CHECK 约束，无需迁移。
+- catalog 条目的 `nameEn`/`nationality`/`era` 可能为 `null`，种子按可空处理。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -473,8 +485,8 @@ it("copies thumbnails and seeds stable ids once", () => {
 
 - [ ] **Step 2: 实现与启动接线**
 
-- 读取 catalog；版本未变则跳过；
-- 复制缩略图到 `imagesDir/references`；
+- 读取 catalog；`version`（`sha256:` 内容哈希，含缩略图字节）与安装记录一致则跳过；
+- 复制 `references/thumbs/<directorId>.jpg` 到 `imagesDir/references`，文件名保持不变；
 - `PromptReferenceDB.saveItems` 写入（sourcePath 用 `builtin:director-style/<directorId>`；sourceHash 用 catalog hash）；
 - 启动顺序：`seedBuiltinContent(...)` 之后调用；异常只记录日志，不阻塞窗口。
 

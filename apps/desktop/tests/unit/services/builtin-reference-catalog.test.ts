@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
+import {
+  catalogVersion,
+  readThumbnailDigests,
+} from "../../../../../scripts/builtin-reference-catalog";
 
 /**
  * Guards the committed bundle produced by `pnpm builtin:prepare`. The catalog
@@ -15,7 +19,9 @@ const BUILTIN_DIR = path.resolve(REFERENCES_DIR, "..");
 const CATALOG_PATH = path.join(REFERENCES_DIR, "catalog.json");
 const THUMBNAIL_DIR = path.join(REFERENCES_DIR, "thumbs");
 const THUMBNAIL_BUDGET_BYTES = 5 * 1024 * 1024;
+const THUMBNAIL_WIDTH = 320;
 const EXPECTED_ENTRY_COUNT = 200;
+const STYLE_TEXT_FIELDS = ["lighting", "framing", "grading"] as const;
 const ENTRY_FIELDS = [
   "id",
   "directorId",
@@ -106,7 +112,18 @@ describe("bundled reference catalog", () => {
       expect(entry.era === null || entry.era.trim() !== "").toBe(true);
       expect(entry.palette.length).toBeGreaterThan(0);
       for (const hex of entry.palette) expect(hex).toMatch(/^#[0-9a-fA-F]{6}$/);
+      for (const key of STYLE_TEXT_FIELDS) {
+        const value = entry.style[key];
+        expect(value === undefined || value.trim() !== "").toBe(true);
+      }
       expect(Array.isArray(entry.style.avoid)).toBe(true);
+    }
+  });
+
+  it("documents the style fields every committed card declares", () => {
+    for (const key of STYLE_TEXT_FIELDS) {
+      const declared = catalog.entries.filter((entry) => entry.style[key] !== undefined);
+      expect(declared).toHaveLength(EXPECTED_ENTRY_COUNT);
     }
   });
 
@@ -125,10 +142,21 @@ describe("bundled reference catalog", () => {
     expect(directoryBytes(THUMBNAIL_DIR)).toBeLessThan(THUMBNAIL_BUDGET_BYTES);
   });
 
-  it("derives the version from the entries so a seed can detect changes", () => {
-    const expected =
-      "sha256:" +
-      createHash("sha256").update(JSON.stringify(catalog.entries), "utf8").digest("hex");
+  it("ships thumbnails at the bundled width", async () => {
+    for (const entry of catalog.entries) {
+      const metadata = await sharp(path.join(BUILTIN_DIR, entry.thumbnail)).metadata();
+      expect(metadata.format).toBe("jpeg");
+      expect(metadata.width).toBe(THUMBNAIL_WIDTH);
+    }
+  });
+
+  it("derives the version from the entries and the thumbnail bytes", () => {
+    const thumbnails = readThumbnailDigests(
+      THUMBNAIL_DIR,
+      catalog.entries.map((entry) => `${entry.directorId}.jpg`),
+    );
+    const expected = catalogVersion(catalog.entries, thumbnails);
     expect(catalog.version).toBe(expected);
+    expect(catalog.version).toMatch(/^sha256:[0-9a-f]{64}$/);
   });
 });

@@ -135,6 +135,8 @@ graphify-out/
 .qoder-credits/
 .qoder-input-files/
 .qoder-input-images/
+.userdata/
+.userdata-backup-*/
 /outputs/
 /prompt/
 /prompt-kb/

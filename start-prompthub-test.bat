@@ -1,12 +1,12 @@
 @echo off
 setlocal EnableExtensions
-title PromptHub - Native Test Launcher
+title PromptHub - Local Launcher
 cd /d "%~dp0"
 
 echo.
 echo [PromptHub] Pre-package native test launcher
 echo [PromptHub] This rebuilds and opens the current Electron workspace.
-echo [PromptHub] It uses isolated test data and does not modify the formal profile.
+echo [PromptHub] Data stays in this project under .userdata and is not stored in the system profile.
 echo.
 
 where node >nul 2>nul
@@ -74,13 +74,14 @@ if not exist "apps\desktop\out\renderer\index.html" (
   goto :failed
 )
 
-set "PROMPTHUB_TEST_ROOT=%TEMP%\qwenwork\PromptHub-native-manual-test"
+set "PROMPTHUB_TEST_ROOT=%~dp0.userdata"
 set "HOME=%PROMPTHUB_TEST_ROOT%\home"
 set "USERPROFILE=%PROMPTHUB_TEST_ROOT%\home"
 set "APPDATA=%PROMPTHUB_TEST_ROOT%\home\AppData\Roaming"
 set "LOCALAPPDATA=%PROMPTHUB_TEST_ROOT%\home\AppData\Local"
 set "PROMPTHUB_E2E=1"
 set "PROMPTHUB_E2E_USER_DATA_DIR=%PROMPTHUB_TEST_ROOT%\profile"
+set "PROMPTHUB_E2E_BUILTIN_SEED=1"
 set "NODE_ENV=production"
 set "ELECTRON_RUN_AS_NODE="
 
@@ -97,7 +98,7 @@ if not exist "%PROMPTHUB_E2E_USER_DATA_DIR%" mkdir "%PROMPTHUB_E2E_USER_DATA_DIR
 if errorlevel 1 goto :failed
 
 echo.
-echo [PromptHub] Test data: %PROMPTHUB_E2E_USER_DATA_DIR%
+echo [PromptHub] Project data: %PROMPTHUB_E2E_USER_DATA_DIR%
 echo [PromptHub] Starting the native application. Close its window to exit.
 echo.
 

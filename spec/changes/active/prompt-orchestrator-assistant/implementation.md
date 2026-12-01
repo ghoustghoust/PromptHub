@@ -1217,6 +1217,50 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **未完成**：其余 Skill 仅归档未内置；工具只落契约与清单，未实现执行；参考卡仍指向归档旧包，
   200 张补全在第 1 块；语料/词条统一在第 2 块。
 
+#### 5.57 语料/词条统一与编排器双栏（2026-12-01）
+
+- **数据**：`scripts/import-prompt-craft-lexicon.ts` 读取
+  `prompt/corpus/prompt-craft/lexicon/index.json`（8,780 条），过滤 artist/rating/质量词后得到
+  6,830 个唯一 tag；新增 `prompt_terms` 3,574 条与 `term_aliases` 6,422 条，其余约 3,256 条按
+  名称/别名合并到已有词条。`scripts/link-prompt-craft-corpus.ts` 按权重拆分 10,950 条语料的
+  positive tag，写入 `prompt_corpus_term_links` 117,452 条，覆盖 10,498 条语料。脚本只输出聚合
+  计数，不把语料或词条正文写入文档。
+- **服务与合约**：新增 `packages/core/src/prompt-craft-lexicon.ts` 与
+  `prompt-corpus-term-links.ts`；`PromptCorpusDB.examplesForTerm` 按链接返回例句；新增
+  `prompt:corpus:term-examples` IPC、preload `promptCorpus.termExamples` 与共享类型。
+- **界面**：Session 移除独立语料页签；编排器选材合并为同屏双栏——左列语料（设底稿、插入），
+  右列词条与合并预览；已选词条提供“例句”入口，例句面板展示真实语料并支持 Use as draft / Append。
+- **验证**：core 测试覆盖词表导入与链接幂等；desktop 服务单测与便携 e2e 覆盖语料导入、底稿、
+  合并预览、词条→例句；真实库隔离 live e2e 复用 `%APPDATA%/PromptHub/data/prompthub.db` 快照，
+  `backlighting` 解析到有链接的 `gen:lighting:…`（135 条），面板显示 5 条例句并把例句 Append 进
+  合并预览，截图 `outputs/corpus-examples-20261201/term-examples-real.png`。中文→英文抽样：
+  `逆光` 命中 `backlighting`。typecheck、typecheck:tests、生产构建与改动文件 ESLint 通过。
+- **边界**：同名词条可存在于不同来源/分类（如 `gen:lighting:…backlighting` 有语料链接，
+  `wb:style:backlighting` 无链接）；live e2e 按链接解析词条并切到所属字段，不依赖列表顺序。
+- **未完成**：200 张导演色卡与参考页重构在第 1 块；lint/align/preview 等工具实现在第 4 块。
+
+#### 5.58 导演色卡补齐与参考页重构（2026-12-01）
+
+- **数据**：`prompt/references/director-style` 预览 200/200，0 跳过、0 冲突，10 类各 20 张；导入服务同时识别
+  `reference_director_manifest.json` 与 `director-manifest.json`，无清单时从 `色卡主文档.md` 回退；200 张均解析出
+  director id、摘要与光影字段。
+- **缩略图**：320px / JPEG q72 生成到用户数据 `data/assets/images/references`，DB 存相对该目录的路径；参考图片协议
+  同时接受相对与绝对路径，并校验路径逃逸与扩展名，缩略图随用户数据整体迁移。真实库 200 张全部生成（5.6–20 KB）。
+- **身份保留**：提交时先按源路径、再按 director id 匹配已有记录；旧 80 条归档记录迁移到新源目录时保留 id 与创建
+  时间，新增 120 条，`prompt_reference_items` 共 200 条。导入前整库备份保留在任务临时目录
+  `prompthub-reference-import-20261201-141340`。
+- **参考页**：`PromptReferencePicker` 增加搜索/分类筛选、响应式网格、已选托盘（缩略图与名额）、独立预览（摘要、
+  Light/Framing/Grading/Avoid、色板）与窄窗纵向堆叠；查看详情与改变选择拆成两个动作。7 个语言补齐
+  `orchestrator.reference.*`。
+- **脚本**：新增 `scripts/import-director-references.ts`，复用服务预览并按同一命名生成缩略图，只输出聚合计数。
+- **验证**：参考服务 18 例、缩略图路径 2 例、协议 7 例、picker 2 例、参考媒体 1 例与 i18n 9 例通过；`typecheck`、
+  `typecheck:tests`、文件行数、改动 ESLint 与生产构建通过；真实库隔离 e2e 验证 200 张卡片全部加载
+  （naturalWidth>0）、预览与 1/3 托盘、重启后仍 200、复制用户数据并重签布局身份后仍 200；截图
+  `outputs/reference-library-200-20261201/reference-library-200.png`。
+- **边界**：外部移动用户数据需同步重签 `data/.layout-state.json` 与 `data/.authority-state.json` 的根身份，否则应用
+  拒绝启动或按发布记录恢复；源图仍在只读源目录，管理目录只保存压缩缩略图。
+- **未完成**：第 4 块工具实现（lint/align/preview 等）。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

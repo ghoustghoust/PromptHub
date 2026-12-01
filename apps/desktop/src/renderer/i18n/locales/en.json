@@ -5846,6 +5846,7 @@
       "align": "Align boxes",
       "alignGrid": "Align grid",
       "alignShift": "Max shift {{shift}}px.",
+      "alignCenterOffset": "Centered coordinates land on 8px offsets for this canvas size.",
       "preview": "Preview",
       "diagnosticsTitle": "Layout diagnostics",
       "diagnosticCounts": "{{errors}} errors · {{warnings}} warnings",

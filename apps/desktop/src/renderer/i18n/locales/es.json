@@ -5453,6 +5453,7 @@
       "align": "Alinear cajas",
       "alignGrid": "Cuadrícula de alineación",
       "alignShift": "Desplazamiento máximo {{shift}}px.",
+      "alignCenterOffset": "Con este tamaño de lienzo, las coordenadas centradas quedan desplazadas 8px.",
       "preview": "Vista previa",
       "diagnosticsTitle": "Diagnóstico del diseño",
       "diagnosticCounts": "{{errors}} errores · {{warnings}} avisos",

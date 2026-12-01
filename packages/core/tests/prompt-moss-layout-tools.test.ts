@@ -126,19 +126,68 @@ function compiledEdges(result: PromptMossLayoutDraft): number[] {
   return compiled.modelPrompt.items.flatMap((item) => item.bbox);
 }
 
+/** Top-left image pixel edges: what the preview draw, the grid authority. */
+function previewEdges(result: PromptMossLayoutDraft): number[] {
+  return previewMossLayout(result).boxes.flatMap((entry) => [
+    entry.rect.left,
+    entry.rect.top,
+    entry.rect.left + entry.rect.width,
+    entry.rect.top + entry.rect.height,
+  ]);
+}
+
+function expectOnGrid(edges: number[]): void {
+  for (const edge of edges) {
+    expect(Math.abs(edge - Math.round(edge))).toBeLessThan(1e-6);
+    expect(Math.abs(Math.round(edge) % 16)).toBe(0);
+  }
+}
+
 describe("alignMossLayoutBoxes", () => {
-  it("snaps edges to 16px multiples in compiled space", () => {
-    const source = draft([box("a", [3, 5, 203, 407])], 1024, 1024);
-    const result = alignMossLayoutBoxes(source, 16);
-    for (const value of compiledEdges(result.draft)) {
-      expect(Math.abs(value % 16)).toBe(0);
+  it("lands every top-left pixel edge on the 16px grid for square and wide canvases", () => {
+    const canvases: Array<[number, number]> = [
+      [1024, 1024],
+      [1360, 768],
+    ];
+    for (const [width, height] of canvases) {
+      const source = draft(
+        [box("a", [3, 5, 203, 407]), box("b", [611, 923, 998, 999])],
+        width,
+        height,
+      );
+      const result = alignMossLayoutBoxes(source, 16);
+      const edges = previewEdges(result.draft);
+      expect(edges).toHaveLength(8);
+      expectOnGrid(edges);
+      expect(result.maxShiftPx).toBeGreaterThan(0);
+      expect(result.maxShiftPx).toBeCloseTo(
+        expectedMaxShiftPx(result.adjusted, source.canvas),
+        6,
+      );
     }
-    expect(result.gridPx).toBe(16);
-    expect(result.maxShiftPx).toBeGreaterThan(0);
-    expect(result.maxShiftPx).toBeCloseTo(expectedMaxShiftPx(result.adjusted, source.canvas), 6);
   });
 
-  it("snaps edges to the 16px grid of the 1344x768 canvas", () => {
+  it("keeps compiled centered edges on the grid only for 32-multiple extents", () => {
+    // Center-origin space shifts every edge by extent / 2; 1024 and 768 are
+    // multiples of 32, so their offset stays a 16px multiple.
+    const square = alignMossLayoutBoxes(draft([box("a", [3, 5, 203, 407])], 1024, 1024), 16);
+    for (const value of compiledEdges(square.draft)) {
+      expect(Math.abs(value % 16)).toBe(0);
+    }
+
+    // 1360 is a multiple of 16 but not 32: the x offset is 8px, and the ruled
+    // contract is the top-left grid, so those centered edges are 8-off.
+    const wide = alignMossLayoutBoxes(draft([box("a", [3, 5, 203, 407])], 1360, 768), 16);
+    expectOnGrid(previewEdges(wide.draft));
+    for (const item of compileMossLayout(wide.draft, "layout").modelPrompt.items) {
+      expect(Math.abs(item.bbox[0] % 16)).toBe(0);
+      expect(Math.abs(item.bbox[2] % 16)).toBe(0);
+      expect(Math.abs(item.bbox[1] % 16)).toBe(8);
+      expect(Math.abs(item.bbox[3] % 16)).toBe(8);
+    }
+  });
+
+  it("keeps compiled edges on the 16px grid when both extents are 32-multiples", () => {
     const result = alignMossLayoutBoxes(
       draft([box("a", [77, 13, 611, 923]), box("b", [613, 927, 998, 999])], 1344, 768),
       16,
@@ -205,6 +254,30 @@ describe("alignMossLayoutBoxes", () => {
     expect(compiled.every((value) => Math.abs(value % 16) === 0)).toBe(true);
     expect(result.draft.boxes[0].bbox[2]).toBeLessThanOrEqual(1000);
     expect(result.draft.boxes[0].bbox[3]).toBeLessThanOrEqual(1000);
+  });
+
+  it("snaps an inset near-full background instead of skipping it", () => {
+    // 990x990 of a 1024 canvas is past the 98% diagnostic threshold, but only
+    // the exact [0,0,1000,1000] box is the full-bleed background. Both inset
+    // edges are ~5px in, so the nearest grid line is the canvas border.
+    const result = alignMossLayoutBoxes(draft([box("bg", [5, 5, 995, 995])]), 16);
+    expect(result.adjusted.map((entry) => entry.boxId)).toEqual(["bg"]);
+    const rect = previewMossLayout(result.draft).boxes[0].rect;
+    expect(rect).toEqual({ left: 0, top: 0, width: 1024, height: 1024 });
+    expectOnGrid(previewEdges(result.draft));
+  });
+
+  it("widens a thin box away from the seam it just aligned", () => {
+    const px = (value: number): number => (value / 1024) * 1000;
+    const source = draft([
+      box("thin", [px(490), 0, px(499), 1000]),
+      box("next", [px(505), 0, px(700), 1000]),
+    ]);
+    const result = alignMossLayoutBoxes(source, 16);
+    const [thin, next] = previewMossLayout(result.draft).boxes.map((entry) => entry.rect);
+    expect(thin.height).toBe(16);
+    expect(thin.top + thin.height).toBe(next.top);
+    expectOnGrid(previewEdges(result.draft));
   });
 
   it("rejects invalid drafts and grids outside 16-256 pixels", () => {

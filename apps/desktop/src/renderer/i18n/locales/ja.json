@@ -5453,6 +5453,7 @@
       "align": "ボックス整列",
       "alignGrid": "整列グリッド",
       "alignShift": "最大移動 {{shift}}px。",
+      "alignCenterOffset": "このキャンバスサイズでは、中心座標が 8px ずれます。",
       "preview": "プレビュー",
       "diagnosticsTitle": "レイアウト診断",
       "diagnosticCounts": "{{errors}} 件のエラー · {{warnings}} 件の警告",

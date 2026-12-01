@@ -110,9 +110,16 @@ export function PromptMossLayoutCanvas({
   const [layoutPreview, setLayoutPreview] = useState<PromptMossLayoutPreview | null>(null);
   const [toolNote, setToolNote] = useState("");
   const [alignShiftPx, setAlignShiftPx] = useState<number | null>(null);
+  /** Model space is center-origin, so a canvas extent that is 16- but not 32-multiple is 8px off. */
+  const [alignCenterOffset, setAlignCenterOffset] = useState(false);
   /** MOSS needs every edge on the 16px grid; 32px is a coarser optional step. */
   const [alignGrid, setAlignGrid] = useState<number>(MOSS_ALIGN_GRID_OPTIONS[0]);
   const stageHostRef = useRef<HTMLDivElement>(null);
+  /** The caveat describes the canvas it was aligned on, so a size edit clears it. */
+  useEffect(() => {
+    setAlignShiftPx(null);
+    setAlignCenterOffset(false);
+  }, [numericWidth, numericHeight]);
   /** Fit the stage to the visible area instead of a fixed max width. */
   const [stageSize, setStageSize] = useState<{ width: number; height: number } | null>(null);
   useEffect(() => {
@@ -148,6 +155,7 @@ export function PromptMossLayoutCanvas({
   function runLayoutLint(): void {
     setToolNote("");
     setAlignShiftPx(null);
+    setAlignCenterOffset(false);
     setDiagnostics(diagnoseMossLayout(currentDraft()));
   }
 
@@ -157,6 +165,7 @@ export function PromptMossLayoutCanvas({
       editor.setBoxes(result.draft.boxes);
       setDiagnostics(null);
       setAlignShiftPx(Math.round(result.maxShiftPx * 10) / 10);
+      setAlignCenterOffset(numericWidth % 32 !== 0 || numericHeight % 32 !== 0);
       setToolNote(
         result.adjusted.length > 0
           ? t("orchestrator.layout.alignApplied", { count: result.adjusted.length })
@@ -164,6 +173,7 @@ export function PromptMossLayoutCanvas({
       );
     } catch (error) {
       setAlignShiftPx(null);
+      setAlignCenterOffset(false);
       setToolNote(error instanceof Error ? error.message : String(error));
     }
   }
@@ -173,6 +183,7 @@ export function PromptMossLayoutCanvas({
       setLayoutPreview(previewMossLayout(currentDraft()));
       setToolNote("");
       setAlignShiftPx(null);
+      setAlignCenterOffset(false);
     } catch (error) {
       setToolNote(error instanceof Error ? error.message : String(error));
     }
@@ -525,7 +536,7 @@ export function PromptMossLayoutCanvas({
             </label>
           </div>
 
-          {(toolNote || alignShiftPx !== null) && (
+          {(toolNote || alignShiftPx !== null || alignCenterOffset) && (
             <div
               className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground"
               data-testid="layout-tool-note"
@@ -534,6 +545,11 @@ export function PromptMossLayoutCanvas({
               {alignShiftPx !== null && (
                 <span data-testid="layout-align-shift">
                   {t("orchestrator.layout.alignShift", { shift: alignShiftPx })}
+                </span>
+              )}
+              {alignCenterOffset && (
+                <span className="text-amber-600 dark:text-amber-400" data-testid="layout-align-caveat">
+                  {t("orchestrator.layout.alignCenterOffset")}
                 </span>
               )}
             </div>

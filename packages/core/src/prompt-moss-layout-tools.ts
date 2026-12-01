@@ -42,6 +42,11 @@ function isFullBleed(bbox: PromptMossNormalizedBBox): boolean {
   return area(bbox) >= CANVAS_AREA * FULL_BLEED_RATIO;
 }
 
+/** Only the literal whole-canvas box is exempt from alignment. */
+function isExactFullBleed(bbox: PromptMossNormalizedBBox): boolean {
+  return bbox[0] === 0 && bbox[1] === 0 && bbox[2] === 1000 && bbox[3] === 1000;
+}
+
 /** Union area by coordinate compression; box counts stay small. */
 function unionArea(boxes: PromptMossNormalizedBBox[]): number {
   const xs = [...new Set(boxes.flatMap((box) => [box[1], box[3]]))].sort((a, b) => a - b);
@@ -307,11 +312,59 @@ function seamAnchor(
   return anchor;
 }
 
-/** MOSS drops boxes under one latent cell; widen slivers on the grid instead. */
-function ensureMinSpan(start: number, end: number, extent: number): [number, number] {
+/** True when another box edge sits within the seam tolerance of this one. */
+function sharesSeam(
+  pixel: number,
+  candidates: readonly EdgeCandidate[],
+  tolerancePx: number,
+  boxIndex: number,
+): boolean {
+  return candidates.some(
+    (candidate) =>
+      candidate.boxIndex !== boxIndex && Math.abs(candidate.value - pixel) <= tolerancePx,
+  );
+}
+
+/**
+ * MOSS drops boxes under one latent cell; widen slivers on the grid instead.
+ * Widening keeps the end edge when that edge is a shared seam, so a sliver
+ * never grows through the neighbor it was just aligned with.
+ */
+function ensureMinSpan(
+  start: number,
+  end: number,
+  extent: number,
+  keepEnd = false,
+): [number, number] {
   if (end - start >= MIN_ALIGN_SIZE_PX) return [start, end];
+  if (keepEnd && end - MIN_ALIGN_SIZE_PX >= 0) return [end - MIN_ALIGN_SIZE_PX, end];
   if (start + MIN_ALIGN_SIZE_PX <= extent) return [start, start + MIN_ALIGN_SIZE_PX];
   return [Math.max(0, extent - MIN_ALIGN_SIZE_PX), extent];
+}
+
+/** Snaps one axis: neighbor seams first, then the grid, then the minimum span. */
+function snapAxis(
+  start: number,
+  end: number,
+  candidates: readonly EdgeCandidate[],
+  extent: number,
+  gridPx: number,
+  boxIndex: number,
+): [number, number] {
+  const tolerance = gridPx / 2;
+  const snappedStart = snapPixelEdge(
+    seamAnchor(start, candidates, tolerance, boxIndex),
+    extent,
+    gridPx,
+  );
+  const snappedEnd = snapPixelEdge(
+    seamAnchor(end, candidates, tolerance, boxIndex),
+    extent,
+    gridPx,
+  );
+  const keepEnd = sharesSeam(end, candidates, tolerance, boxIndex) &&
+    !sharesSeam(start, candidates, tolerance, boxIndex);
+  return ensureMinSpan(snappedStart, snappedEnd, extent, keepEnd);
 }
 
 function pixelShift(from: PixelEdges, to: PixelEdges): number {
@@ -324,9 +377,10 @@ function pixelShift(from: PixelEdges, to: PixelEdges): number {
 }
 
 /**
- * Snaps boxes to the MOSS pixel grid, widening slivers to one 16px cell and
- * flushing edges that are within half a cell of a neighbor. Captions, text,
- * flags and draw order are preserved: backgrounds are never reordered.
+ * Snaps boxes to the MOSS 16px pixel grid in top-left image space, widening
+ * slivers to one 16px cell and flushing edges that are within half a cell of a
+ * neighbor. Captions, text, flags and draw order are preserved: backgrounds are
+ * never reordered, and only the exact whole-canvas box is left untouched.
  */
 export function alignMossLayoutBoxes(
   draft: PromptMossLayoutDraft,
@@ -340,7 +394,6 @@ export function alignMossLayoutBoxes(
     );
   }
   const canvas = draft.canvas;
-  const tolerance = gridPx / 2;
   const rawEdges = draft.boxes.map((box) => pixelEdges(box.bbox, canvas));
   const vertical: EdgeCandidate[] = rawEdges.flatMap((edges, boxIndex) => [
     { value: edges.left, boxIndex },
@@ -353,17 +406,23 @@ export function alignMossLayoutBoxes(
   const adjusted: PromptMossLayoutAlignmentChange[] = [];
   let maxShiftPx = 0;
   const boxes = draft.boxes.map((box, boxIndex) => {
-    if (isFullBleed(box.bbox)) return box;
+    if (isExactFullBleed(box.bbox)) return box;
     const raw = rawEdges[boxIndex];
-    const [top, bottom] = ensureMinSpan(
-      snapPixelEdge(seamAnchor(raw.top, horizontal, tolerance, boxIndex), canvas.height, gridPx),
-      snapPixelEdge(seamAnchor(raw.bottom, horizontal, tolerance, boxIndex), canvas.height, gridPx),
+    const [top, bottom] = snapAxis(
+      raw.top,
+      raw.bottom,
+      horizontal,
       canvas.height,
+      gridPx,
+      boxIndex,
     );
-    const [left, right] = ensureMinSpan(
-      snapPixelEdge(seamAnchor(raw.left, vertical, tolerance, boxIndex), canvas.width, gridPx),
-      snapPixelEdge(seamAnchor(raw.right, vertical, tolerance, boxIndex), canvas.width, gridPx),
+    const [left, right] = snapAxis(
+      raw.left,
+      raw.right,
+      vertical,
       canvas.width,
+      gridPx,
+      boxIndex,
     );
     const bbox: PromptMossNormalizedBBox = [
       fromPixelEdge(top, canvas.height),

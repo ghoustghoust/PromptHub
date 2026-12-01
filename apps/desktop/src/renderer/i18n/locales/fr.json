@@ -5454,6 +5454,7 @@
       "align": "Aligner les blocs",
       "alignGrid": "Grille d’alignement",
       "alignShift": "Déplacement max {{shift}}px.",
+      "alignCenterOffset": "Pour cette taille de canevas, les coordonnées centrées se décalent de 8px.",
       "preview": "Aperçu",
       "diagnosticsTitle": "Diagnostic de mise en page",
       "diagnosticCounts": "{{errors}} erreurs · {{warnings}} avertissements",

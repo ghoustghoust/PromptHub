@@ -5844,6 +5844,7 @@
       "align": "对齐框体",
       "alignGrid": "对齐网格",
       "alignShift": "最大位移 {{shift}}px。",
+      "alignCenterOffset": "该画布尺寸下，中心坐标会落在 8px 偏移上。",
       "preview": "预览",
       "diagnosticsTitle": "版面诊断",
       "diagnosticCounts": "{{errors}} 个错误 · {{warnings}} 个警告",

@@ -77,16 +77,52 @@ test("the layout canvas fits the visible area and starts empty", async () => {
     await page.getByTestId("layout-add-object").click();
     await page.getByTestId("layout-add-text").click();
     await page.getByTestId("layout-box-text").fill("PROMPTHUB LAYOUT");
+
+    const editor = page.getByTestId("moss-layout-editor");
+    const canvasWidthInput = editor.getByLabel("Canvas width", { exact: true });
+    const canvasHeightInput = editor.getByLabel("Canvas height", { exact: true });
+
+    // Preview rectangles are top-left canvas pixels, the grid the Python
+    // authority snaps, so every edge must be an exact 16px multiple.
+    const previewEdges = async (): Promise<number[]> => {
+      await page.getByTestId("layout-preview").click();
+      const dialog = page.getByTestId("layout-preview-dialog");
+      await expect(dialog).toBeVisible();
+      const image = page.getByTestId("layout-preview-image");
+      await expect(image).toHaveAttribute("src", /^data:image\/svg\+xml/);
+      const src = (await image.getAttribute("src")) ?? "";
+      const svg = decodeURIComponent(src.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""));
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      const rects = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)];
+      expect(rects.length).toBeGreaterThan(0);
+      return rects.flatMap((match) => {
+        const [x, y, width, height] = match.slice(1).map(Number);
+        return [x, y, x + width, y + height];
+      });
+    };
+    const offGrid = (edges: number[]): number[] =>
+      edges.filter(
+        (edge) => Math.abs(edge - Math.round(edge)) > 1e-6 || Math.round(edge) % 16 !== 0,
+      );
+
     await page.getByTestId("layout-lint").click();
     const diagnostics = page.getByTestId("layout-diagnostics-panel");
     await expect(diagnostics).toBeVisible();
     await expect(diagnostics).toContainText("0 errors");
     const diagnosticText = await diagnostics.innerText();
+
+    // 1024x1024: both extents are 32-multiples, so top-left edges land on 16 and
+    // the center-origin compiled coordinates do too. No offset caveat here.
     await page.getByTestId("layout-align").click();
     const note = page.getByTestId("layout-tool-note");
     await expect(note).toBeVisible();
     await expect(note).toContainText("Aligned");
     await expect(page.getByTestId("layout-align-shift")).toContainText("px");
+    await expect(page.getByTestId("layout-align-caveat")).toHaveCount(0);
+    const alignNote = await note.innerText();
+    const squareOffGrid = offGrid(await previewEdges());
+    expect(squareOffGrid).toEqual([]);
 
     // The toolbar offers the MOSS grid plus a coarser 32px step.
     const gridSelect = page.getByTestId("layout-align-grid");
@@ -96,33 +132,31 @@ test("the layout canvas fits the visible area and starts empty", async () => {
     await expect(gridSelect).toContainText("32px");
     await page.getByTestId("layout-align").click();
     await expect(note).toContainText("Aligned");
-    const alignNote = await note.innerText();
 
-    await page.getByTestId("layout-preview").click();
-    await expect(page.getByTestId("layout-preview-dialog")).toBeVisible();
-    const previewImage = page.getByTestId("layout-preview-image");
-    await expect(previewImage).toHaveAttribute("src", /^data:image\/svg\+xml/);
-    // Preview rectangles are canvas pixels, so every edge must sit on the 16px grid.
-    const previewSrc = (await previewImage.getAttribute("src")) ?? "";
-    const svg = decodeURIComponent(previewSrc.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""));
-    const rects = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)];
-    expect(rects.length).toBeGreaterThan(0);
-    const offGrid: number[] = [];
-    for (const match of rects) {
-      const [x, y, width, height] = match.slice(1).map(Number);
-      for (const edge of [x, y, x + width, y + height]) {
-        if (Math.abs(edge - Math.round(edge)) > 1e-6 || Math.round(edge) % 16 !== 0) {
-          offGrid.push(edge);
-        }
-      }
-    }
-    expect(offGrid).toEqual([]);
+    // 1360x768: 1360 is a multiple of 16 but not 32, so the top-left grid still
+    // lands on 16 while centered compiled coordinates are 8px off. The UI must
+    // say so instead of implying a 16px centered grid.
+    await gridSelect.locator("button").click();
+    await page.getByRole("option", { name: "16px" }).click();
+    await canvasWidthInput.fill("1360");
+    await canvasHeightInput.fill("768");
+    await page.getByTestId("layout-align").click();
+    const caveat = page.getByTestId("layout-align-caveat");
+    await expect(caveat).toBeVisible();
+    await expect(caveat).toContainText("8px");
+    const caveatText = await caveat.innerText();
+    const wideNote = await note.innerText();
+    const wideOffGrid = offGrid(await previewEdges());
+    expect(wideOffGrid).toEqual([]);
+
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("layout-preview-dialog")).toHaveCount(0);
     report.tools = {
       diagnosticText,
       alignNote,
-      offGrid,
+      wideNote,
+      caveatText,
+      offGrid: [...squareOffGrid, ...wideOffGrid],
       lint: true,
       align: true,
       preview: true,

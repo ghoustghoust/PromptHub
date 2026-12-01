@@ -5453,6 +5453,7 @@
       "align": "Boxen ausrichten",
       "alignGrid": "Ausrichtungsraster",
       "alignShift": "Maximale Verschiebung {{shift}}px.",
+      "alignCenterOffset": "Bei dieser Leinwandgröße liegen zentrierte Koordinaten um 8px versetzt.",
       "preview": "Vorschau",
       "diagnosticsTitle": "Layout-Diagnose",
       "diagnosticCounts": "{{errors}} Fehler · {{warnings}} Warnungen",

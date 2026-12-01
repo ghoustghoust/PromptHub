@@ -45,6 +45,18 @@ function entry(entryId: string, positive: string) {
   };
 }
 
+function seedLinkedCorpus(): { db: DatabaseAdapter.Database; corpus: PromptCorpusDB } {
+  database
+    .prepare(
+      `INSERT INTO prompt_corpus_entries (
+         id, source_id, source_title, entry_id, title, positive, imported_at
+       ) VALUES (?, ?, ?, ?, ?, ?, 1)`,
+    )
+    .run("entry-1", "source-a", "Source A", "entry-1", "Entry 1", "backlighting");
+  linkPromptCorpusTerms(database);
+  return { db: database, corpus };
+}
+
 describe("corpus term links", () => {
   it("links only stored, non-excluded terms and keeps weighted groups intact", () => {
     corpus.replaceSource("pack", "Pack", [
@@ -80,5 +92,16 @@ describe("corpus term links", () => {
       .prepare("SELECT COUNT(*) AS count FROM prompt_corpus_term_links")
       .get() as { count: number };
     expect(count.count).toBe(2);
+  });
+
+  it("removes links when a source stops matching", () => {
+    const { db, corpus } = seedLinkedCorpus();
+    expect(corpus.examplesForTerm("term-backlight")).toHaveLength(1);
+    db.prepare(
+      "UPDATE prompt_corpus_entries SET positive = 'portrait only' WHERE id = 'entry-1'",
+    ).run();
+    const result = linkPromptCorpusTerms(db);
+    expect(corpus.examplesForTerm("term-backlight")).toHaveLength(0);
+    expect(result.sources.find((s) => s.sourceId === "source-a")?.links).toBe(0);
   });
 });

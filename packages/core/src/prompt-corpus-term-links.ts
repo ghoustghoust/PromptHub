@@ -161,7 +161,9 @@ export function linkPromptCorpusTerms(db: Database.Database): CorpusTermLinkResu
   }
   for (const [sourceId, count] of sourceEntries) {
     if (bySource.has(sourceId)) continue;
-    sources.push({ sourceId, entries: count, linkedEntries: 0, links: 0 });
+    const inserted = corpus.replaceTermLinks(sourceId, []);
+    links += inserted;
+    sources.push({ sourceId, entries: count, linkedEntries: 0, links: inserted });
   }
   return { entries: entries.length, linkedEntries, links, sources };
 }

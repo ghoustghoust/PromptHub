@@ -5467,7 +5467,7 @@
       "previewHint": "人による確認用です。出力される MOSS レイアウト JSON が正本です。",
       "previewCounts": "描画順に {{count}} 個のボックス。",
       "issues": {
-        "structure": "レイアウト構造が無効です。",
+        "structure": "レイアウト構造が無効です：{{detail}}",
         "overlap": "{{box}} と {{other}} が大きく重なっています。",
         "coverage": "ボックスがキャンバスの {{percent}}% を覆っています。",
         "caption": "{{box}} に説明がありません。",

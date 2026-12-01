@@ -1,5 +1,5 @@
 import { act, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import type {
   BuiltinToolRunRequest,
@@ -138,7 +138,34 @@ describe("PromptMossLayoutCanvas tool replies", () => {
     expect(screen.queryByTestId("layout-tool-note")).toBeNull();
   });
 
+  it("shows the structural detail inside localized diagnostic copy", async () => {
+    const { pending } = installDeferredTool();
+    const { editor, Harness } = createHarness();
+    await renderWithI18n(<Harness />);
+    await act(async () => editor().addBox("object"));
+    await act(async () => screen.getByTestId("layout-lint").click());
+
+    const detail = "layout.boxes[0].bbox must be normalized yxyx coordinates from 0 to 1000 ".repeat(3);
+    await reply(pending[0], {
+      ok: true,
+      data: {
+        valid: false,
+        errors: 1,
+        warnings: 0,
+        diagnostics: [{ severity: "error", code: "structure", message: detail, details: { detail } }],
+      },
+    });
+
+    const panel = screen.getByTestId("layout-diagnostics-panel");
+    expect(panel.textContent).toContain("The layout is structurally invalid:");
+    expect(panel.textContent).toContain("layout.boxes[0].bbox must be normalized yxyx coordinates");
+    // One long server message must not stretch the panel out of the viewport.
+    expect(panel.textContent).not.toContain("1000 ".repeat(3));
+    expect(panel.textContent).toContain("…");
+  });
+
   it("clears an earlier lint result when the next lint call fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { pending } = installDeferredTool();
     const { editor, Harness } = createHarness();
     await renderWithI18n(<Harness />);
@@ -156,9 +183,18 @@ describe("PromptMossLayoutCanvas tool replies", () => {
 
     expect(screen.queryByTestId("layout-diagnostics-panel")).toBeNull();
     expect(screen.getByText("The layout tool failed. Try again.")).toBeTruthy();
+    // The raw tool message is logged, never rendered as user-facing copy.
+    expect(screen.queryByText(/lint exploded/)).toBeNull();
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Built-in layout tool returned an error",
+      "moss.lint",
+      { code: "TOOL_FAILED", message: "lint exploded" },
+    );
+    errorSpy.mockRestore();
   });
 
   it("closes an earlier preview when the next preview call fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { pending } = installDeferredTool();
     const { editor, Harness } = createHarness();
     await renderWithI18n(<Harness />);
@@ -177,5 +213,8 @@ describe("PromptMossLayoutCanvas tool replies", () => {
       error: { code: "TOOL_FAILED", message: "preview exploded" },
     });
     expect(screen.queryByTestId("layout-preview-dialog")).toBeNull();
+    expect(screen.getByText("The layout tool failed. Try again.")).toBeTruthy();
+    expect(screen.queryByText(/preview exploded/)).toBeNull();
+    errorSpy.mockRestore();
   });
 });

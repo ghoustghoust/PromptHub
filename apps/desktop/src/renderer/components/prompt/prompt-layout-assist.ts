@@ -31,6 +31,18 @@ export function applyCaptionsToBoxes(
 }
 
 /**
+ * Keeps a raw tool detail readable inside one diagnostic line.
+ *
+ * Structural checks report the failing field in English (for example
+ * `layout.boxes[3].bbox ...`); the localized copy carries that detail, so it is
+ * clipped instead of letting one long message push the panel around.
+ */
+export function truncateLayoutDetail(value: string, max = 120): string {
+  const clean = value.replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+/**
  * Freezes the exact draft a layout tool was called with.
  *
  * The editor keeps producing new draft objects while a tool runs, so the reply

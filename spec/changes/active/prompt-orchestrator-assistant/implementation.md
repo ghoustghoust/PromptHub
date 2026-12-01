@@ -1319,6 +1319,20 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   Quick 现有 `resolve_vocabulary/search_vocabulary` 暂不并入 manifest id；真实库 live 语料 e2e
   （需 `PROMPTHUB_CORPUS_EXAMPLES_LIVE=1`）本次未运行。
 
+#### 5.61 版面诊断细节与真实窗口断言（2026-12-01）
+
+- **诊断细节**：`diagnoseMossLayout` 的结构错误带上 `details.detail`（原始校验文本），7 个语言的
+  `issues.structure` 改为 `… {{detail}}`；界面把 `detail` 折叠为单行并在 120 字符处截断，
+  避免一条超长校验信息撑开面板，其余诊断文案未改。
+- **失败提示**：结构校验或工具执行失败时界面只显示本地化 `orchestrator.layout.toolFailed`，
+  `ok: false` 的返回整条 `console.error` 记录（含工具 id），原始英文不进入界面；异常分支保持原日志。
+- **验证**：core 版面工具 18 例与既有版面 6 例、画布组件 7 例、辅助纯函数 14 例、注册表 14 例、
+  编排器版面 7 例、版面编辑器 4 例；`typecheck`、`typecheck:tests`、i18n 冒烟 9 例、文件行数、
+  改动 ESLint 与生产构建通过；Electron e2e 断言诊断首条为 `Box 1 has no visual description.`、
+  点击诊断选中对应框体、对齐后诊断面板关闭且提示匹配 `Aligned N boxes`、预览图片 `naturalWidth > 0`。
+- **边界**：结构错误的 `detail` 保持英文契约字段路径（如 `layout.boxes[3].bbox`），通用文案本地化；
+  分发/导入与去重清理不在本次范围。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

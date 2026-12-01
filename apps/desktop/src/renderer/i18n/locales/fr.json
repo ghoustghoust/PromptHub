@@ -5468,7 +5468,7 @@
       "previewHint": "Pour vérification humaine uniquement ; le JSON MOSS exporté reste la référence.",
       "previewCounts": "{{count}} blocs dans l'ordre de dessin.",
       "issues": {
-        "structure": "La structure de la mise en page est invalide.",
+        "structure": "La structure de la mise en page est invalide : {{detail}}",
         "overlap": "{{box}} chevauche fortement {{other}}.",
         "coverage": "Les blocs couvrent {{percent}} % du canevas.",
         "caption": "{{box}} n'a pas de description.",

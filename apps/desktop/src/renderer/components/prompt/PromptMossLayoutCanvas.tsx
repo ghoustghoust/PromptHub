@@ -31,7 +31,11 @@ import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 import type { useMossLayoutEditor } from "./useMossLayoutEditor";
-import { isSameLayoutDraft, snapshotLayoutDraft } from "./prompt-layout-assist";
+import {
+  isSameLayoutDraft,
+  snapshotLayoutDraft,
+  truncateLayoutDetail,
+} from "./prompt-layout-assist";
 import { MOSS_ASPECT_RATIOS, MOSS_MEGAPIXEL_OPTIONS, MOSS_RECOMMENDED_MEGAPIXELS, mossResolution } from "./prompt-orchestrator-catalog";
 
 type Editor = ReturnType<typeof useMossLayoutEditor>;
@@ -235,7 +239,9 @@ export function PromptMossLayoutCanvas({
       const reply = await window.api.builtinTool.run<T>({ id, input });
       if (token !== toolRequestRef.current) return { status: "stale" };
       if (!isSameLayoutDraft(sentDraft, draftRef.current)) return { status: "stale" };
-      if (!reply.ok) {
+      if (reply.ok === false) {
+        // The note stays localized; the failing tool message belongs in the log.
+        console.error("Built-in layout tool returned an error", id, reply.error);
         setToolNote(t("orchestrator.layout.toolFailed"));
         return { status: "failed" };
       }
@@ -652,6 +658,9 @@ export function PromptMossLayoutCanvas({
                         : {}),
                       ...(typeof entry.details?.other === "string"
                         ? { other: boxLabel(entry.details.other) }
+                        : {}),
+                      ...(typeof entry.details?.detail === "string"
+                        ? { detail: truncateLayoutDetail(entry.details.detail) }
                         : {}),
                     };
                     return (

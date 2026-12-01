@@ -5860,7 +5860,7 @@
       "previewHint": "Human review only; the exported MOSS layout JSON stays the source of truth.",
       "previewCounts": "{{count}} boxes in draw order.",
       "issues": {
-        "structure": "The layout is structurally invalid.",
+        "structure": "The layout is structurally invalid: {{detail}}",
         "overlap": "{{box}} overlaps {{other}} heavily.",
         "coverage": "Boxes cover {{percent}}% of the canvas.",
         "caption": "{{box}} has no visual description.",

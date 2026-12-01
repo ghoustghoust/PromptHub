@@ -223,7 +223,9 @@ export function diagnoseMossLayout(
       valid: false,
       errors: 1,
       warnings: 0,
-      diagnostics: [{ severity: "error", code: "structure", message: structural }],
+      diagnostics: [
+        { severity: "error", code: "structure", message: structural, details: { detail: structural } },
+      ],
     };
   }
   // Validation above proves the draft shape; the cast only restores the type.

@@ -90,6 +90,11 @@ test("the layout canvas fits the visible area and starts empty", async () => {
       await expect(dialog).toBeVisible();
       const image = page.getByTestId("layout-preview-image");
       await expect(image).toHaveAttribute("src", /^data:image\/svg\+xml/);
+      // The src attribute lands before the browser has decoded the SVG, so the
+      // measured rects are only trustworthy once the image has real pixels.
+      await expect
+        .poll(async () => image.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
       const src = (await image.getAttribute("src")) ?? "";
       const svg = decodeURIComponent(src.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""));
       await page.keyboard.press("Escape");
@@ -110,17 +115,36 @@ test("the layout canvas fits the visible area and starts empty", async () => {
     const diagnostics = page.getByTestId("layout-diagnostics-panel");
     await expect(diagnostics).toBeVisible();
     await expect(diagnostics).toContainText("0 errors");
+    // Box 1 is the empty-caption object box, so the panel must name it instead
+    // of showing a generic warning line.
+    const captionFinding = diagnostics.getByRole("button", {
+      name: /Box 1 has no visual description/,
+    });
+    await expect(captionFinding).toBeVisible();
     const diagnosticText = await diagnostics.innerText();
+    expect(diagnosticText).toContain("Box 1 has no visual description.");
+
+    // A diagnostic selects the box it talks about. The text box added last is
+    // still selected, so its exact-text editor must disappear after the click.
+    await expect(page.getByTestId("layout-box-text")).toHaveCount(1);
+    await captionFinding.click();
+    await expect(page.getByTestId("layout-box-caption")).toBeVisible();
+    await expect(page.getByTestId("layout-box-caption")).toHaveValue("");
+    await expect(page.getByTestId("layout-box-text")).toHaveCount(0);
+    await expect(page.getByTestId("layout-box-1")).toHaveClass(/ring-primary/);
+    await expect(page.getByTestId("layout-box-2")).not.toHaveClass(/ring-primary/);
 
     // 1024x1024: both extents are 32-multiples, so top-left edges land on 16 and
     // the center-origin compiled coordinates do too. No offset caveat here.
     await page.getByTestId("layout-align").click();
     const note = page.getByTestId("layout-tool-note");
     await expect(note).toBeVisible();
-    await expect(note).toContainText("Aligned");
+    // Aligning rewrites the boxes, so the lint result it invalidates closes.
+    await expect(diagnostics).toHaveCount(0);
+    const alignNote = await note.innerText();
+    expect(alignNote).toMatch(/Aligned \d+ boxes/);
     await expect(page.getByTestId("layout-align-shift")).toContainText("px");
     await expect(page.getByTestId("layout-align-caveat")).toHaveCount(0);
-    const alignNote = await note.innerText();
     const squareOffGrid = offGrid(await previewEdges());
     expect(squareOffGrid).toEqual([]);
 

@@ -4,6 +4,7 @@ import {
   applyCaptionsToBoxes,
   isSameLayoutDraft,
   snapshotLayoutDraft,
+  truncateLayoutDetail,
 } from "../../../src/renderer/components/prompt/prompt-layout-assist";
 
 function box(id: string, caption = "", label: PromptMossLayoutBox["label"] = "object"): PromptMossLayoutBox {
@@ -66,6 +67,22 @@ describe("snapshotLayoutDraft", () => {
     expect(snapshot.boxes[0].bbox[0]).toBe(100);
     expect(snapshot.boxes[0].caption).toBe("kept");
     expect(snapshot.canvas.width).toBe(1024);
+  });
+});
+
+describe("truncateLayoutDetail", () => {
+  it("keeps a short diagnostic detail intact", () => {
+    expect(truncateLayoutDetail("Layout canvas dimensions must be positive multiples of 16")).toBe(
+      "Layout canvas dimensions must be positive multiples of 16",
+    );
+  });
+
+  it("clips a long detail so one line stays readable", () => {
+    const long = "layout.boxes[3].bbox must be normalized yxyx coordinates from 0 to 1000 ".repeat(3);
+    const clipped = truncateLayoutDetail(long);
+    expect(clipped.length).toBeLessThanOrEqual(120);
+    expect(clipped.endsWith("…")).toBe(true);
+    expect(clipped.startsWith("layout.boxes[3].bbox")).toBe(true);
   });
 });
 

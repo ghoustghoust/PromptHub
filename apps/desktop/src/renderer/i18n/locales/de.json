@@ -5467,7 +5467,7 @@
       "previewHint": "Nur zur menschlichen Prüfung; das exportierte MOSS-Layout-JSON bleibt maßgeblich.",
       "previewCounts": "{{count}} Boxen in Zeichenreihenfolge.",
       "issues": {
-        "structure": "Die Layout-Struktur ist ungültig.",
+        "structure": "Die Layout-Struktur ist ungültig: {{detail}}",
         "overlap": "{{box}} überlappt {{other}} stark.",
         "coverage": "Boxen bedecken {{percent}}% der Leinwand.",
         "caption": "{{box}} hat keine Beschreibung.",

@@ -5858,7 +5858,7 @@
       "previewHint": "仅供人工检查；导出的 MOSS 版面 JSON 仍是最终结果。",
       "previewCounts": "共 {{count}} 个框体，按绘制顺序。",
       "issues": {
-        "structure": "版面结构无效。",
+        "structure": "版面结构无效：{{detail}}",
         "overlap": "{{box}} 与 {{other}} 重叠过多。",
         "coverage": "框体覆盖画布 {{percent}}%。",
         "caption": "{{box}} 缺少画面描述。",

@@ -5467,7 +5467,7 @@
       "previewHint": "Solo para revisión humana; el JSON MOSS exportado sigue siendo la referencia.",
       "previewCounts": "{{count}} cajas en orden de dibujo.",
       "issues": {
-        "structure": "La estructura del diseño no es válida.",
+        "structure": "La estructura del diseño no es válida: {{detail}}",
         "overlap": "{{box}} se superpone mucho con {{other}}.",
         "coverage": "Las cajas cubren el {{percent}}% del lienzo.",
         "caption": "{{box}} no tiene descripción.",

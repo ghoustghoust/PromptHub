@@ -37,6 +37,13 @@ describe("diagnoseMossLayout", () => {
     expect(result.diagnostics[0].message).toMatch(/multiples of 16/);
   });
 
+  it("carries the structural message as a detail the UI can interpolate", () => {
+    const result = diagnoseMossLayout({ version: 1, canvas: { width: 1000, height: 1024 }, boxes: [] });
+    expect(result.diagnostics[0].details).toMatchObject({
+      detail: expect.stringContaining("multiples of 16"),
+    });
+  });
+
   it("flags heavy overlaps and duplicate areas but ignores backgrounds", () => {
     const overlap = diagnoseMossLayout(
       draft([

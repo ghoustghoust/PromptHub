@@ -4917,6 +4917,7 @@
       "importing": "インポート中…",
       "imported": "{{sources}} 個のパックから {{count}} 件のプロンプトをインポートしました。",
       "skippedEntries": "ポジティブプロンプトのない {{count}} 件はスキップしました。",
+      "linked": "{{entries}} 件のコーパスを {{links}} 件の語彙にリンクしました。",
       "useAsDraft": "下書きにする",
       "draftTitle": "下書き：{{title}}",
       "draftClear": "下書きをクリア",
@@ -5236,6 +5237,10 @@
       },
       "all": "このページを全選択",
       "browseAll": "全語彙ライブラリ",
+      "importVocabulary": "語彙をインポート",
+      "importing": "インポート中…",
+      "importVocabularyHint": "lexicon/index.json を含む語彙フォルダーをインポートして、この選択肢を埋めます。",
+      "importVocabularyDone": "{{count}} 件の語彙をインポートしました。",
       "browseAllCount": "全 {{count}} 件を表示（ページ分割）",
       "translation": {
         "missing": "中国語未訳",

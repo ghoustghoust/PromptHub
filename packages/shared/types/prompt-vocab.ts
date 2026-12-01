@@ -164,3 +164,16 @@ export interface PromptTermAliasMatch extends PromptTermAlias {
   domain: PromptTermDomain;
   validationStatus: PromptTermValidationStatus;
 }
+
+/** Folder chosen by the user; must contain lexicon/index.json. */
+export interface DesktopPromptVocabImportLexiconRequest {
+  folderPath: string;
+}
+
+/** Aggregate counts of one lexicon-import run; no file contents cross IPC. */
+export interface PromptVocabLexiconImportResult {
+  inserted: number;
+  updatedZh: number;
+  aliases: number;
+  skipped: number;
+}

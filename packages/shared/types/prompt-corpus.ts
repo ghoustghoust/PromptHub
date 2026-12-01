@@ -82,6 +82,30 @@ export interface PromptCorpusImportResult {
   skipped: PromptCorpusImportSkip[];
 }
 
+/** Per-source aggregate of the term link pass that runs after an import. */
+export interface PromptCorpusTermLinkSourceSummary {
+  sourceId: string;
+  entries: number;
+  linkedEntries: number;
+  links: number;
+}
+
+/** Aggregate of the term link pass; contains no prompt text on purpose. */
+export interface PromptCorpusTermLinkSummary {
+  entries: number;
+  linkedEntries: number;
+  links: number;
+  sources: PromptCorpusTermLinkSourceSummary[];
+}
+
+/**
+ * Import result including the link pass. Entries stay imported if linking
+ * fails; the caller receives an error and can re-run the import to retry.
+ */
+export interface PromptCorpusImportWithLinksResult extends PromptCorpusImportResult {
+  link: PromptCorpusTermLinkSummary;
+}
+
 /** One term occurrence in a corpus prompt; the link powers real examples. */
 export interface PromptCorpusTermLink {
   entryId: string;

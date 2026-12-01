@@ -4917,6 +4917,7 @@
       "importing": "Importando…",
       "imported": "Se importaron {{count}} prompts de {{sources}} paquete(s).",
       "skippedEntries": "Se omitieron {{count}} entradas sin prompt positivo.",
+      "linked": "{{entries}} prompts del corpus vinculados a {{links}} términos.",
       "useAsDraft": "Usar como borrador",
       "draftTitle": "Borrador: {{title}}",
       "draftClear": "Borrar borrador",
@@ -5236,6 +5237,10 @@
       },
       "all": "Seleccionar esta página",
       "browseAll": "Vocabulario completo",
+      "importVocabulary": "Importar vocabulario",
+      "importing": "Importando…",
+      "importVocabularyHint": "Importa una carpeta de vocabulario con lexicon/index.json para llenar este selector.",
+      "importVocabularyDone": "{{count}} términos de vocabulario importados.",
       "browseAllCount": "Ver los {{count}} términos (paginados, sin truncar)",
       "translation": {
         "missing": "Aún sin chino",

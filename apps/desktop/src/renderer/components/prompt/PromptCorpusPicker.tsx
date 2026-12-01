@@ -127,6 +127,7 @@ export function PromptCorpusPicker({
     try {
       const reply = await window.api.promptCorpus.importFolder({ folderPath });
       if (reply.ok !== true) throw new Error(reply.error.message);
+      const link = reply.data.link;
       setNote(
         [
           t("session.corpus.imported", {
@@ -135,6 +136,12 @@ export function PromptCorpusPicker({
           }),
           reply.data.skippedEntries > 0
             ? t("session.corpus.skippedEntries", { count: reply.data.skippedEntries })
+            : "",
+          link.linkedEntries > 0
+            ? t("session.corpus.linked", {
+                entries: link.linkedEntries,
+                links: link.links,
+              })
             : "",
         ]
           .filter(Boolean)
@@ -259,9 +266,21 @@ export function PromptCorpusPicker({
       {error && <p className="text-[11px] text-destructive">{error}</p>}
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
         {!loading && (stats?.total ?? 0) === 0 ? (
-          <p className="text-[11px] text-muted-foreground" data-testid="corpus-empty">
-            {t("session.corpus.empty")}
-          </p>
+          <div className="space-y-2" data-testid="corpus-empty">
+            <p className="text-[11px] text-muted-foreground">{t("session.corpus.empty")}</p>
+            {allowImport && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void importPacks()}
+                disabled={importing}
+                data-testid="corpus-empty-import"
+              >
+                <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("session.corpus.import")}
+              </Button>
+            )}
+          </div>
         ) : !loading && items.length === 0 ? (
           <p className="text-[11px] text-muted-foreground" data-testid="corpus-no-results">
             {t("session.corpus.noResults")}

@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BookOpenIcon,
   BookOpenTextIcon,
+  FolderPlusIcon,
+  LoaderCircleIcon,
   Maximize2Icon,
   Minimize2Icon,
   XIcon,
@@ -106,6 +108,10 @@ export function PromptTermPicker({
   const [presetRows, setPresetRows] = useState<PromptVocabularySearchItem[]>([]);
   const [browseResult, setBrowseResult] = useState<PromptVocabularyBrowseResult | null>(null);
   const [browserOpen, setBrowserOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importNote, setImportNote] = useState("");
+  /** Bumped after a vocabulary import so the pool queries run again. */
+  const [vocabularyRevision, setVocabularyRevision] = useState(0);
 
   const selectedIds = useMemo(
     () => new Set(selectedTerms.map((term) => term.id)),
@@ -153,7 +159,7 @@ export function PromptTermPicker({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [activeCategory, domain, globalQuery, series]);
+  }, [activeCategory, domain, globalQuery, series, vocabularyRevision]);
 
   useEffect(() => {
     if (globalQuery.trim()) return;
@@ -185,7 +191,7 @@ export function PromptTermPicker({
     return () => {
       cancelled = true;
     };
-  }, [activeCategory, activeSubcategory, domain, globalQuery, series, sort, page]);
+  }, [activeCategory, activeSubcategory, domain, globalQuery, series, sort, page, vocabularyRevision]);
 
   useEffect(() => {
     setActiveSubcategory(null);
@@ -198,8 +204,9 @@ export function PromptTermPicker({
 
   /**
    * Packs and presets are projections of the same vocabulary. Load the three
-   * pack categories once, then resolve the reference preset tags by exact
-   * match; anything the local library lacks simply never renders.
+   * pack categories (again after a vocabulary import), then resolve the
+   * reference preset tags by exact match; anything the local library lacks
+   * simply never renders.
    */
   useEffect(() => {
     let cancelled = false;
@@ -230,7 +237,32 @@ export function PromptTermPicker({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [vocabularyRevision]);
+
+  const importVocabulary = useCallback(async (): Promise<void> => {
+    setError("");
+    setImportNote("");
+    let folderPath: string | null | undefined;
+    try {
+      folderPath = await window.electron?.selectFolder?.();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      return;
+    }
+    if (!folderPath) return;
+    setImporting(true);
+    try {
+      const reply = await window.api.promptVocab.importLexicon({ folderPath });
+      if (reply.ok !== true) throw new Error(reply.error.message);
+      const count = reply.data.inserted + reply.data.updatedZh;
+      setImportNote(t("orchestrator.picker.importVocabularyDone", { count }));
+      setVocabularyRevision((value) => value + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setImporting(false);
+    }
+  }, [t]);
 
   const packs = useMemo(
     () =>
@@ -558,43 +590,67 @@ export function PromptTermPicker({
 
         <section className="flex min-w-0 flex-col" aria-label={t("orchestrator.picker.terms")}>
           <div className="p-2" data-testid="term-picker-pool">
+            {importNote && (
+              <p
+                className="px-1 pb-1.5 text-[11px] text-muted-foreground"
+                data-testid="term-picker-import-note"
+              >
+                {importNote}
+              </p>
+            )}
             {loading && <p className="p-2 text-[11px] text-muted-foreground">{t("common.loading")}</p>}
             {error && (
               <p role="alert" className="p-2 text-[11px] text-destructive">
                 {error}
               </p>
             )}
-            {!loading && !error && !activePool && (
-              <p className="p-2 text-[11px] text-muted-foreground">{t("orchestrator.picker.empty")}</p>
-            )}
-            {!loading && !error && activePool && (
-              <>
-                <div
-                  className="grid gap-1.5"
-                  style={{
-                    gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))",
-                  }}
+            {!loading && visible.length === 0 && (
+              <div className="space-y-1.5 p-2" data-testid="term-picker-empty">
+                <p className="text-[11px] text-muted-foreground">
+                  {searching ? t("orchestrator.picker.empty") : t("orchestrator.picker.poolEmpty")}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {t("orchestrator.picker.importVocabularyHint")}
+                </p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={importing}
+                  onClick={() => void importVocabulary()}
+                  data-testid="term-picker-import-vocabulary"
                 >
-                  {visible.map((term) => {
-                    const selected = selectedIds.has(term.id);
-                    return (
-                      <PromptTermChip
-                        key={term.id}
-                        term={term}
-                        selected={selected}
-                        hint={globalQuery.trim() ? term.subcategory : null}
-                        testId={`term-chip-${term.id}`}
-                        onToggle={() => (selected ? onRemove(term.id) : onAdd(term))}
-                      />
-                    );
-                  })}
-                </div>
-                {visible.length === 0 && (
-                  <p className="p-2 text-[11px] text-muted-foreground">
-                    {t("orchestrator.picker.poolEmpty")}
-                  </p>
-                )}
-              </>
+                  {importing ? (
+                    <LoaderCircleIcon className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FolderPlusIcon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {importing
+                    ? t("orchestrator.picker.importing")
+                    : t("orchestrator.picker.importVocabulary")}
+                </Button>
+              </div>
+            )}
+            {!loading && !error && visible.length > 0 && (
+              <div
+                className="grid gap-1.5"
+                style={{
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))",
+                }}
+              >
+                {visible.map((term) => {
+                  const selected = selectedIds.has(term.id);
+                  return (
+                    <PromptTermChip
+                      key={term.id}
+                      term={term}
+                      selected={selected}
+                      hint={globalQuery.trim() ? term.subcategory : null}
+                      testId={`term-chip-${term.id}`}
+                      onToggle={() => (selected ? onRemove(term.id) : onAdd(term))}
+                    />
+                  );
+                })}
+              </div>
             )}
           </div>
           <div

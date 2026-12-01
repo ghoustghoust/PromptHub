@@ -355,3 +355,99 @@ describe("PromptTermPicker collections", () => {
     });
   });
 });
+describe("PromptTermPicker vocabulary import", () => {
+  it("imports a lexicon folder from the empty state and reloads the pool", async () => {
+    const populated = mockBrowseTerms(byCategory);
+    const browseTerms = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true as const,
+        data: {
+          items: [],
+          total: 0,
+          offset: 0,
+          limit: 60,
+          categories: [],
+          subcategories: [],
+          missingTranslation: 0,
+        },
+      })
+      .mockImplementation(populated);
+    const importLexicon = vi.fn(async () => ({
+      ok: true as const,
+      data: { inserted: 2, updatedZh: 1, aliases: 2, skipped: 0 },
+    }));
+    const selectFolder = vi.fn(async () => "/tmp/lexicon-pack");
+    Object.assign(window, {
+      api: {
+        promptOrchestrator: {
+          searchTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
+          browseTerms,
+          resolveTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
+        },
+        promptVocab: { importLexicon },
+      },
+      electron: { selectFolder },
+    });
+
+    await renderWithI18n(
+      <PromptTermPicker
+        series=""
+        seriesOptions={[]}
+        selectedTerms={[]}
+        onSeriesChange={() => undefined}
+        onAdd={() => undefined}
+        onRemove={() => undefined}
+        onClear={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("term-picker-import-vocabulary")).toBeTruthy());
+    expect(screen.getByText("Import a vocabulary folder to fill this picker.")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("term-picker-import-vocabulary"));
+
+    await waitFor(() =>
+      expect(importLexicon).toHaveBeenCalledWith({ folderPath: "/tmp/lexicon-pack" }),
+    );
+    await waitFor(() => expect(screen.getByTestId("term-picker-import-note")).toBeTruthy());
+    expect(screen.getByTestId("term-picker-import-note").textContent).toContain("3");
+    await waitFor(() => expect(screen.getByText("cinematic lighting")).toBeTruthy());
+  });
+
+  it("keeps the empty state and reports a rejected folder", async () => {
+    const importLexicon = vi.fn(async () => ({
+      ok: false as const,
+      error: { code: "CORPUS_IPC_ERROR", message: "Vocabulary lexicon is missing" },
+    }));
+    Object.assign(window, {
+      api: {
+        promptOrchestrator: {
+          searchTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
+          browseTerms: mockBrowseTerms({}),
+          resolveTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
+        },
+        promptVocab: { importLexicon },
+      },
+      electron: { selectFolder: vi.fn(async () => "/tmp/not-a-lexicon") },
+    });
+
+    await renderWithI18n(
+      <PromptTermPicker
+        series=""
+        seriesOptions={[]}
+        selectedTerms={[]}
+        onSeriesChange={() => undefined}
+        onAdd={() => undefined}
+        onRemove={() => undefined}
+        onClear={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("term-picker-import-vocabulary")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("term-picker-import-vocabulary"));
+
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Vocabulary lexicon is missing"));
+    expect(screen.getByTestId("term-picker-import-vocabulary")).toBeTruthy();
+  });
+});

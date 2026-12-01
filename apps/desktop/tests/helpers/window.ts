@@ -144,7 +144,19 @@ function createWindowApiDefaults() {
       }),
       importFolder: vi.fn().mockResolvedValue({
         ok: true,
-        data: { imported: 0, skippedEntries: 0, sources: [], skipped: [] },
+        data: {
+          imported: 0,
+          skippedEntries: 0,
+          sources: [],
+          skipped: [],
+          link: { entries: 0, linkedEntries: 0, links: 0, sources: [] },
+        },
+      }),
+    },
+    promptVocab: {
+      importLexicon: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { inserted: 0, updatedZh: 0, aliases: 0, skipped: 0 },
       }),
     },
     builtinTool: {

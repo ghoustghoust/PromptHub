@@ -3,15 +3,15 @@ import { PromptCorpusDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
-  PromptCorpusImportResult,
+  PromptCorpusImportWithLinksResult,
   PromptCorpusListResult,
   PromptCorpusQuery,
   PromptCorpusStats,
   PromptKnowledgeIPCReply,
+  PromptVocabLexiconImportResult,
 } from "@prompthub/shared/types";
-import {
-  importCorpusFolder,
-} from "../services/prompt-corpus-service";
+import { importCorpusFolder } from "../services/prompt-corpus-service";
+import { importVocabularyFolder } from "../services/prompt-vocab-import-service";
 
 async function reply<T>(
   operation: () => T | Promise<T>,
@@ -66,6 +66,15 @@ function parseQuery(input: unknown): PromptCorpusQuery {
   };
 }
 
+function requiredFolderPath(input: unknown, label: string): string {
+  if (!input || typeof input !== "object") throw new Error(`A ${label} folder is required`);
+  const folderPath = (input as { folderPath?: unknown }).folderPath;
+  if (typeof folderPath !== "string" || !folderPath.trim()) {
+    throw new Error("folderPath is required");
+  }
+  return folderPath.trim();
+}
+
 export function registerPromptCorpusIPC(db: Database.Database): void {
   const corpus = new PromptCorpusDB(db);
   ipcMain.handle(IPC_CHANNELS.PROMPT_CORPUS_LIST, (_, input: unknown) =>
@@ -75,13 +84,13 @@ export function registerPromptCorpusIPC(db: Database.Database): void {
     reply<PromptCorpusStats>(() => corpus.stats()),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_CORPUS_IMPORT, (_, input: unknown) =>
-    reply<PromptCorpusImportResult>(() => {
-      if (!input || typeof input !== "object") throw new Error("A corpus folder is required");
-      const folderPath = (input as { folderPath?: unknown }).folderPath;
-      if (typeof folderPath !== "string" || !folderPath.trim()) {
-        throw new Error("folderPath is required");
-      }
-      return importCorpusFolder(corpus, folderPath.trim());
-    }),
+    reply<PromptCorpusImportWithLinksResult>(() =>
+      importCorpusFolder(db, requiredFolderPath(input, "corpus")),
+    ),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_VOCAB_IMPORT_LEXICON, (_, input: unknown) =>
+    reply<PromptVocabLexiconImportResult>(() =>
+      importVocabularyFolder(db, requiredFolderPath(input, "vocabulary")),
+    ),
   );
 }

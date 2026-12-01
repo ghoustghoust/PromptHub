@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { PromptCorpusDB, PromptCorpusImportEntry } from "@prompthub/db";
+import { PromptCorpusDB, type PromptCorpusImportEntry } from "@prompthub/db";
+import type Database from "@prompthub/db/adapter";
+import { linkPromptCorpusTerms } from "@prompthub/core";
 import type {
   PromptCorpusCharacterPrompt,
-  PromptCorpusImportResult,
   PromptCorpusImportSkip,
+  PromptCorpusImportWithLinksResult,
 } from "@prompthub/shared/types";
 
 interface ParsedPack {
@@ -155,20 +157,26 @@ export function scanCorpusFolder(folderPath: string): {
   return { packs, skipped };
 }
 
-/** Imports every pack in a folder; each source replaces its previous rows. */
+/**
+ * Imports every pack in a folder, then links the committed entries to stored
+ * vocabulary. Each source replaces its previous rows, so re-running the whole
+ * import (and the link pass it triggers) is idempotent. If linking fails the
+ * entries stay committed and the error surfaces so the caller can retry.
+ */
 export function importCorpusFolder(
-  db: PromptCorpusDB,
+  db: Database.Database,
   folderPath: string,
-): PromptCorpusImportResult {
+): PromptCorpusImportWithLinksResult {
   const { packs, skipped } = scanCorpusFolder(folderPath);
   if (packs.length === 0) {
     throw new Error(`No prompt packs found in ${path.resolve(folderPath)}`);
   }
-  const sources: PromptCorpusImportResult["sources"] = [];
+  const corpus = new PromptCorpusDB(db);
+  const sources: PromptCorpusImportWithLinksResult["sources"] = [];
   let imported = 0;
   let skippedEntries = 0;
   for (const pack of packs) {
-    const count = db.replaceSource(pack.sourceId, pack.sourceTitle, pack.entries);
+    const count = corpus.replaceSource(pack.sourceId, pack.sourceTitle, pack.entries);
     imported += count;
     skippedEntries += pack.skippedEntries;
     sources.push({
@@ -177,5 +185,18 @@ export function importCorpusFolder(
       count,
     });
   }
-  return { imported, skippedEntries, sources, skipped };
+  try {
+    return {
+      imported,
+      skippedEntries,
+      sources,
+      skipped,
+      link: linkPromptCorpusTerms(db),
+    };
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    throw new Error(
+      `Imported ${imported} corpus entries from ${sources.length} source(s), but term linking failed: ${reason}. Re-run the import to retry linking.`,
+    );
+  }
 }

@@ -25,8 +25,20 @@ beforeEach(() => {
   database.exec(SCHEMA_TABLES);
   migratePromptVocabSchema(database);
   migratePromptCorpus(database);
+  seedTerm("term-backlight", "lighting", "backlighting");
   corpus = new PromptCorpusDB(database);
 });
+
+function seedTerm(id: string, category: string, en: string): void {
+  database
+    .prepare(
+      `INSERT INTO prompt_terms (
+         id, category, subcategory, en, zh, series, template, "function",
+         applicable_task, applicable_models, source, domain, validation_status, created_at
+       ) VALUES (?, ?, NULL, ?, NULL, NULL, NULL, NULL, NULL, '[]', 'test', 'shared', 'unvalidated', 1)`,
+    )
+    .run(id, category, en);
+}
 
 afterEach(() => {
   database.close();
@@ -74,7 +86,7 @@ describe("prompt corpus import", () => {
       "not-a-pack.json",
     ]);
 
-    const result = importCorpusFolder(corpus, root);
+    const result = importCorpusFolder(database, root);
     expect(result.imported).toBe(1);
     expect(result.skippedEntries).toBe(2);
     expect(result.sources).toEqual([
@@ -93,12 +105,12 @@ describe("prompt corpus import", () => {
 
   it("re-imports a pack without duplicating rows", () => {
     write("fixture.json", pack);
-    importCorpusFolder(corpus, root);
+    importCorpusFolder(database, root);
     write("fixture.json", {
       ...pack,
       entries: [{ id: "a", tags: "replaced", rating: "r18" }],
     });
-    importCorpusFolder(corpus, root);
+    importCorpusFolder(database, root);
 
     expect(corpus.stats().total).toBe(1);
     expect(corpus.list().items[0]?.positive).toBe("replaced");
@@ -106,15 +118,104 @@ describe("prompt corpus import", () => {
 
   it("rejects a folder with no usable packs", () => {
     write("not-a-pack.json", { hello: "world" });
-    expect(() => importCorpusFolder(corpus, root)).toThrow(/No prompt packs found/);
+    expect(() => importCorpusFolder(database, root)).toThrow(/No prompt packs found/);
   });
 
   it("rejects a missing folder", () => {
-    expect(() => importCorpusFolder(corpus, path.join(root, "missing"))).toThrow(
+    expect(() => importCorpusFolder(database, path.join(root, "missing"))).toThrow(
       /not a directory/,
     );
   });
+
+  it("links imported entries to stored vocabulary and reports the aggregates", () => {
+    write("linked.json", {
+      id: "linked-pack",
+      type: "pack",
+      title: "Linked pack",
+      entries: [
+        { id: "x", tags: "1.2::backlighting::, solo" },
+        { id: "y", tags: "no match here" },
+      ],
+    });
+
+    const result = importCorpusFolder(database, root);
+
+    expect(result.imported).toBe(2);
+    expect(result.link.linkedEntries).toBe(1);
+    expect(result.link.links).toBe(1);
+    expect(result.link.entries).toBe(2);
+    expect(result.link.sources).toEqual([
+      { sourceId: "linked-pack", entries: 2, linkedEntries: 1, links: 1 },
+    ]);
+    expect(corpus.examplesForTerm("term-backlight")).toHaveLength(1);
+  });
+
+  it("re-runs the link pass idempotently on re-import", () => {
+    write("linked.json", {
+      id: "linked-pack",
+      type: "pack",
+      title: "Linked pack",
+      entries: [{ id: "x", tags: "backlighting" }],
+    });
+
+    importCorpusFolder(database, root);
+    const second = importCorpusFolder(database, root);
+
+    expect(second.link.linkedEntries).toBe(1);
+    expect(second.link.links).toBe(1);
+    const count = database
+      .prepare("SELECT COUNT(*) AS count FROM prompt_corpus_term_links")
+      .get() as { count: number };
+    expect(count.count).toBe(1);
+  });
+
+  it("keeps committed entries and reports a link failure so it can be retried", () => {
+    const corpusOnly = new DatabaseAdapter(":memory:");
+    try {
+      corpusOnly.exec(SCHEMA_TABLES);
+      migratePromptCorpus(corpusOnly);
+      write("linked.json", {
+        id: "linked-pack",
+        type: "pack",
+        title: "Linked pack",
+        entries: [{ id: "x", tags: "backlighting" }],
+      });
+      // Simulates a broken vocabulary store: the corpus tables stay intact.
+      corpusOnly.exec("ALTER TABLE prompt_terms RENAME TO prompt_terms_offline");
+
+      expect(() => importCorpusFolder(corpusOnly, root)).toThrow(
+        /term linking failed/i,
+      );
+      const stored = corpusOnly
+        .prepare("SELECT COUNT(*) AS count FROM prompt_corpus_entries")
+        .get() as { count: number };
+      expect(stored.count).toBe(1);
+
+      corpusOnly.exec("ALTER TABLE prompt_terms_offline RENAME TO prompt_terms");
+      seedTermIn(corpusOnly, "term-backlight", "lighting", "backlighting");
+      const retried = importCorpusFolder(corpusOnly, root);
+      expect(retried.link.linkedEntries).toBe(1);
+    } finally {
+      corpusOnly.close();
+    }
+  });
 });
+
+function seedTermIn(
+  target: DatabaseAdapter.Database,
+  id: string,
+  category: string,
+  en: string,
+): void {
+  target
+    .prepare(
+      `INSERT INTO prompt_terms (
+         id, category, subcategory, en, zh, series, template, "function",
+         applicable_task, applicable_models, source, domain, validation_status, created_at
+       ) VALUES (?, ?, NULL, ?, NULL, NULL, NULL, NULL, NULL, '[]', 'test', 'shared', 'unvalidated', 1)`,
+    )
+    .run(id, category, en);
+}
 
 describe("term examples request", () => {
   it("requires a term id and strips null bytes", () => {

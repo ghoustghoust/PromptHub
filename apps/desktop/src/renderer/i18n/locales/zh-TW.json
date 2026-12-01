@@ -4917,6 +4917,7 @@
       "importing": "匯入中…",
       "imported": "已從 {{sources}} 個圖包匯入 {{count}} 條提示詞。",
       "skippedEntries": "另有 {{count}} 條沒有正向提示詞，已略過。",
+      "linked": "已將 {{entries}} 條語料關聯到 {{links}} 個詞條。",
       "useAsDraft": "設為底稿",
       "draftTitle": "底稿：{{title}}",
       "draftClear": "清除底稿",
@@ -5236,6 +5237,10 @@
       },
       "all": "全選本頁",
       "browseAll": "完整詞庫",
+      "importVocabulary": "匯入詞表",
+      "importing": "匯入中…",
+      "importVocabularyHint": "匯入包含 lexicon/index.json 的詞表資料夾，以填充詞條。",
+      "importVocabularyDone": "已匯入 {{count}} 個詞條。",
       "browseAllCount": "瀏覽全部 {{count}} 條（分頁查看，不再截斷）",
       "translation": {
         "missing": "暫無中文",

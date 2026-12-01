@@ -4917,6 +4917,7 @@
       "importing": "Importiere…",
       "imported": "{{count}} Prompts aus {{sources}} Pack(s) importiert.",
       "skippedEntries": "{{count}} Einträge ohne positiven Prompt wurden übersprungen.",
+      "linked": "{{entries}} Korpus-Prompts mit {{links}} Begriffen verknüpft.",
       "useAsDraft": "Als Entwurf verwenden",
       "draftTitle": "Entwurf: {{title}}",
       "draftClear": "Entwurf löschen",
@@ -5236,6 +5237,10 @@
       },
       "all": "Diese Seite auswählen",
       "browseAll": "Gesamtes Vokabular",
+      "importVocabulary": "Vokabular importieren",
+      "importing": "Wird importiert…",
+      "importVocabularyHint": "Importieren Sie einen Vokabularordner mit lexicon/index.json, um diese Auswahl zu füllen.",
+      "importVocabularyDone": "{{count}} Vokabelbegriffe importiert.",
       "browseAllCount": "Alle {{count}} Begriffe ansehen (seitenweise, ungekürzt)",
       "translation": {
         "missing": "Noch kein Chinesisch",

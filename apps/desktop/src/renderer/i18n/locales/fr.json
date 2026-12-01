@@ -4918,6 +4918,7 @@
       "importing": "Importation…",
       "imported": "{{count}} prompts importés depuis {{sources}} pack(s).",
       "skippedEntries": "{{count}} entrées sans prompt positif ont été ignorées.",
+      "linked": "{{entries}} invites de corpus liées à {{links}} termes.",
       "useAsDraft": "Utiliser comme brouillon",
       "draftTitle": "Brouillon : {{title}}",
       "draftClear": "Effacer le brouillon",
@@ -5237,6 +5238,10 @@
       },
       "all": "Sélectionner cette page",
       "browseAll": "Vocabulaire complet",
+      "importVocabulary": "Importer le vocabulaire",
+      "importing": "Importation…",
+      "importVocabularyHint": "Importez un dossier de vocabulaire contenant lexicon/index.json pour remplir ce sélecteur.",
+      "importVocabularyDone": "{{count}} termes de vocabulaire importés.",
       "browseAllCount": "Parcourir les {{count}} termes (pagination, sans troncature)",
       "translation": {
         "missing": "Pas encore de chinois",

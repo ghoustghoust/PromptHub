@@ -2,6 +2,7 @@ import type {
   PromptMossLayoutBox,
   PromptMossLayoutDraft,
   PromptMossLayoutModelItem,
+  PromptMossLayoutModelLabel,
   PromptMossLayoutResult,
   PromptMossNormalizedBBox,
 } from "@prompthub/shared/types";
@@ -111,14 +112,24 @@ function centeredPixel(
   return pixel - extent / 2;
 }
 
+/**
+ * One label mapping for the compiled model items and the human preview: a text
+ * box stays text, an object box becomes a character only when flagged. The
+ * editing label stays `object` for characters, so the flag is the only input.
+ */
+export function mossModelLabel(
+  box: Pick<PromptMossLayoutBox, "label" | "character">,
+): PromptMossLayoutModelLabel {
+  return box.label === "text" ? "text" : box.character === true ? "character" : "object";
+}
+
 function compileBox(
   box: PromptMossLayoutBox,
   caption: string,
   canvas: PromptMossLayoutDraft["canvas"],
 ): PromptMossLayoutModelItem {
   const [top, left, bottom, right] = box.bbox;
-  const label: PromptMossLayoutModelItem["label"] =
-    box.label === "text" ? "text" : box.character === true ? "character" : "object";
+  const label = mossModelLabel(box);
   return {
     label,
     caption: caption.trim(),

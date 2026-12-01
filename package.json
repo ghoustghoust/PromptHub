@@ -47,7 +47,7 @@
     "test:perf": "pnpm --filter @prompthub/desktop test:perf",
     "test:web": "pnpm --filter @prompthub/web test",
     "test:mobile": "pnpm --filter @prompthub/mobile test",
-    "test:ci-config": "node --test scripts/detect-ci-surfaces.test.mjs scripts/react-type-boundaries.test.mjs scripts/version-alignment.test.mjs scripts/threatcrush-report.test.mjs && node --experimental-strip-types --test scripts/verification/tests/ci-plan.test.mts",
+    "test:ci-config": "node --test scripts/detect-ci-surfaces.test.mjs scripts/react-type-boundaries.test.mjs scripts/version-alignment.test.mjs scripts/threatcrush-report.test.mjs scripts/prepare-builtin-resources.test.mjs && node --experimental-strip-types --test scripts/verification/tests/ci-plan.test.mts",
     "test:verification-harness": "node --experimental-strip-types --test scripts/verification/tests/*.test.mts",
     "start:web": "pnpm --filter @prompthub/web start",
     "spec:index": "node scripts/generate-spec-change-index.mjs",
@@ -61,7 +61,8 @@
     "verify:changed": "node --experimental-strip-types scripts/verify-release.mts --profile changed",
     "docker:web:build": "docker build -f apps/web/Dockerfile -t prompthub-web:local .",
     "typecheck:tests": "pnpm --filter @prompthub/desktop typecheck:tests",
-    "builtin:prepare": "node scripts/prepare-builtin-resources.mjs && pnpm --filter @prompthub/desktop exec tsx ../../scripts/prepare-builtin-references.ts"
+    "builtin:prepare": "node scripts/prepare-builtin-resources.mjs && pnpm --filter @prompthub/desktop exec tsx ../../scripts/prepare-builtin-references.ts",
+    "builtin:check": "node scripts/prepare-builtin-resources.mjs --check"
   },
   "devDependencies": {
     "@types/react": "18.3.27",

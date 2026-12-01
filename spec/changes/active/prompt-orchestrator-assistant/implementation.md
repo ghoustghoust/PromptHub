@@ -1333,6 +1333,26 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **边界**：结构错误的 `detail` 保持英文契约字段路径（如 `layout.boxes[3].bbox`），通用文案本地化；
   分发/导入与去重清理不在本次范围。
 
+#### 5.62 去重与契约文档（2026-12-01）
+
+- **模型标签**：`mossModelLabel(box)` 成为唯一映射（`label: "text"` → `text`，`character === true` → `character`，
+  否则 `object`），`compileMossLayout` 与 `previewMossLayout` 共用；此前预览用真值判断、编译用严格布尔比较，
+  两处规则靠人工保持一致。补 `text`（含 `character` true/false/缺省）、`object`（true/false/缺省）的 helper 单测，
+  以及预览 `modelLabel` 与编译 `items[].label` 逐项一致的回归用例。预览 `boxes` 保留为工具输出 API。
+- **契约文档**：`ReferenceImportOptions.materializeThumbnail` 改为真实语义——返回相对受管 images 目录的路径，
+  返回空则保留扫描源图的绝对路径；`PromptReferenceItem.thumbnailPath` 与 `PromptReferenceItemPreview.thumbnailPath`
+  同步校正（导入后相对 images 目录，预览阶段为源库绝对路径）。`PromptMossLayoutReferenceMetrics` 注明其由
+  `moss.lint` 调用方传入（参考图或出图尺寸/比例），图像探针尚未接入；该字段仍是工具 schema 的一部分，故保留。
+- **manifest 同步**：`scripts/prepare-builtin-resources.mjs` 增加 `--check`：只在内存生成 `entries`，与已提交
+  `apps/desktop/resources/builtin/manifest.json` 比较并忽略 `generatedAt`，不一致时按
+  `entries[0].tools[3].status` 这类路径列出差异并以退出码 1 结束，不写文件。`--manifest <path>` 仅供脚本测试
+  指向临时副本。运行方式：`pnpm builtin:check`；构建链仍只用 `builtin:prepare`，不阻塞本地迭代。
+  `scripts/prepare-builtin-resources.test.mjs` 覆盖干净状态、`status`/`inputSchema`/`sourceHash` 漂移与 CLI
+  退出码；该测试并入 `test:ci-config`。
+- **验证**：core 版面工具 21 例与既有版面 6 例、脚本 5 例（`node --test`）、`pnpm builtin:check` 退出码 0、
+  `typecheck`、`typecheck:tests`、文件行数、改动 ESLint 与生产构建通过；生成模式重跑后 `resources/builtin`
+  无差异，说明 `--check` 重构没有改变产物。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

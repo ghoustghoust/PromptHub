@@ -114,7 +114,11 @@ export interface PromptMossLayoutDiagnosticsResult {
   diagnostics: PromptMossLayoutDiagnostic[];
 }
 
-/** Optional comparison target for aspect checks (reference image or output). */
+/**
+ * Optional comparison target for the `moss.lint` aspect check: the caller passes
+ * the reference or output image size, or a ready aspect ratio. No image probe
+ * fills it automatically yet, so the tool keeps receiving it from its caller.
+ */
 export interface PromptMossLayoutReferenceMetrics {
   width?: number;
   height?: number;

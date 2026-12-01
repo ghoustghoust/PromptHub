@@ -635,7 +635,7 @@ Expected: PASS。
 | 类型 | `pnpm --filter @prompthub/desktop typecheck`、`pnpm typecheck:tests` |
 | 单测 | `pnpm --filter @prompthub/core test -- --run <files>`、`pnpm --filter @prompthub/desktop test:unit -- <files>`、`builtin-tool-service` 定向测试 |
 | 文件行数 | `pnpm lint:file-size` |
-| 契约同步 | manifest `available` 集合 = 注册表 id 集合（单测） |
+| 契约同步 | manifest `available` 集合 = 注册表 id 集合（单测）；`pnpm builtin:check`（entries 与已提交 manifest 一致） |
 | Lint | 改动文件 ESLint |
 | 构建 | `pnpm --filter @prompthub/desktop build` |
 | 参考 e2e | `PROMPTHUB_REFERENCE_UI=1 playwright test tests/e2e/builtin-reference-seed.spec.ts tests/e2e/session-reference-library-ui.spec.ts` |

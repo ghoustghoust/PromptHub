@@ -21,7 +21,11 @@ export interface PromptReferenceItem {
   /** Main palette hexes in display order. */
   palette: string[];
   style: PromptReferenceStyleProfile;
-  /** Absolute path to the local preview image; read-only source asset. */
+  /**
+   * Preview image of this card. A scanned source image stays an absolute path;
+   * an imported card stores a path relative to the managed images directory, so
+   * moving user data keeps the library displayable.
+   */
   thumbnailPath?: string;
   sourcePath: string;
   sourceHash: string;
@@ -42,6 +46,7 @@ export interface PromptReferenceItemPreview {
   summary: string;
   palette: string[];
   style: PromptReferenceStyleProfile;
+  /** Absolute path to the preview image inside the scanned source library. */
   thumbnailPath?: string;
   sourcePath: string;
   /** Every source directory that holds this director, primary source first. */

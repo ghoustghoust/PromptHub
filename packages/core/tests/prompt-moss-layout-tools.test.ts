@@ -6,7 +6,7 @@ import type {
   PromptMossNormalizedBBox,
 } from "@prompthub/shared/types";
 import { alignMossLayoutBoxes, diagnoseMossLayout, previewMossLayout } from "../src/prompt-moss-layout-tools";
-import { compileMossLayout } from "../src/prompt-moss-layout";
+import { compileMossLayout, mossModelLabel } from "../src/prompt-moss-layout";
 
 function box(
   id: string,
@@ -297,6 +297,20 @@ describe("alignMossLayoutBoxes", () => {
   });
 });
 
+describe("mossModelLabel", () => {
+  it("keeps text boxes on text whatever the character flag says", () => {
+    expect(mossModelLabel({ label: "text" })).toBe("text");
+    expect(mossModelLabel({ label: "text", character: true })).toBe("text");
+    expect(mossModelLabel({ label: "text", character: false })).toBe("text");
+  });
+
+  it("turns only an explicitly flagged object box into a character", () => {
+    expect(mossModelLabel({ label: "object", character: true })).toBe("character");
+    expect(mossModelLabel({ label: "object", character: false })).toBe("object");
+    expect(mossModelLabel({ label: "object" })).toBe("object");
+  });
+});
+
 describe("previewMossLayout", () => {
   it("maps normalized boxes to pixels and escapes SVG text", () => {
     const preview = previewMossLayout(
@@ -319,6 +333,26 @@ describe("previewMossLayout", () => {
     expect(preview.svg).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(preview.svg).toContain("A&amp;B");
     expect(preview.svg).toContain('viewBox="0 0 1024 512"');
+  });
+
+  it("labels preview boxes exactly like the compiled model items", () => {
+    const source = draft([
+      box("char", [0, 0, 400, 400], { character: true }),
+      box("plain", [500, 500, 900, 900]),
+      box("off", [500, 0, 900, 400], { character: false }),
+      box("copy", [0, 500, 400, 900], { label: "text", text: "HERO", character: true }),
+    ]);
+    const preview = previewMossLayout(source);
+    const compiled = compileMossLayout(source, "A four-box poster");
+    expect(preview.boxes.map((entry) => entry.modelLabel)).toEqual([
+      "character",
+      "object",
+      "object",
+      "text",
+    ]);
+    expect(preview.boxes.map((entry) => entry.modelLabel)).toEqual(
+      compiled.modelPrompt.items.map((item) => item.label),
+    );
   });
 
   it("rejects invalid drafts", () => {

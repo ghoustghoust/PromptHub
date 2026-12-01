@@ -9,7 +9,7 @@ import type {
   PromptMossLayoutReferenceMetrics,
   PromptMossNormalizedBBox,
 } from "@prompthub/shared/types";
-import { mossLayoutValidationError } from "./prompt-moss-layout";
+import { mossLayoutValidationError, mossModelLabel } from "./prompt-moss-layout";
 
 const CANVAS_AREA = 1_000_000;
 const FULL_BLEED_RATIO = 0.98;
@@ -456,13 +456,18 @@ function truncate(value: string, max: number): string {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
 
-/** Builds human-review rectangles and a standalone SVG; not model-facing. */
+/**
+ * Builds the human-review preview as an SVG plus per-box pixel rectangles. The
+ * `boxes` array is the tool-output API (it carries the same `modelLabel`,
+ * `character` and `needsReview` decisions the compiler makes), so consumers can
+ * map boxes without parsing the SVG; nothing here is model-facing.
+ */
 export function previewMossLayout(draft: PromptMossLayoutDraft): PromptMossLayoutPreview {
   const structural = mossLayoutValidationError(draft);
   if (structural) throw new Error(structural);
   const { width, height } = draft.canvas;
   const boxes: PromptMossLayoutPreviewBox[] = draft.boxes.map((box) => {
-    const modelLabel = box.label === "text" ? "text" : box.character ? "character" : "object";
+    const modelLabel = mossModelLabel(box);
     return {
       id: box.id,
       label: box.label,

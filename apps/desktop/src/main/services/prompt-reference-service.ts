@@ -427,8 +427,11 @@ export function previewReferenceLibrary(
 
 export interface ReferenceImportOptions {
   /**
-   * Compresses the scanned thumbnail into a managed folder and returns its
-   * absolute path. Returning nothing keeps the scanned source image.
+   * Compresses the scanned thumbnail into the managed images folder and returns
+   * its path relative to that folder, so moving user data keeps the library
+   * displayable. The same relative-to-images-dir form is what the renderer
+   * stores and the media protocol resolves. Returning nothing keeps the scanned
+   * source image, which stays an absolute path.
    */
   materializeThumbnail?: (item: PromptReferenceItemPreview) => string | undefined;
 }

@@ -3,14 +3,24 @@
  * Generates apps/desktop/resources/builtin from the organized prompt sources.
  * The generated tree is the only thing the app reads at runtime; prompt/ stays
  * the editable source of truth.
+ *
+ * `--check` regenerates the manifest in memory and compares its `entries` with
+ * the committed manifest, ignoring `generatedAt`. It never writes: on drift it
+ * prints the differing paths and exits 1. Run `pnpm builtin:check` after editing
+ * the bundle, the tool list, or the tool schemas. Builds keep using
+ * `builtin:prepare`, so ordinary iterations are not blocked by this check.
+ *
+ * `--manifest <path>` points the check at another manifest and exists for the
+ * script test that proves drift detection on a temporary copy.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUILTIN_ROOT = path.join(ROOT, "apps", "desktop", "resources", "builtin");
+const MANIFEST_PATH = path.join(BUILTIN_ROOT, "manifest.json");
 const EXCLUDED_TOP_LEVEL = new Set([
   ".git",
   ".gitignore",
@@ -229,32 +239,152 @@ function copyDirectory(source, target) {
   });
 }
 
-function main() {
-  const entries = [];
-  for (const entry of ENTRIES) {
-    const source = path.join(ROOT, "prompt", entry.source);
+function entrySource(entry) {
+  return path.join(ROOT, "prompt", entry.source);
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Entries exactly as the manifest records them, without touching the built tree. */
+export function buildEntries() {
+  return ENTRIES.map((entry) => {
+    const source = entrySource(entry);
     if (!fs.existsSync(path.join(source, "SKILL.md"))) {
       throw new Error(`Built-in source is missing SKILL.md: ${source}`);
     }
+    return { ...entry, sourceHash: hashDirectory(source) };
+  });
+}
+
+export function buildManifest(generatedAt = today()) {
+  return { manifestVersion: 1, generatedAt, entries: buildEntries() };
+}
+
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function describeValue(value) {
+  if (value === undefined) return "absent";
+  const text = JSON.stringify(value);
+  return text.length > 120 ? `${text.slice(0, 119)}…` : text;
+}
+
+/** Walks both manifests and records every differing leaf as a readable path. */
+function collectDifferences(committed, generated, at, out) {
+  if (Array.isArray(committed) && Array.isArray(generated)) {
+    if (committed.length !== generated.length) {
+      out.push(`${at}: committed ${committed.length} item(s), generated ${generated.length}`);
+    }
+    const shared = Math.min(committed.length, generated.length);
+    for (let index = 0; index < shared; index += 1) {
+      collectDifferences(committed[index], generated[index], `${at}[${index}]`, out);
+    }
+    return;
+  }
+  if (isRecord(committed) && isRecord(generated)) {
+    const keys = new Set([...Object.keys(committed), ...Object.keys(generated)]);
+    for (const key of [...keys].sort()) {
+      collectDifferences(committed[key], generated[key], `${at}.${key}`, out);
+    }
+    return;
+  }
+  if (JSON.stringify(committed) === JSON.stringify(generated)) return;
+  out.push(`${at}: committed ${describeValue(committed)}, generated ${describeValue(generated)}`);
+}
+
+/**
+ * Differences between the committed manifest and the freshly generated one.
+ * `generatedAt` is intentionally not compared: it records when the bundle was
+ * written, not what it contains.
+ */
+export function manifestDrift(committed, generated) {
+  const drift = [];
+  collectDifferences(committed?.manifestVersion, generated.manifestVersion, "manifestVersion", drift);
+  collectDifferences(committed?.entries, generated.entries, "entries", drift);
+  return drift;
+}
+
+/** Drift of one committed manifest file against the current prompt/ sources. */
+export function checkManifest(manifestPath = MANIFEST_PATH) {
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`Committed built-in manifest is missing: ${manifestPath}`);
+  }
+  let committed;
+  try {
+    committed = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch {
+    // The parser message quotes file content; the path is enough to act on.
+    throw new Error(`Committed built-in manifest is not valid JSON: ${manifestPath}`);
+  }
+  return manifestDrift(committed, buildManifest());
+}
+
+function parseArgs(argv) {
+  const options = { check: false, manifestPath: MANIFEST_PATH };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--check") {
+      options.check = true;
+      continue;
+    }
+    if (arg === "--manifest") {
+      const value = argv[index + 1];
+      if (!value) throw new Error("--manifest requires a path");
+      options.manifestPath = path.resolve(value);
+      index += 1;
+      continue;
+    }
+    throw new Error(`Unknown argument: ${arg}`);
+  }
+  return options;
+}
+
+function writeBundle() {
+  const entries = buildEntries();
+  for (const entry of ENTRIES) {
     const target = path.join(BUILTIN_ROOT, entry.source);
-    copyDirectory(source, target);
-    entries.push({
-      ...entry,
-      sourceHash: hashDirectory(source),
-    });
+    copyDirectory(entrySource(entry), target);
     console.log(`[builtin] ${entry.key} -> ${path.relative(ROOT, target)}`);
   }
-  const manifest = {
-    manifestVersion: 1,
-    generatedAt: new Date().toISOString().slice(0, 10),
-    entries,
-  };
-  fs.writeFileSync(
-    path.join(BUILTIN_ROOT, "manifest.json"),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-    "utf8",
-  );
+  const manifest = { manifestVersion: 1, generatedAt: today(), entries };
+  fs.writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   console.log(`[builtin] manifest written with ${entries.length} entry(ies)`);
 }
 
-main();
+function reportDrift(manifestPath, drift) {
+  const label = path.relative(ROOT, manifestPath);
+  if (drift.length === 0) {
+    console.log(`[builtin] manifest matches generated entries: ${label}`);
+    return;
+  }
+  console.error(`[builtin] manifest drift in ${drift.length} place(s): ${label}`);
+  for (const line of drift) console.error(`  - ${line}`);
+  console.error("[builtin] run `pnpm builtin:prepare` to regenerate the committed bundle");
+  process.exitCode = 1;
+}
+
+function main(argv) {
+  const options = parseArgs(argv);
+  if (!options.check) {
+    writeBundle();
+    return;
+  }
+  reportDrift(options.manifestPath, checkManifest(options.manifestPath));
+}
+
+function isDirectRun() {
+  const entry = process.argv[1];
+  return typeof entry === "string" && import.meta.url === pathToFileURL(path.resolve(entry)).href;
+}
+
+if (isDirectRun()) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    console.error(`[builtin] ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
+}

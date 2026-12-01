@@ -1354,6 +1354,31 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `typecheck`、`typecheck:tests`、文件行数、改动 ESLint 与生产构建通过；生成模式重跑后 `resources/builtin`
   无差异，说明 `--check` 重构没有改变产物。
 
+#### 5.63 工具审查修复批次（2026-12-01）
+
+- **契约**：新增主进程内置工具注册表与 schema 校验（`corpus.examples`、`moss.lint`、`layout.align`、
+  `layout.preview`），经 `builtin:tool:run` 暴露，渲染器改按工具 id 调用；旧的 `prompt:corpus:term-examples`
+  通道删除。manifest `available` 仅表示有 handler 且有真实消费者，并新增 id/schema 双向同步测试；
+  `lexicon.search`、`corpus.search` 与三个图像工具仍为 `planned`。
+- **数据一致性**：语料链接重建对所有 source 生效（零匹配写空链接）；真实库先备份再重建（本机无零匹配 source，
+  计数不变，模拟副本验证 51,448 条陈旧链接被清除）。语料导入后自动建链；词表导入后重新建链，避免级联删除
+  例句；JSON 解析错误只输出位置/分类，不含文件内容。
+- **版面**：对齐改为左上像素空间 16px 吸附（默认 16，可选 32），返回最大位移；画布尺寸非 32 倍数时提示
+  “中心坐标 8px 偏移”；仅精确全画布背景跳过对齐，内缩 98%+ 背景参与吸附；最小尺寸按远离已对齐边扩展。
+  诊断结构错误带具体字段，工具错误本地化；e2e 覆盖诊断点击选框、对齐提示与预览真实解码。
+- **分发**：生成随包参考目录（200 条元数据 + 200 张 320px JPEG，约 2.1MiB），版本哈希包含缩略图字节；
+  `builtin:prepare` 只生成 manifest，`builtin:references` 为显式再生成入口。首启种子使用稳定
+  `builtin-ref-<directorId>`、相对缩略图路径与 `builtin_content_installs(kind=reference)`；已有非空用户库时
+  跳过种子，用户库优先；启动失败不阻塞；日志只记聚合计数与错误分类。
+- **应用内导入**：词条空态可导入词表（`lexicon/index.json`，绝对路径、NUL、目录、64MiB 校验）；语料导入结果
+  带建链聚合；两个选择器补空态引导；7 语言补齐。
+- **验证**：新增/回归单测覆盖注册表、陈旧链接、16px 对齐、诊断、目录/种子、导入与建链；真实窗口 e2e 覆盖
+  新装 200 卡、重启幂等、参考刷新、版面工具与词条例句；`typecheck`、`typecheck:tests`、i18n、文件行数、
+  改动 ESLint、`builtin:check`、`spec:test` 与生产构建通过。全量 desktop 单测仍有 148 个既有 Windows
+  环境失败（互不相关），corpus/vocab 套件无新增失败。
+- **后续**：种子后再手动导入同一目录可能产生近似重复（无数据丢失）；模型工具循环尚未消费注册表；
+  图像探针/对比/视觉扫描与预览叠图仍待图片校验界面。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

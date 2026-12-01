@@ -115,7 +115,7 @@
             ]
           },
           "permissions": [],
-          "status": "planned"
+          "status": "available"
         },
         {
           "id": "layout.align",
@@ -139,7 +139,7 @@
             ]
           },
           "permissions": [],
-          "status": "planned"
+          "status": "available"
         },
         {
           "id": "layout.preview",
@@ -158,7 +158,7 @@
             ]
           },
           "permissions": [],
-          "status": "planned"
+          "status": "available"
         },
         {
           "id": "image.probe",

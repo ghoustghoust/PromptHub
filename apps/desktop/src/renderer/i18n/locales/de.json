@@ -5447,6 +5447,33 @@
       "framing": "Bildaufbau",
       "grading": "Grading",
       "avoid": "Vermeiden"
+    },
+    "layout": {
+      "lint": "Layout prüfen",
+      "align": "Boxen ausrichten",
+      "preview": "Vorschau",
+      "diagnosticsTitle": "Layout-Diagnose",
+      "diagnosticCounts": "{{errors}} Fehler · {{warnings}} Warnungen",
+      "severityError": "Fehler",
+      "severityWarn": "Warnung",
+      "noIssues": "Keine Layout-Probleme gefunden.",
+      "alignApplied": "{{count}} Boxen ausgerichtet.",
+      "alignNoChange": "Boxen sind bereits ausgerichtet.",
+      "previewTitle": "Layout-Vorschau",
+      "previewHint": "Nur zur menschlichen Prüfung; das exportierte MOSS-Layout-JSON bleibt maßgeblich.",
+      "previewCounts": "{{count}} Boxen in Zeichenreihenfolge.",
+      "issues": {
+        "structure": "Die Layout-Struktur ist ungültig.",
+        "overlap": "{{box}} überlappt {{other}} stark.",
+        "coverage": "Boxen bedecken {{percent}}% der Leinwand.",
+        "caption": "{{box}} hat keine Beschreibung.",
+        "text": "Der Text von {{box}} passt möglicherweise nicht.",
+        "size": "{{box}} ist zu klein zum Lesen.",
+        "review": "{{box}} ist weiterhin zur Prüfung markiert.",
+        "aspect": "Das Referenzverhältnis weicht von der Leinwand ab.",
+        "duplicate": "{{box}} dupliziert {{other}} oder eine andere Beschreibung.",
+        "background": "Mehrere Boxen bedecken die gesamte Leinwand."
+      }
     }
   },
   "generation": {

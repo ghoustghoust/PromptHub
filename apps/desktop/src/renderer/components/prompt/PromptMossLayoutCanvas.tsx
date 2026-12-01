@@ -5,20 +5,33 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   BoxIcon,
+  EyeIcon,
   Grid2X2Icon,
   ImageDownIcon,
+  ListChecksIcon,
   PlusIcon,
   SparklesIcon,
   Trash2Icon,
   TypeIcon,
   Undo2Icon,
+  Wand2Icon,
+  XIcon,
 } from "lucide-react";
 import type {
   PromptMossLayoutBox,
+  PromptMossLayoutDiagnosticsResult,
+  PromptMossLayoutDraft,
+  PromptMossLayoutPreview,
   PromptMossNormalizedBBox,
 } from "@prompthub/shared/types";
+import {
+  alignMossLayoutBoxes,
+  diagnoseMossLayout,
+  previewMossLayout,
+} from "@prompthub/core/prompt-moss-layout-tools";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 import type { useMossLayoutEditor } from "./useMossLayoutEditor";
@@ -91,6 +104,9 @@ export function PromptMossLayoutCanvas({
   const [showGrid, setShowGrid] = useState(true);
   const numericWidth = Number(editor.width) || 1024;
   const numericHeight = Number(editor.height) || 1024;
+  const [diagnostics, setDiagnostics] = useState<PromptMossLayoutDiagnosticsResult | null>(null);
+  const [layoutPreview, setLayoutPreview] = useState<PromptMossLayoutPreview | null>(null);
+  const [toolNote, setToolNote] = useState("");
   const stageHostRef = useRef<HTMLDivElement>(null);
   /** Fit the stage to the visible area instead of a fixed max width. */
   const [stageSize, setStageSize] = useState<{ width: number; height: number } | null>(null);
@@ -115,6 +131,49 @@ export function PromptMossLayoutCanvas({
     observer.observe(host);
     return () => observer.disconnect();
   }, [numericWidth, numericHeight]);
+
+  function currentDraft(): PromptMossLayoutDraft {
+    return {
+      version: 1,
+      canvas: { width: numericWidth, height: numericHeight },
+      boxes: editor.boxes,
+    };
+  }
+
+  function runLayoutLint(): void {
+    setToolNote("");
+    setDiagnostics(diagnoseMossLayout(currentDraft()));
+  }
+
+  function runLayoutAlign(): void {
+    try {
+      const result = alignMossLayoutBoxes(currentDraft(), 8);
+      editor.setBoxes(result.draft.boxes);
+      setDiagnostics(null);
+      setToolNote(
+        result.adjusted.length > 0
+          ? t("orchestrator.layout.alignApplied", { count: result.adjusted.length })
+          : t("orchestrator.layout.alignNoChange"),
+      );
+    } catch (error) {
+      setToolNote(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  function openLayoutPreview(): void {
+    try {
+      setLayoutPreview(previewMossLayout(currentDraft()));
+      setToolNote("");
+    } catch (error) {
+      setToolNote(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  function boxLabel(id: unknown): string {
+    const index =
+      typeof id === "string" ? editor.boxes.findIndex((box) => box.id === id) : -1;
+    return index >= 0 ? t("orchestrator.layout.boxNumber", { index: index + 1 }) : "";
+  }
 
   function point(event: ReactPointerEvent): Point {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -394,6 +453,33 @@ export function PromptMossLayoutCanvas({
             <Button size="sm" variant="secondary" onClick={() => editor.addBox("text")} disabled={isAssisting} data-testid="layout-add-text">
               <TypeIcon className="h-3.5 w-3.5" />{t("orchestrator.layout.addText")}
             </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={runLayoutLint}
+              disabled={isAssisting || editor.boxes.length === 0 || dimensionInvalid}
+              data-testid="layout-lint"
+            >
+              <ListChecksIcon className="h-3.5 w-3.5" />{t("orchestrator.layout.lint")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={runLayoutAlign}
+              disabled={isAssisting || editor.boxes.length === 0 || dimensionInvalid}
+              data-testid="layout-align"
+            >
+              <Wand2Icon className="h-3.5 w-3.5" />{t("orchestrator.layout.align")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={openLayoutPreview}
+              disabled={isAssisting || editor.boxes.length === 0 || dimensionInvalid}
+              data-testid="layout-preview"
+            >
+              <EyeIcon className="h-3.5 w-3.5" />{t("orchestrator.layout.preview")}
+            </Button>
             {onClearCanvas && (
               <Button
                 size="sm"
@@ -411,6 +497,79 @@ export function PromptMossLayoutCanvas({
               {t("orchestrator.layout.grid")}
             </label>
           </div>
+
+          {toolNote && (
+            <p className="text-[11px] text-muted-foreground" data-testid="layout-tool-note">
+              {toolNote}
+            </p>
+          )}
+          {diagnostics && (
+            <div className="rounded-md border border-border bg-card/40 p-2" data-testid="layout-diagnostics-panel">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium">{t("orchestrator.layout.diagnosticsTitle")}</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {t("orchestrator.layout.diagnosticCounts", {
+                    errors: diagnostics.errors,
+                    warnings: diagnostics.warnings,
+                  })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDiagnostics(null)}
+                  aria-label={t("common.close")}
+                  className="ml-auto text-muted-foreground hover:text-foreground"
+                  data-testid="layout-diagnostics-close"
+                >
+                  <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              {diagnostics.diagnostics.length === 0 ? (
+                <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400" data-testid="layout-diagnostics-empty">
+                  {t("orchestrator.layout.noIssues")}
+                </p>
+              ) : (
+                <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto">
+                  {diagnostics.diagnostics.map((entry, index) => {
+                    const params = {
+                      defaultValue: entry.message,
+                      ...entry.details,
+                      ...(typeof entry.details?.box === "string"
+                        ? { box: boxLabel(entry.details.box) }
+                        : {}),
+                      ...(typeof entry.details?.other === "string"
+                        ? { other: boxLabel(entry.details.other) }
+                        : {}),
+                    };
+                    return (
+                      <li key={`${entry.code}-${entry.boxId ?? "layout"}-${index}`}>
+                        <button
+                          type="button"
+                          disabled={!entry.boxId}
+                          onClick={() => entry.boxId && editor.setSelectedBoxId(entry.boxId)}
+                          className="flex w-full items-start gap-2 rounded px-1 py-0.5 text-left text-[11px] hover:bg-muted/40 disabled:cursor-default"
+                        >
+                          <span
+                            className={`shrink-0 rounded px-1 text-[10px] font-medium ${
+                              entry.severity === "error"
+                                ? "bg-destructive/10 text-destructive"
+                                : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                            }`}
+                          >
+                            {entry.severity === "error"
+                              ? t("orchestrator.layout.severityError")
+                              : t("orchestrator.layout.severityWarn")}
+                          </span>
+                          <span className="min-w-0 flex-1 text-muted-foreground">
+                            {t(`orchestrator.layout.issues.${entry.code}`, params)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div
             ref={stageHostRef}
@@ -610,6 +769,28 @@ export function PromptMossLayoutCanvas({
         </div>
       )}
       <p className="text-[11px] text-muted-foreground">{t("orchestrator.layout.compileHint")}</p>
+
+      <Modal
+        isOpen={layoutPreview !== null}
+        onClose={() => setLayoutPreview(null)}
+        title={t("orchestrator.layout.previewTitle")}
+        subtitle={t("orchestrator.layout.previewHint")}
+        size="xl"
+      >
+        {layoutPreview && (
+          <div className="space-y-2" data-testid="layout-preview-dialog">
+            <img
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(layoutPreview.svg)}`}
+              alt={t("orchestrator.layout.previewTitle")}
+              className="max-h-[65vh] w-full rounded border border-border object-contain"
+              data-testid="layout-preview-image"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {t("orchestrator.layout.previewCounts", { count: layoutPreview.boxes.length })}
+            </p>
+          </div>
+        )}
+      </Modal>
     </section>
   );
 }

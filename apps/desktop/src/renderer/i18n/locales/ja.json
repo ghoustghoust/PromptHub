@@ -5447,6 +5447,33 @@
       "framing": "構図",
       "grading": "グレーディング",
       "avoid": "避ける"
+    },
+    "layout": {
+      "lint": "レイアウト検査",
+      "align": "ボックス整列",
+      "preview": "プレビュー",
+      "diagnosticsTitle": "レイアウト診断",
+      "diagnosticCounts": "{{errors}} 件のエラー · {{warnings}} 件の警告",
+      "severityError": "エラー",
+      "severityWarn": "警告",
+      "noIssues": "レイアウトの問題は見つかりません。",
+      "alignApplied": "{{count}} 個のボックスを整列しました。",
+      "alignNoChange": "ボックスは整列済みです。",
+      "previewTitle": "レイアウトプレビュー",
+      "previewHint": "人による確認用です。出力される MOSS レイアウト JSON が正本です。",
+      "previewCounts": "描画順に {{count}} 個のボックス。",
+      "issues": {
+        "structure": "レイアウト構造が無効です。",
+        "overlap": "{{box}} と {{other}} が大きく重なっています。",
+        "coverage": "ボックスがキャンバスの {{percent}}% を覆っています。",
+        "caption": "{{box}} に説明がありません。",
+        "text": "{{box}} のテキストが収まらない可能性があります。",
+        "size": "{{box}} が小さすぎて読めません。",
+        "review": "{{box}} は確認が必要なままです。",
+        "aspect": "参照画像の比率がキャンバスと異なります。",
+        "duplicate": "{{box}} が {{other}} または他の説明と重複しています。",
+        "background": "複数のボックスがキャンバス全体を覆っています。"
+      }
     }
   },
   "generation": {

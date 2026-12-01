@@ -18,6 +18,7 @@ export * from "./prompt-alignment";
 export * from "./prompt-script-flow";
 export * from "./prompt-stage-contract";
 export * from "./prompt-moss-layout";
+export * from "./prompt-moss-layout-tools";
 export * from "./prompt-moss-layout-assist";
 export * from "./prompt-orchestrator-llm";
 export * from "./prompt-skill-generator";

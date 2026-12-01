@@ -78,3 +78,77 @@ export interface PromptMossLayoutReverse {
   status: "complete" | "degraded";
   warnings: string[];
 }
+
+export type PromptMossLayoutDiagnosticSeverity = "error" | "warn";
+
+/**
+ * Stable diagnostic codes. Tool consumers read the code, while the UI may
+ * translate it; `message` stays a readable English fallback.
+ */
+export type PromptMossLayoutDiagnosticCode =
+  | "structure"
+  | "overlap"
+  | "coverage"
+  | "caption"
+  | "text"
+  | "size"
+  | "review"
+  | "aspect"
+  | "duplicate"
+  | "background";
+
+export interface PromptMossLayoutDiagnostic {
+  severity: PromptMossLayoutDiagnosticSeverity;
+  code: PromptMossLayoutDiagnosticCode;
+  message: string;
+  /** Box the finding refers to, when one box is responsible. */
+  boxId?: string;
+  /** Interpolation values for localized UI copy. */
+  details?: Record<string, string | number>;
+}
+
+export interface PromptMossLayoutDiagnosticsResult {
+  valid: boolean;
+  errors: number;
+  warnings: number;
+  diagnostics: PromptMossLayoutDiagnostic[];
+}
+
+/** Optional comparison target for aspect checks (reference image or output). */
+export interface PromptMossLayoutReferenceMetrics {
+  width?: number;
+  height?: number;
+  aspectRatio?: number;
+}
+
+export interface PromptMossLayoutAlignmentChange {
+  boxId: string;
+  from: PromptMossNormalizedBBox;
+  to: PromptMossNormalizedBBox;
+}
+
+export interface PromptMossLayoutAlignment {
+  draft: PromptMossLayoutDraft;
+  grid: number;
+  adjusted: PromptMossLayoutAlignmentChange[];
+}
+
+export interface PromptMossLayoutPreviewBox {
+  id: string;
+  label: PromptMossLayoutLabel;
+  modelLabel: PromptMossLayoutModelLabel;
+  caption: string;
+  text?: string;
+  character: boolean;
+  needsReview: boolean;
+  bbox: PromptMossNormalizedBBox;
+  /** Pixel rectangle inside the preview canvas. */
+  rect: { left: number; top: number; width: number; height: number };
+}
+
+export interface PromptMossLayoutPreview {
+  canvas: { width: number; height: number };
+  boxes: PromptMossLayoutPreviewBox[];
+  /** Standalone SVG for human review; text is XML-escaped. */
+  svg: string;
+}

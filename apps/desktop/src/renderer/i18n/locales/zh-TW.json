@@ -5447,6 +5447,33 @@
       "framing": "構圖",
       "grading": "調色",
       "avoid": "避免"
+    },
+    "layout": {
+      "lint": "檢查版面",
+      "align": "對齊框體",
+      "preview": "預覽",
+      "diagnosticsTitle": "版面診斷",
+      "diagnosticCounts": "{{errors}} 個錯誤 · {{warnings}} 個警告",
+      "severityError": "錯誤",
+      "severityWarn": "警告",
+      "noIssues": "沒有發現版面問題。",
+      "alignApplied": "已對齊 {{count}} 個框體。",
+      "alignNoChange": "框體已經對齊。",
+      "previewTitle": "版面預覽",
+      "previewHint": "僅供人工檢查；匯出的 MOSS 版面 JSON 仍是最終結果。",
+      "previewCounts": "共 {{count}} 個框體，依繪製順序。",
+      "issues": {
+        "structure": "版面結構無效。",
+        "overlap": "{{box}} 與 {{other}} 重疊過多。",
+        "coverage": "框體覆蓋畫布 {{percent}}%。",
+        "caption": "{{box}} 缺少畫面描述。",
+        "text": "{{box}} 的文字可能放不下。",
+        "size": "{{box}} 太小，難以閱讀。",
+        "review": "{{box}} 仍標記為需要人工檢查。",
+        "aspect": "參考圖比例與畫布不一致。",
+        "duplicate": "{{box}} 與 {{other}} 或其它描述重複。",
+        "background": "多個框體覆蓋了整個畫布。"
+      }
     }
   },
   "generation": {

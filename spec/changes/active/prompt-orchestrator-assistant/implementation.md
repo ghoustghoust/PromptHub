@@ -1261,6 +1261,23 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   拒绝启动或按发布记录恢复；源图仍在只读源目录，管理目录只保存压缩缩略图。
 - **未完成**：第 4 块工具实现（lint/align/preview 等）。
 
+#### 5.59 版面工具：诊断、对齐与预览（2026-12-01）
+
+- **核心工具**：新增 `packages/core/src/prompt-moss-layout-tools.ts`。`diagnoseMossLayout` 在结构校验后检查
+  重叠/重复、覆盖过低或过高、空描述与重复描述、文字溢出风险、过小框体、复审标记与参考比例不一致，输出
+  ERROR/WARN、稳定 code、框 id 与插值参数；`alignMossLayoutBoxes` 按网格吸附并贴近相邻边，保留 caption、
+  text 与绘制顺序，最小边长为 10；`previewMossLayout` 输出像素矩形与独立 SVG（文本已转义）。
+- **界面**：版面画布增加“检查版面 / 对齐框体 / 预览”三个动作；诊断面板按严重级展示并可点击选中对应框体，
+  字段以 `Box N` 显示；对齐后提示移动数量；预览用对话框展示 SVG。7 个语言补齐 `orchestrator.layout.*` 与
+  `issues.*` 文案。
+- **契约**：内置 manifest 将 `moss.lint`、`layout.align`、`layout.preview` 标记为 `available`；`image.probe`、
+  `image.verify`、`visual.scan` 仍为 `planned`，待图片校验界面接入。未执行任何 Skill 内脚本。
+- **验证**：core 版面工具 10 例与既有版面 5 例通过；shared manifest 3 例、builtin service 5 例通过；
+  `typecheck`、`typecheck:tests`、文件行数、改动 ESLint、i18n 9 例与生产构建通过；真实窗口 e2e 在版面画布
+  执行检查（0 errors / 2 warnings）、对齐（2 个框体）与预览 SVG 并截图，证据
+  `outputs/prompt-new-branch1s-20261128/layout-canvas-fit.png` 与 `.json`。
+- **边界**：诊断只做确定性几何与文案规则，不调用模型；图像探针/对比/视觉扫描未实现。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

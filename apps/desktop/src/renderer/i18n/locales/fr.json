@@ -5448,6 +5448,33 @@
       "framing": "Cadrage",
       "grading": "Étalonnage",
       "avoid": "À éviter"
+    },
+    "layout": {
+      "lint": "Vérifier la mise en page",
+      "align": "Aligner les blocs",
+      "preview": "Aperçu",
+      "diagnosticsTitle": "Diagnostic de mise en page",
+      "diagnosticCounts": "{{errors}} erreurs · {{warnings}} avertissements",
+      "severityError": "Erreur",
+      "severityWarn": "Avert.",
+      "noIssues": "Aucun problème de mise en page.",
+      "alignApplied": "{{count}} blocs alignés.",
+      "alignNoChange": "Les blocs sont déjà alignés.",
+      "previewTitle": "Aperçu de la mise en page",
+      "previewHint": "Pour vérification humaine uniquement ; le JSON MOSS exporté reste la référence.",
+      "previewCounts": "{{count}} blocs dans l'ordre de dessin.",
+      "issues": {
+        "structure": "La structure de la mise en page est invalide.",
+        "overlap": "{{box}} chevauche fortement {{other}}.",
+        "coverage": "Les blocs couvrent {{percent}} % du canevas.",
+        "caption": "{{box}} n'a pas de description.",
+        "text": "Le texte de {{box}} risque de ne pas tenir.",
+        "size": "{{box}} est trop petit pour être lu.",
+        "review": "{{box}} est encore à vérifier.",
+        "aspect": "Le ratio de référence diffère du canevas.",
+        "duplicate": "{{box}} duplique {{other}} ou une autre description.",
+        "background": "Plusieurs blocs couvrent tout le canevas."
+      }
     }
   },
   "generation": {

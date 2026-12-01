@@ -5447,6 +5447,33 @@
       "framing": "Encuadre",
       "grading": "Etalonaje",
       "avoid": "Evitar"
+    },
+    "layout": {
+      "lint": "Revisar diseño",
+      "align": "Alinear cajas",
+      "preview": "Vista previa",
+      "diagnosticsTitle": "Diagnóstico del diseño",
+      "diagnosticCounts": "{{errors}} errores · {{warnings}} avisos",
+      "severityError": "Error",
+      "severityWarn": "Aviso",
+      "noIssues": "No se encontraron problemas de diseño.",
+      "alignApplied": "{{count}} cajas alineadas.",
+      "alignNoChange": "Las cajas ya están alineadas.",
+      "previewTitle": "Vista previa del diseño",
+      "previewHint": "Solo para revisión humana; el JSON MOSS exportado sigue siendo la referencia.",
+      "previewCounts": "{{count}} cajas en orden de dibujo.",
+      "issues": {
+        "structure": "La estructura del diseño no es válida.",
+        "overlap": "{{box}} se superpone mucho con {{other}}.",
+        "coverage": "Las cajas cubren el {{percent}}% del lienzo.",
+        "caption": "{{box}} no tiene descripción.",
+        "text": "El texto de {{box}} puede no caber.",
+        "size": "{{box}} es demasiado pequeño para leerse.",
+        "review": "{{box}} sigue marcado para revisión.",
+        "aspect": "La proporción de referencia difiere del lienzo.",
+        "duplicate": "{{box}} duplica {{other}} u otra descripción.",
+        "background": "Más de una caja cubre todo el lienzo."
+      }
     }
   },
   "generation": {

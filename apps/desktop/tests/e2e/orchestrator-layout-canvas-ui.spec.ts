@@ -74,6 +74,26 @@ test("the layout canvas fits the visible area and starts empty", async () => {
     expect(second.canvasHeight).toBeLessThanOrEqual(second.hostHeight);
     expect(second.canvasWidth).not.toBe(first.canvasWidth);
 
+    await page.getByTestId("layout-add-object").click();
+    await page.getByTestId("layout-add-text").click();
+    await page.getByTestId("layout-box-text").fill("PROMPTHUB LAYOUT");
+    await page.getByTestId("layout-lint").click();
+    const diagnostics = page.getByTestId("layout-diagnostics-panel");
+    await expect(diagnostics).toBeVisible();
+    await expect(diagnostics).toContainText("0 errors");
+    const diagnosticText = await diagnostics.innerText();
+    await page.getByTestId("layout-align").click();
+    await expect(page.getByTestId("layout-tool-note")).toBeVisible();
+    await page.getByTestId("layout-preview").click();
+    await expect(page.getByTestId("layout-preview-dialog")).toBeVisible();
+    await expect(page.getByTestId("layout-preview-image")).toHaveAttribute(
+      "src",
+      /^data:image\/svg\+xml/,
+    );
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("layout-preview-dialog")).toHaveCount(0);
+    report.tools = { diagnosticText, lint: true, align: true, preview: true };
+
     const shot = await app.evaluate(async ({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows()[0];
       const image = await win.webContents.capturePage();

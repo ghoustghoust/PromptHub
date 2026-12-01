@@ -1,0 +1,392 @@
+import type {
+  PromptMossLayoutAlignment,
+  PromptMossLayoutAlignmentChange,
+  PromptMossLayoutDiagnostic,
+  PromptMossLayoutDiagnosticsResult,
+  PromptMossLayoutDraft,
+  PromptMossLayoutPreview,
+  PromptMossLayoutPreviewBox,
+  PromptMossLayoutReferenceMetrics,
+  PromptMossNormalizedBBox,
+} from "@prompthub/shared/types";
+import { mossLayoutValidationError } from "./prompt-moss-layout";
+
+const CANVAS_AREA = 1_000_000;
+const FULL_BLEED_RATIO = 0.98;
+const HEAVY_OVERLAP_RATIO = 0.65;
+const LOW_COVERAGE_RATIO = 0.1;
+const HIGH_COVERAGE_RATIO = 0.98;
+const MIN_VISIBLE_BOX = 20;
+const ALIGN_MARGIN = 12;
+const MIN_ALIGN_SIZE = 10;
+const ASPECT_TOLERANCE = 0.05;
+
+function area(bbox: PromptMossNormalizedBBox): number {
+  return (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]);
+}
+
+function intersectionArea(a: PromptMossNormalizedBBox, b: PromptMossNormalizedBBox): number {
+  const top = Math.max(a[0], b[0]);
+  const left = Math.max(a[1], b[1]);
+  const bottom = Math.min(a[2], b[2]);
+  const right = Math.min(a[3], b[3]);
+  return Math.max(0, bottom - top) * Math.max(0, right - left);
+}
+
+function sameBBox(a: PromptMossNormalizedBBox, b: PromptMossNormalizedBBox): boolean {
+  return a.every((value, index) => value === b[index]);
+}
+
+function isFullBleed(bbox: PromptMossNormalizedBBox): boolean {
+  return area(bbox) >= CANVAS_AREA * FULL_BLEED_RATIO;
+}
+
+/** Union area by coordinate compression; box counts stay small. */
+function unionArea(boxes: PromptMossNormalizedBBox[]): number {
+  const xs = [...new Set(boxes.flatMap((box) => [box[1], box[3]]))].sort((a, b) => a - b);
+  const ys = [...new Set(boxes.flatMap((box) => [box[0], box[2]]))].sort((a, b) => a - b);
+  let total = 0;
+  for (let xi = 0; xi < xs.length - 1; xi += 1) {
+    for (let yi = 0; yi < ys.length - 1; yi += 1) {
+      const width = xs[xi + 1] - xs[xi];
+      const height = ys[yi + 1] - ys[yi];
+      if (width <= 0 || height <= 0) continue;
+      const covered = boxes.some(
+        (box) =>
+          box[1] <= xs[xi] &&
+          box[3] >= xs[xi + 1] &&
+          box[0] <= ys[yi] &&
+          box[2] >= ys[yi + 1],
+      );
+      if (covered) total += width * height;
+    }
+  }
+  return total;
+}
+
+function overlapDiagnostics(draft: PromptMossLayoutDraft): PromptMossLayoutDiagnostic[] {
+  const out: PromptMossLayoutDiagnostic[] = [];
+  for (let i = 0; i < draft.boxes.length; i += 1) {
+    for (let j = i + 1; j < draft.boxes.length; j += 1) {
+      const first = draft.boxes[i];
+      const second = draft.boxes[j];
+      if (isFullBleed(first.bbox) || isFullBleed(second.bbox)) continue;
+      const shared = intersectionArea(first.bbox, second.bbox);
+      if (shared <= 0) continue;
+      const smaller = Math.min(area(first.bbox), area(second.bbox));
+      if (smaller <= 0 || shared / smaller < HEAVY_OVERLAP_RATIO) continue;
+      out.push({
+        severity: "warn",
+        code: sameBBox(first.bbox, second.bbox) ? "duplicate" : "overlap",
+        message: `Box ${second.id} overlaps ${first.id}.`,
+        boxId: second.id,
+        details: { box: second.id, other: first.id },
+      });
+    }
+  }
+  return out;
+}
+
+function coverageDiagnostics(draft: PromptMossLayoutDraft): PromptMossLayoutDiagnostic[] {
+  const partial = draft.boxes.filter((box) => !isFullBleed(box.bbox));
+  if (partial.length === 0) return [];
+  const ratio = unionArea(partial.map((box) => box.bbox)) / CANVAS_AREA;
+  if (ratio < LOW_COVERAGE_RATIO) {
+    return [
+      {
+        severity: "warn",
+        code: "coverage",
+        message: `Boxes cover only ${Math.round(ratio * 100)}% of the canvas.`,
+        details: { percent: Math.round(ratio * 100), direction: "low" },
+      },
+    ];
+  }
+  if (ratio > HIGH_COVERAGE_RATIO) {
+    return [
+      {
+        severity: "warn",
+        code: "coverage",
+        message: "Boxes cover nearly the whole canvas; leave breathing room.",
+        details: { percent: Math.round(ratio * 100), direction: "high" },
+      },
+    ];
+  }
+  return [];
+}
+
+function textOverflow(boxId: string, draft: PromptMossLayoutDraft, text: string): PromptMossLayoutDiagnostic | null {
+  const box = draft.boxes.find((entry) => entry.id === boxId);
+  if (!box) return null;
+  const widthPx = ((box.bbox[3] - box.bbox[1]) / 1000) * draft.canvas.width;
+  const heightPx = ((box.bbox[2] - box.bbox[0]) / 1000) * draft.canvas.height;
+  const fontPx = Math.min(64, Math.max(10, heightPx * 0.12));
+  const charsPerLine = Math.max(1, Math.floor(widthPx / (fontPx * 0.6)));
+  if (Math.ceil(text.length / charsPerLine) * fontPx * 1.25 <= heightPx) return null;
+  return {
+    severity: "warn",
+    code: "text",
+    message: `Box ${boxId} text may not fit inside the box.`,
+    boxId,
+    details: { box: boxId },
+  };
+}
+
+function boxDiagnostics(draft: PromptMossLayoutDraft): PromptMossLayoutDiagnostic[] {
+  const out: PromptMossLayoutDiagnostic[] = [];
+  const captions = new Map<string, string>();
+  for (const box of draft.boxes) {
+    if (!box.caption.trim()) {
+      out.push({
+        severity: "warn",
+        code: "caption",
+        message: `Box ${box.id} has no visual description.`,
+        boxId: box.id,
+        details: { box: box.id },
+      });
+    } else {
+      const key = box.caption.trim().toLowerCase();
+      const other = captions.get(key);
+      if (other) {
+        out.push({
+          severity: "warn",
+          code: "duplicate",
+          message: `Boxes ${other} and ${box.id} share one description.`,
+          boxId: box.id,
+          details: { box: box.id, other },
+        });
+      } else {
+        captions.set(key, box.id);
+      }
+    }
+    const width = box.bbox[3] - box.bbox[1];
+    const height = box.bbox[2] - box.bbox[0];
+    if (width < MIN_VISIBLE_BOX || height < MIN_VISIBLE_BOX) {
+      out.push({
+        severity: "warn",
+        code: "size",
+        message: `Box ${box.id} is too small to read.`,
+        boxId: box.id,
+        details: { box: box.id },
+      });
+    }
+    if (box.needsReview) {
+      out.push({
+        severity: "warn",
+        code: "review",
+        message: `Box ${box.id} is still marked for review.`,
+        boxId: box.id,
+        details: { box: box.id },
+      });
+    }
+    if (box.label === "text" && box.text) {
+      const overflow = textOverflow(box.id, draft, box.text);
+      if (overflow) out.push(overflow);
+    }
+  }
+  return out;
+}
+
+function aspectDiagnostic(
+  draft: PromptMossLayoutDraft,
+  metrics?: PromptMossLayoutReferenceMetrics,
+): PromptMossLayoutDiagnostic[] {
+  const reference =
+    metrics?.aspectRatio ??
+    (metrics?.width && metrics?.height ? metrics.width / metrics.height : undefined);
+  if (!reference) return [];
+  const canvas = draft.canvas.width / draft.canvas.height;
+  if (Math.abs(canvas - reference) / reference <= ASPECT_TOLERANCE) return [];
+  return [
+    {
+      severity: "warn",
+      code: "aspect",
+      message: "Reference aspect ratio differs from the canvas.",
+      details: { canvas: Number(canvas.toFixed(3)), reference: Number(reference.toFixed(3)) },
+    },
+  ];
+}
+
+/** Structural and semantic checks for one layout draft. */
+export function diagnoseMossLayout(
+  draft: unknown,
+  metrics?: PromptMossLayoutReferenceMetrics,
+): PromptMossLayoutDiagnosticsResult {
+  const structural = mossLayoutValidationError(draft);
+  if (structural) {
+    return {
+      valid: false,
+      errors: 1,
+      warnings: 0,
+      diagnostics: [{ severity: "error", code: "structure", message: structural }],
+    };
+  }
+  // Validation above proves the draft shape; the cast only restores the type.
+  const validDraft = draft as PromptMossLayoutDraft;
+  const fullBleedCount = validDraft.boxes.filter((box) => isFullBleed(box.bbox)).length;
+  const diagnostics = [
+    ...overlapDiagnostics(validDraft),
+    ...coverageDiagnostics(validDraft),
+    ...boxDiagnostics(validDraft),
+    ...(fullBleedCount > 1
+      ? [
+          {
+            severity: "warn" as const,
+            code: "background" as const,
+            message: "More than one box covers the whole canvas.",
+            boxId: validDraft.boxes.filter((box) => isFullBleed(box.bbox))[1]?.id,
+            details: { count: fullBleedCount },
+          },
+        ]
+      : []),
+    ...aspectDiagnostic(validDraft, metrics),
+  ];
+  const errors = diagnostics.filter((entry) => entry.severity === "error").length;
+  return {
+    valid: errors === 0,
+    errors,
+    warnings: diagnostics.length - errors,
+    diagnostics,
+  };
+}
+
+function clampEdge(value: number): number {
+  return Math.min(1000, Math.max(0, value));
+}
+
+/** Margin snap first, then grid snap; edges stay inside the canvas. */
+function snapEdge(value: number, grid: number): number {
+  if (value <= ALIGN_MARGIN) return 0;
+  if (value >= 1000 - ALIGN_MARGIN) return 1000;
+  return clampEdge(Math.round(value / grid) * grid);
+}
+
+function nearestEdge(
+  value: number,
+  candidates: readonly { value: number; boxIndex: number }[],
+  tolerance: number,
+  boxIndex: number,
+): number | null {
+  let best: { value: number; boxIndex: number } | null = null;
+  for (const candidate of candidates) {
+    if (candidate.boxIndex === boxIndex) continue;
+    if (Math.abs(candidate.value - value) > tolerance) continue;
+    if (best === null || Math.abs(candidate.value - value) < Math.abs(best.value - value)) {
+      best = candidate;
+    }
+  }
+  return best?.value ?? null;
+}
+
+/**
+ * Snaps boxes to the grid and nearby edges while preserving captions, text and
+ * draw order. The result is a new draft plus the boxes that actually moved.
+ */
+export function alignMossLayoutBoxes(
+  draft: PromptMossLayoutDraft,
+  grid = 8,
+): PromptMossLayoutAlignment {
+  const structural = mossLayoutValidationError(draft);
+  if (structural) throw new Error(structural);
+  if (!Number.isInteger(grid) || grid < 1 || grid > 100) {
+    throw new Error("Layout align grid must be an integer from 1 to 100");
+  }
+  const snappedEdges = draft.boxes.map((box, boxIndex) => {
+    if (isFullBleed(box.bbox)) return { box, boxIndex, bbox: box.bbox };
+    // The draft type fixes four edges; map keeps that tuple shape.
+    const bbox = box.bbox.map((value) => snapEdge(value, grid)) as PromptMossNormalizedBBox;
+    return { box, boxIndex, bbox };
+  });
+  const vertical = snappedEdges.flatMap((entry) => [
+    { value: entry.bbox[1], boxIndex: entry.boxIndex },
+    { value: entry.bbox[3], boxIndex: entry.boxIndex },
+  ]);
+  const horizontal = snappedEdges.flatMap((entry) => [
+    { value: entry.bbox[0], boxIndex: entry.boxIndex },
+    { value: entry.bbox[2], boxIndex: entry.boxIndex },
+  ]);
+  const adjusted: PromptMossLayoutAlignmentChange[] = [];
+  const boxes = snappedEdges.map(({ box, boxIndex, bbox }) => {
+    if (isFullBleed(box.bbox)) return box;
+    const tolerance = grid / 2;
+    const top = nearestEdge(bbox[0], horizontal, tolerance, boxIndex) ?? bbox[0];
+    const left = nearestEdge(bbox[1], vertical, tolerance, boxIndex) ?? bbox[1];
+    const bottom = nearestEdge(bbox[2], horizontal, tolerance, boxIndex) ?? bbox[2];
+    const right = nearestEdge(bbox[3], vertical, tolerance, boxIndex) ?? bbox[3];
+    let next: PromptMossNormalizedBBox = [top, left, bottom, right];
+    if (next[3] - next[1] < MIN_ALIGN_SIZE) next[3] = clampEdge(next[1] + MIN_ALIGN_SIZE);
+    if (next[3] - next[1] < MIN_ALIGN_SIZE) next[1] = clampEdge(next[3] - MIN_ALIGN_SIZE);
+    if (next[2] - next[0] < MIN_ALIGN_SIZE) next[2] = clampEdge(next[0] + MIN_ALIGN_SIZE);
+    if (next[2] - next[0] < MIN_ALIGN_SIZE) next[0] = clampEdge(next[2] - MIN_ALIGN_SIZE);
+    if (!sameBBox(box.bbox, next)) {
+      adjusted.push({ boxId: box.id, from: box.bbox, to: next });
+      return { ...box, bbox: next };
+    }
+    return box;
+  });
+  return { draft: { ...draft, boxes }, grid, adjusted };
+}
+
+const PREVIEW_COLORS = { object: "#60a5fa", character: "#34d399", text: "#fbbf24" } as const;
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function truncate(value: string, max: number): string {
+  const clean = value.replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+}
+
+/** Builds human-review rectangles and a standalone SVG; not model-facing. */
+export function previewMossLayout(draft: PromptMossLayoutDraft): PromptMossLayoutPreview {
+  const structural = mossLayoutValidationError(draft);
+  if (structural) throw new Error(structural);
+  const { width, height } = draft.canvas;
+  const boxes: PromptMossLayoutPreviewBox[] = draft.boxes.map((box) => {
+    const modelLabel = box.label === "text" ? "text" : box.character ? "character" : "object";
+    return {
+      id: box.id,
+      label: box.label,
+      modelLabel,
+      caption: box.caption,
+      ...(box.text !== undefined ? { text: box.text } : {}),
+      character: box.character === true,
+      needsReview: box.needsReview === true,
+      bbox: box.bbox,
+      rect: {
+        left: (box.bbox[1] / 1000) * width,
+        top: (box.bbox[0] / 1000) * height,
+        width: ((box.bbox[3] - box.bbox[1]) / 1000) * width,
+        height: ((box.bbox[2] - box.bbox[0]) / 1000) * height,
+      },
+    };
+  });
+  const shapes = boxes.map((box, index) => {
+    const color = PREVIEW_COLORS[box.modelLabel];
+    const label = `${index + 1} · ${box.modelLabel}`;
+    const caption = escapeXml(truncate(box.caption, 80));
+    const text = box.text ? escapeXml(truncate(box.text, 80)) : "";
+    const lines = [
+      `<text x="${box.rect.left + 8}" y="${box.rect.top + 20}" font-size="14" fill="${color}">${escapeXml(label)}</text>`,
+      caption
+        ? `<text x="${box.rect.left + 8}" y="${box.rect.top + 40}" font-size="12" fill="#e5e7eb">${caption}</text>`
+        : "",
+      text
+        ? `<text x="${box.rect.left + 8}" y="${box.rect.top + 58}" font-size="12" fill="#f9fafb">${text}</text>`
+        : "",
+    ].join("");
+    return `<g><rect x="${box.rect.left}" y="${box.rect.top}" width="${box.rect.width}" height="${box.rect.height}" fill="none" stroke="${color}" stroke-width="2" rx="4"/>${lines}</g>`;
+  });
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`,
+    `<rect width="${width}" height="${height}" fill="#0f172a"/>`,
+    ...shapes,
+    "</svg>",
+  ].join("");
+  return { canvas: draft.canvas, boxes, svg };
+}

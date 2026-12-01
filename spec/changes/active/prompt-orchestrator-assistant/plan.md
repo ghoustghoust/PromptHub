@@ -7,7 +7,10 @@ Desktop
 ## 状态
 
 - 2026-12-01：第 3 块（内置与文件整理）已完成；第 2 块（语料/词条与编排器双栏）已实现，见
-  implementation 5.57；第 1 块（导演色卡与参考页）已完成，见 implementation 5.58；第 4 块待推进。
+  implementation 5.57；第 1 块（导演色卡与参考页）已完成，见 implementation 5.58；第 4 块
+  （版面诊断/对齐/预览）已完成，见 implementation 5.59；图像探针与视觉扫描仍待图片校验界面。
+- 2026-12-01：工具系统性 review 已完成；P0/P1 修复计划见 `remediation-plan.md`，执行前需确认
+  D1–D3 决策与执行方式。
 - 权威需求：`design.md`「内置内容、Skill 工具与拆分边界（2026-12-01）」、`short-term-direction.md` 1.3。
 - 迁移前备份用户数据库；移动源目录后同步修正 DB 路径，避免现有 Skill/参考卡失效。
 

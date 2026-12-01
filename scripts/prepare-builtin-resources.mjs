@@ -90,7 +90,7 @@ const TOOLS = [
       required: ["draft"],
     },
     permissions: [],
-    status: "planned",
+    status: "available",
   },
   {
     id: "layout.align",
@@ -106,7 +106,7 @@ const TOOLS = [
       required: ["draft"],
     },
     permissions: [],
-    status: "planned",
+    status: "available",
   },
   {
     id: "layout.preview",
@@ -119,7 +119,7 @@ const TOOLS = [
       required: ["draft"],
     },
     permissions: [],
-    status: "planned",
+    status: "available",
   },
   {
     id: "image.probe",

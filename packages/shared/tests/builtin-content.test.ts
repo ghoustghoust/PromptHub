@@ -70,6 +70,13 @@ describe("built-in content manifest", () => {
     );
   });
 
+  it("rejects reference entries because the manifest only declares skills", () => {
+    assert.throws(
+      () => parseBuiltinContentManifest(manifest([entry({ kind: "reference" })])),
+      /must declare kind "skill"/,
+    );
+  });
+
   it("rejects unsupported permissions and statuses", () => {
     const tool = {
       id: "image.probe",

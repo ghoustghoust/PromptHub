@@ -1,40 +1,24 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import type { PromptReferenceStyleProfile } from "../packages/shared/types/prompt-reference";
+import type { BuiltinReferenceCatalogEntry } from "../packages/shared/types/builtin-reference";
 
 /**
- * Catalog shape and version contract for the bundled reference bundle.
- * Kept free of Electron and sharp imports so the generator and its tests can
- * share one definition of what `version` covers.
+ * Version contract for the bundled reference catalog. The catalog types live
+ * in `@prompthub/shared` so the desktop seeder and this generator share one
+ * definition; only the build-time hashing stays here, free of Electron and
+ * sharp imports.
  */
 
-export interface BuiltinReferenceCatalogEntry {
-  id: string;
-  directorId: string;
-  nameZh: string;
-  nameEn: string | null;
-  category: string;
-  nationality: string | null;
-  era: string | null;
-  summary: string;
-  palette: string[];
-  style: PromptReferenceStyleProfile;
-  /** Bundle-relative path inside resources/builtin. */
-  thumbnail: string;
-  sourceHash: string;
-}
+export type {
+  BuiltinReferenceCatalog,
+  BuiltinReferenceCatalogEntry,
+} from "../packages/shared/types/builtin-reference";
 
 export interface BuiltinReferenceThumbnailDigest {
   /** Thumbnail file name inside the thumbs directory, e.g. `001.jpg`. */
   name: string;
   sha256: string;
-}
-
-export interface BuiltinReferenceCatalog {
-  /** Content hash of the entries and their thumbnail bytes. */
-  version: string;
-  entries: BuiltinReferenceCatalogEntry[];
 }
 
 function compareByName(

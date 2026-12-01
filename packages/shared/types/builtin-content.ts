@@ -3,7 +3,11 @@
  * run. Tools are declarations only: implementations stay in the application and
  * skill packages never execute their own scripts.
  */
-export type BuiltinContentKind = "skill";
+/**
+ * Installable built-in content kinds. Skills ship as packages under the
+ * resources root; references ship as the generated director-style catalog.
+ */
+export type BuiltinContentKind = "skill" | "reference";
 
 export type BuiltinToolStatus = "planned" | "available";
 

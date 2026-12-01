@@ -83,8 +83,15 @@ function parseEntry(value: unknown, index: number): BuiltinContentEntry {
   if (!KEY_PATTERN.test(slug)) {
     throw new Error(`Built-in entry slug is invalid: ${slug}`);
   }
+  /**
+   * The manifest installs skill packages; reference catalogs ship separately.
+   * The kind union now also covers references, so reject them explicitly
+   * instead of relying on a single-value comparison.
+   */
   if (value.kind !== "skill") {
-    throw new Error(`Built-in entry ${key} has an unsupported kind`);
+    throw new Error(
+      `Built-in manifest entry ${key} must declare kind "skill", received ${JSON.stringify(value.kind)}`,
+    );
   }
   const sourceHash = readText(value.sourceHash, `${key}.sourceHash`);
   if (!HASH_PATTERN.test(sourceHash)) {

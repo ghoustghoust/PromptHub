@@ -30,5 +30,6 @@ export * from "./prompt-knowledge";
 export * from "./prompt-reference";
 export * from "./prompt-corpus";
 export * from "./builtin-content";
+export * from "./builtin-reference";
 export * from "./prompt-asset";
 export * from "./local-model";

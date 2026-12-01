@@ -33,7 +33,10 @@ import {
   detectRecoverableDatabaseFiles,
 } from "./database";
 import { registerAllIPC } from "./ipc";
-import { seedBuiltinForCurrentApp } from "./services/builtin-content-startup";
+import {
+  seedBuiltinForCurrentApp,
+  seedBuiltinReferencesForCurrentApp,
+} from "./services/builtin-content-startup";
 import { resumeCanonicalStorageAfterRendererMigration } from "./services/renderer-storage-startup";
 import { safeDialogDefaultPath } from "./services/dialog-default-path";
 import { getMinimizeOnLaunchSetting } from "./settings/settings-readers";
@@ -365,6 +368,7 @@ function registerDatabaseBoundIpc(database: Database.Database): void {
         registerDatabase: registerDatabaseBoundIpc,
       });
       seedBuiltinForCurrentApp(getDatabase());
+      seedBuiltinReferencesForCurrentApp(getDatabase());
       packagedStartupSmoke.controller.onRendererPersistenceMigration(result);
     },
   );

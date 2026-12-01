@@ -1168,6 +1168,55 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   与缩略图通过。证据：`outputs/reference-library-ui-20261130/reference-library.png`。
 - **限制**：没有剧照的源卡仍然只有色板和文字；不生成或伪造电影截图。
 
+#### 5.55 公共语料页与 prompt-craft 整包 Skill（2026-12-01）
+
+- **数据**：prompt-craft 已对齐官方 main（SKILL.md 哈希一致）。`fetch_lexicon.py --packs`
+  下载两部社区图包：NAI v5 4,096 条、v4.5 6,862 条，共 10,958 条记录；其中 8 条没有正向
+  提示词，导入器跳过，实际入库 10,950 条（r18 5,524 / safe 4,240 / restricted 856 /
+  r18g 330）。图包不含缩略图资源。
+- **存储**：新表 `prompt_corpus_entries`（来源、标题、正向/负向、评分、分类路径、系列、参数、
+  角色 prompt JSON、图片名、尺寸、导入时间）；`PromptCorpusDB.replaceSource` 按来源整包替换，
+  `list` 支持关键词/评分/来源/分类/分页，`stats` 返回评分、来源、分类汇总。
+- **接口**：`prompt:corpus:list/stats/import`；导入接收文件夹，只读顶层 JSON 图包，非图包/
+  坏 JSON 记入 skipped；renderer 不能提交正文替换，导入前重读源文件。
+- **UI**：Session 选材台新增第三个页签“语料”；按评分/来源/分类/关键词筛选，导入文件夹，
+  卡片展开查看正向、负向、角色 prompt 与参数；复制或插入正向提示词到 composer，插入后关闭
+  抽屉。不自动附加到模型上下文。导入结果同时显示导入数与因缺正向而跳过的条数。
+- **Prompt-craft Skill**：按整包扫描，12 个模块 / 6,977 tokens，14 个脚本全部跳过（只统计、
+  不执行）；Session skill 卡列出 40 个文件 / 219,593 tokens，路由仍按 32K 窗口选择文件。
+- **验证**：core DB 3 例、import service 4 例、类型检查与改动文件 lint 通过；Electron e2e
+  fixture 1 例（导入、搜索、插入）；真实 `.lexicon` 同流程 e2e 1 例，界面显示
+  “Imported 10950 prompts from 2 pack(s). 8 entries without a positive prompt were skipped.”。
+  证据：`outputs/corpus-20261201/corpus-live-10950.png`。
+- **未完成/边界**：13,488 条 moss-manga / tag-lexicon 未在公开仓库，moss-manga-studio 已保存
+  为漫画编辑器与规则包，但不是语料载体；图包无缩略图；暂无独立 Library 语料页。
+
+#### 5.56 prompt 源整理与 prompt-craft 内置（2026-12-01）
+
+- **源目录**：`prompt/new` 已清空并移除。Skill 归到 `prompt/skills`（prompt-craft、skill-film、
+  laotang-storyboard-s9、moss-prompt），知识包归到 `prompt/knowledge`（stanislavski-skill、
+  r18-novel-h3、ai-storyboard），色卡归到 `prompt/references`（权威源 director-style，旧包归档）、
+  模板/资产归到 `prompt/templates`、`prompt/assets`。prompt-craft 的 `.lexicon` 拆到
+  `prompt/corpus/prompt-craft/lexicon`，不再留在 Skill 包内。
+- **路径迁移**：移动前备份数据库；迁移 4 个 knowledge pack 的 `source_path` 和 80 张参考卡的
+  `source_path/thumbnail_path`。迁移幂等，只改前缀，不删除记录。
+- **内置资源**：新增 `apps/desktop/resources/builtin`（约 964KB）和
+  `scripts/prepare-builtin-resources.mjs`；manifest 记录 key、version、sourceHash、packName 与
+  `tools[]`（lexicon.search、corpus.search、corpus.examples、moss.lint、layout.align、layout.preview、
+  image.probe、image.verify、visual.scan，均为 `planned`，权限只允许 db/fs/model/image read）。
+  `extraResources` 增加 `builtin`。
+- **首次登记**：新增 `builtin_content_installs` 表与 `builtin-content-service`；复制到用户数据
+  `skills/builtin/<slug>`，用现有 knowledge import 登记，复用同名旧 pack 的 id，保留会话引用；
+  目标 hash 与上次内置 hash 一致才更新，用户修改写成空 targetHash 并永不覆盖；在 canonical storage
+  迁移完成后执行一次，幂等且失败不阻塞。
+- **真实数据**：真实库旧 prompt-craft pack id `32af43d3…` 被复用，sourcePath 改为
+  `%APPDATA%/PromptHub/data/skills/builtin/prompt-craft`，只保留一份；install 记录建立。
+- **验证**：shared manifest 3 例、内置 service 5 例（首次复制、幂等、用户修改保护、相同副本接管、
+  旧 id 复用）、Electron e2e 首次启动 + 重启不重复 1 例；`typecheck`、`typecheck:tests`、生产构建、
+  改动文件 lint 通过。
+- **未完成**：其余 Skill 仅归档未内置；工具只落契约与清单，未实现执行；参考卡仍指向归档旧包，
+  200 张补全在第 1 块；语料/词条统一在第 2 块。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

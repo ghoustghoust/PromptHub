@@ -47,6 +47,29 @@ Desktop
 - 保留既有模块身份、色卡记录身份、用户选择和原始文件；正式数据迁移必须另行授权并备份。
 - 已开发内容可以保留、改造或撤回，但不能因为已经写成就继续堆叠，也不能因界面错误删除底层能力和用户数据。
 
+### 1.3 内置与工具拆分（2026-12-01 确认）
+
+首批只内置并自动登记 `prompt-craft`；其余资源先归档，按同一契约后续接入。`prompt/new` 清空后，
+源统一放在 `prompt/skills|knowledge|references|corpus|templates`；`apps/desktop/resources/builtin`
+只保留构建派生物。色卡原图 1.1–1.4GB 不随安装包，安装包只带压缩缩略图。
+
+| 名称 | 归档源 | 类型 | 目标运行面 | 必读文档 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| prompt-craft | `prompt/skills/prompt-craft` | Skill + 数据 + 工具 | Session 主 Skill；词表/语料供 Prompt 共用 | `SKILL.md`、`AGENTS.md`、`references/`、`scripts/`（只作规则参考） | 首批内置 |
+| Skill-Film v2 | `prompt/skills/skill-film` | Skill | Session | `SKILL.md`、`profile/SKILL.md` | 待内置 |
+| 老唐电影级分镜 s9 | `prompt/skills/laotang-storyboard-s9` | Skill | Session | `SKILL.md` | 待内置 |
+| 斯坦尼斯拉夫斯基（Kimi 规范版） | `prompt/knowledge/stanislavski` | Knowledge | Session | Kimi 最终稿与同目录文档 | 待内置 |
+| moss-prompt | `prompt/skills/moss-prompt` | Skill | Session；声明式部分可进 Prompt 预设 | `SKILL.md`、`references/` | 待内置 |
+| r18-novel-h3 | `prompt/knowledge/r18-novel-h3` | Skill/Knowledge 待判定 | Session | `SKILL.md` 与文档 | 待评估 |
+| ai分镜实战 | `prompt/knowledge/ai-storyboard` | Knowledge | Session/Library | 目录内文档 | 待评估 |
+| 导演视觉风格色卡 | `prompt/references/director-style` | Reference | 参考库 | 200 张色卡文档 | 第 1 块补全 |
+| R2VA / Comfyui-Anima | `prompt/templates`、`prompt/assets` | 模板/素材 | Prompt 预设/参考 | 文件内说明 | 后置 |
+
+工具判断：`lexicon.py` → 词条/别名导入；`corpus.py` → 语料证据与链接；`lint.py` → TS 版面诊断；
+`compile_prompt.py` / `align_bboxes.py` / `preview.py` → 扩展现有 layout compile/validation/preview；
+`probe.py` / `verify.py` → 有图片校验界面后接；`crop.py` / `look.py` / `design_scan.py` → 反推预处理；
+`translate.py` 用现有模型；`fetch_lexicon.py` 仅作构建导入。所有工具为系统内置实现，不执行 Skill 内脚本。
+
 ## 二、没有代码与接口索引的真实完成度
 
 ### 2.1 已经形成的能力

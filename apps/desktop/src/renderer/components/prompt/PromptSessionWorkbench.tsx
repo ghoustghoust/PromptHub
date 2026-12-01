@@ -32,7 +32,6 @@ import { requestConfirmation } from "../ui/confirmation";
 import { useUIStore } from "../../stores/ui.store";
 import { useLocalLlamaEngine } from "../settings/useLocalLlamaEngine";
 import { PromptReferencePicker } from "./PromptReferencePicker";
-import { PromptCorpusPicker } from "./PromptCorpusPicker";
 import { PromptTermPicker } from "./PromptTermPicker";
 import { usePromptSession } from "./usePromptSession";
 import { useSessionMaterials } from "./useSessionMaterials";
@@ -72,7 +71,7 @@ export function PromptSessionWorkbench() {
   const [historyQuery, setHistoryQuery] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
-  const [materialTab, setMaterialTab] = useState<"terms" | "references" | "corpus">("terms");
+  const [materialTab, setMaterialTab] = useState<"terms" | "references">("terms");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const localSelected = session.llmModelId === session.localModelId;
   const localRunning = engine.status?.phase === "running";
@@ -715,16 +714,9 @@ export function PromptSessionWorkbench() {
               [
                 ["terms", "session.materials.termsTab"],
                 ["references", "session.materials.referencesTab"],
-                ["corpus", "session.materials.corpusTab"],
               ] as const
             ).map(([value, labelKey]) => {
               const active = materialTab === value;
-              const count =
-                value === "terms"
-                  ? materials.usableTermCount
-                  : value === "references"
-                    ? materials.referenceIds.length
-                    : null;
               return (
                 <button
                   key={value}
@@ -740,9 +732,9 @@ export function PromptSessionWorkbench() {
                   data-testid={`session-material-tab-${value}`}
                 >
                   {t(labelKey)}
-                  {count !== null && (
-                    <span className="ml-1.5 tabular-nums opacity-70">{count}</span>
-                  )}
+                  <span className="ml-1.5 tabular-nums opacity-70">
+                    {value === "terms" ? materials.usableTermCount : materials.referenceIds.length}
+                  </span>
                 </button>
               );
             })}
@@ -762,7 +754,7 @@ export function PromptSessionWorkbench() {
                 onStateChange={materials.setTermState}
                 onClear={materials.clearTerms}
               />
-            ) : materialTab === "references" ? (
+            ) : (
               <div className="h-full space-y-2 overflow-y-auto">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -794,15 +786,6 @@ export function PromptSessionWorkbench() {
                   onToggle={materials.toggleReference}
                 />
               </div>
-            ) : (
-              <PromptCorpusPicker
-                onInsert={(text) => {
-                  setComposer((current) =>
-                    current.trim() ? `${current.trimEnd()}\n${text}` : text,
-                  );
-                  setShowMaterials(false);
-                }}
-              />
             )}
           </div>
         </div>

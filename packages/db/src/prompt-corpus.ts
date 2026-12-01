@@ -5,6 +5,7 @@ import type {
   PromptCorpusListResult,
   PromptCorpusQuery,
   PromptCorpusStats,
+  PromptCorpusTermLink,
 } from "@prompthub/shared/types";
 
 /**
@@ -33,6 +34,15 @@ CREATE TABLE IF NOT EXISTS prompt_corpus_entries (
 CREATE INDEX IF NOT EXISTS idx_corpus_source ON prompt_corpus_entries(source_id);
 CREATE INDEX IF NOT EXISTS idx_corpus_rating ON prompt_corpus_entries(rating);
 CREATE INDEX IF NOT EXISTS idx_corpus_category ON prompt_corpus_entries(category_path);
+CREATE TABLE IF NOT EXISTS prompt_corpus_term_links (
+  entry_id TEXT NOT NULL REFERENCES prompt_corpus_entries(id) ON DELETE CASCADE,
+  term_id TEXT NOT NULL REFERENCES prompt_terms(id) ON DELETE CASCADE,
+  weight REAL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY(entry_id, term_id)
+);
+CREATE INDEX IF NOT EXISTS idx_corpus_term_links_term
+  ON prompt_corpus_term_links(term_id, position);
 `;
 
 export function migratePromptCorpus(db: Database.Database): void {
@@ -245,5 +255,48 @@ export class PromptCorpusDB {
       .prepare("DELETE FROM prompt_corpus_entries WHERE source_id = ?")
       .run(sourceId);
     return Number(result.changes ?? 0) > 0;
+  }
+
+  /** Rebuilds one source's term links without touching other sources. */
+  replaceTermLinks(sourceId: string, links: PromptCorpusTermLink[]): number {
+    let count = 0;
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `DELETE FROM prompt_corpus_term_links
+           WHERE entry_id IN (SELECT id FROM prompt_corpus_entries WHERE source_id = ?)`,
+        )
+        .run(sourceId);
+      const insert = this.db.prepare(
+        `INSERT OR IGNORE INTO prompt_corpus_term_links
+           (entry_id, term_id, weight, position)
+         VALUES (?, ?, ?, ?)`,
+      );
+      for (const link of links) {
+        const result = insert.run(
+          link.entryId,
+          link.termId,
+          link.weight ?? null,
+          link.position,
+        );
+        count += Number(result.changes ?? 0);
+      }
+    })();
+    return count;
+  }
+
+  /** Real prompts that use one term; used by the term evidence view. */
+  examplesForTerm(termId: string, limit = 5): PromptCorpusEntry[] {
+    const safeLimit = Math.min(50, Math.max(1, Math.trunc(limit)));
+    const rows = this.db
+      .prepare(
+        `SELECT e.* FROM prompt_corpus_entries e
+         JOIN prompt_corpus_term_links l ON l.entry_id = e.id
+         WHERE l.term_id = ?
+         ORDER BY l.position ASC, e.id ASC
+         LIMIT ?`,
+      )
+      .all(termId, safeLimit) as CorpusRow[];
+    return rows.map(toEntry);
   }
 }

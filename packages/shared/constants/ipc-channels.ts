@@ -70,6 +70,7 @@ export const IPC_CHANNELS = {
   PROMPT_CORPUS_LIST: "prompt:corpus:list",
   PROMPT_CORPUS_STATS: "prompt:corpus:stats",
   PROMPT_CORPUS_IMPORT: "prompt:corpus:import",
+  PROMPT_CORPUS_TERM_EXAMPLES: "prompt:corpus:term-examples",
   PROMPT_ASSET_LIST: "prompt:asset:list",
   PROMPT_ASSET_KIND_COUNTS: "prompt:asset:kindCounts",
   PROMPT_ASSET_THUMBNAIL: "prompt:asset:thumbnail",

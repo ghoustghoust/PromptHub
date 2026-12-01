@@ -8,6 +8,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ClipboardCopyIcon,
+  FileInputIcon,
   FolderPlusIcon,
   LoaderCircleIcon,
   PlusIcon,
@@ -27,13 +28,20 @@ function ratingClass(rating: string): string {
 
 interface Props {
   onInsert: (text: string) => void;
+  /** Keeps the whole positive prompt as the base draft. */
+  onUseAsDraft?: (entry: PromptCorpusEntry) => void;
+  allowImport?: boolean;
 }
 
 /**
- * Read-only community prompt packs. The user browses and copies or inserts a
- * positive prompt into the composer; nothing is attached to the model context.
+ * Read-only community prompt packs. The user browses and copies, inserts, or
+ * keeps a positive prompt as the base draft; nothing is attached automatically.
  */
-export function PromptCorpusPicker({ onInsert }: Props) {
+export function PromptCorpusPicker({
+  onInsert,
+  onUseAsDraft,
+  allowImport = true,
+}: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [rating, setRating] = useState("");
@@ -187,20 +195,22 @@ export function PromptCorpusPicker({ onInsert }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col gap-2" data-testid="session-corpus-picker">
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => void importPacks()}
-          disabled={importing}
-          data-testid="session-corpus-import"
-        >
-          {importing ? (
-            <LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          {importing ? t("session.corpus.importing") : t("session.corpus.import")}
-        </Button>
+        {allowImport && (
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => void importPacks()}
+            disabled={importing}
+            data-testid="session-corpus-import"
+          >
+            {importing ? (
+              <LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {importing ? t("session.corpus.importing") : t("session.corpus.import")}
+          </Button>
+        )}
         {note && <span className="text-[11px] text-muted-foreground">{note}</span>}
         <span className="ml-auto text-[11px] text-muted-foreground" data-testid="session-corpus-total">
           {t("session.corpus.total", { total })}
@@ -262,7 +272,7 @@ export function PromptCorpusPicker({ onInsert }: Props) {
             return (
               <article
                 key={item.id}
-                className="rounded-lg border border-border/70 bg-card p-2.5"
+                className="min-w-0 rounded-lg border border-border/70 bg-card p-2.5"
                 data-testid={`corpus-card-${item.id}`}
               >
                 <div className="flex items-start gap-2">
@@ -347,6 +357,17 @@ export function PromptCorpusPicker({ onInsert }: Props) {
                         onCopy={copy}
                       />
                     )}
+                    {onUseAsDraft && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => onUseAsDraft(item)}
+                        data-testid={`corpus-draft-${item.id}`}
+                      >
+                        <FileInputIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("session.corpus.useAsDraft")}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="secondary"
@@ -418,7 +439,7 @@ function CorpusBlock({
           {copied === copyKey ? t("session.corpus.copied") : t("session.corpus.copy")}
         </button>
       </div>
-      <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 font-mono text-[10px] leading-4 text-foreground/90">
+      <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-md bg-muted/40 p-2 font-mono text-[10px] leading-4 text-foreground/90">
         {text}
       </pre>
     </div>

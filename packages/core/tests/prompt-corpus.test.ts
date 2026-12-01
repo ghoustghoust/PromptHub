@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DatabaseAdapter,
   PromptCorpusDB,
+  SCHEMA_TABLES,
   migratePromptCorpus,
+  migratePromptVocabSchema,
 } from "@prompthub/db";
 import type { PromptCorpusImportEntry } from "@prompthub/db";
 
@@ -11,6 +13,8 @@ let corpus: PromptCorpusDB;
 
 beforeEach(() => {
   database = new DatabaseAdapter(":memory:");
+  database.exec(SCHEMA_TABLES);
+  migratePromptVocabSchema(database);
   migratePromptCorpus(database);
   corpus = new PromptCorpusDB(database);
 });

@@ -5062,8 +5062,7 @@
       "done": "Done",
       "referenceLimit": "A session can attach at most {{max}} reference cards.",
       "removeTerm": "Remove term",
-      "removeReference": "Remove reference",
-      "corpusTab": "Corpus"
+      "removeReference": "Remove reference"
     },
     "corpus": {
       "hint": "Browse community prompts; copy or insert a positive prompt. Nothing is attached to the context automatically.",
@@ -5078,6 +5077,17 @@
       "importing": "Importing…",
       "imported": "Imported {{count}} prompts from {{sources}} pack(s).",
       "skippedEntries": "{{count}} entries without a positive prompt were skipped.",
+      "useAsDraft": "Use as draft",
+      "draftTitle": "Draft: {{title}}",
+      "draftClear": "Clear draft",
+      "mergedPreview": "Merged preview",
+      "previewEmpty": "Pick a corpus prompt or add terms to preview the merged draft.",
+      "copyMerged": "Copy merged",
+      "draftActive": "A corpus draft is set; open the assembly to review or change it.",
+      "assemblyHint": "Open the assembly to pick a corpus base and add terms.",
+      "openAssembly": "Corpus assembly",
+      "assemblyTitle": "Corpus + vocabulary",
+      "assemblySubtitle": "Pick a base draft, add terms, and preview the merged result.",
       "total": "{{total}} prompts",
       "empty": "No corpus data yet. Import a folder that contains prompt pack JSON files.",
       "noResults": "No prompts match these filters.",
@@ -5237,7 +5247,18 @@
       "allCategories": "All categories",
       "selected": "{{count}} / {{max}} selected",
       "tokens": "≈{{tokens}} reference tokens",
-      "empty": "No color cards imported yet."
+      "empty": "No color cards imported yet.",
+      "selectedTray": "Selected",
+      "add": "Add",
+      "selectedLabel": "Added",
+      "remove": "Remove",
+      "preview": "Preview",
+      "previewEmpty": "Pick a card to preview its palette and light.",
+      "filterEmpty": "No cards match these filters.",
+      "lighting": "Light",
+      "framing": "Framing",
+      "grading": "Grading",
+      "avoid": "Avoid"
     },
     "categories": {
       "style": "Style",
@@ -5264,6 +5285,12 @@
     },
     "picker": {
       "stateLabel": "Term state",
+      "examples": "Corpus examples",
+      "examplesLoading": "Loading examples…",
+      "examplesEmpty": "No corpus prompts use this term yet.",
+      "examplesFailed": "Failed to load examples.",
+      "examplesAsDraft": "Use as draft",
+      "examplesAppend": "Append",
       "states": {
         "locked": "Locked",
         "recommended": "Recommended",

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   BookOpenIcon,
+  BookOpenTextIcon,
   Maximize2Icon,
   Minimize2Icon,
   XIcon,
@@ -44,6 +45,7 @@ interface PromptTermPickerProps {
   onRemove: (id: string) => void;
   onStateChange?: (id: string, state: PickerTermState) => void;
   onClear: () => void;
+  onShowExamples?: (term: PromptVocabularySearchItem) => void;
   expanded?: boolean;
   onToggleExpanded?: () => void;
 }
@@ -81,6 +83,7 @@ export function PromptTermPicker({
   onRemove,
   onStateChange,
   onClear,
+  onShowExamples,
   expanded = false,
   onToggleExpanded,
 }: PromptTermPickerProps) {
@@ -428,6 +431,7 @@ export function PromptTermPicker({
             value={globalQuery}
             onChange={(event) => setGlobalQuery(event.target.value)}
             variant="outlined"
+            data-testid="term-picker-search"
           />
         )}
         {mode === "fields" && realSeries.length > 0 && (
@@ -735,6 +739,17 @@ export function PromptTermPicker({
                       ))}
                     </select>
                     <span className="truncate">{formatTermLabel(term)}</span>
+                    {onShowExamples && (
+                      <button
+                        type="button"
+                        aria-label={`${t("orchestrator.picker.examples")} ${term.en}`}
+                        onClick={() => onShowExamples(term)}
+                        className="shrink-0 opacity-70 hover:opacity-100"
+                        data-testid={`term-examples-${term.id}`}
+                      >
+                        <BookOpenTextIcon className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label={`${t("orchestrator.picker.remove")} ${term.en}`}

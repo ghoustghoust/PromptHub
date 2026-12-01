@@ -4903,8 +4903,7 @@
       "done": "Terminé",
       "referenceLimit": "Une session accepte au maximum {{max}} cartes de référence.",
       "removeTerm": "Retirer le terme",
-      "removeReference": "Retirer la référence",
-      "corpusTab": "Corpus"
+      "removeReference": "Retirer la référence"
     },
     "corpus": {
       "hint": "Parcourez les prompts de la communauté ; copiez ou insérez un prompt positif. Rien n'est ajouté automatiquement au contexte.",
@@ -4919,6 +4918,17 @@
       "importing": "Importation…",
       "imported": "{{count}} prompts importés depuis {{sources}} pack(s).",
       "skippedEntries": "{{count}} entrées sans prompt positif ont été ignorées.",
+      "useAsDraft": "Utiliser comme brouillon",
+      "draftTitle": "Brouillon : {{title}}",
+      "draftClear": "Effacer le brouillon",
+      "mergedPreview": "Aperçu fusionné",
+      "previewEmpty": "Choisissez un prompt du corpus ou ajoutez des termes pour voir l'aperçu fusionné.",
+      "copyMerged": "Copier le résultat fusionné",
+      "draftActive": "Un brouillon de corpus est défini ; ouvrez l'assemblage pour le revoir ou le changer.",
+      "assemblyHint": "Ouvrez l'assemblage pour choisir un brouillon de corpus et ajouter des termes.",
+      "openAssembly": "Assemblage du corpus",
+      "assemblyTitle": "Corpus + vocabulaire",
+      "assemblySubtitle": "Choisissez un brouillon, ajoutez des termes et prévisualisez le résultat fusionné.",
       "total": "{{total}} prompts",
       "empty": "Aucun corpus. Importez un dossier contenant des fichiers JSON de packs de prompts.",
       "noResults": "Aucun prompt ne correspond à ces filtres.",
@@ -5213,6 +5223,12 @@
     "generateSkill": "Générer un Skill réutilisable",
     "picker": {
       "stateLabel": "État du terme",
+      "examples": "Exemples du corpus",
+      "examplesLoading": "Chargement des exemples…",
+      "examplesEmpty": "Aucun prompt du corpus n'utilise encore ce terme.",
+      "examplesFailed": "Échec du chargement des exemples.",
+      "examplesAsDraft": "Utiliser comme brouillon",
+      "examplesAppend": "Ajouter",
       "states": {
         "locked": "Verrouillé",
         "recommended": "Recommandé",
@@ -5411,6 +5427,27 @@
       "excluded": "Exclus {{count}}",
       "archive": "Archive {{count}}",
       "hint": "Changer de mode ou de fiche conserve la sélection, les verrous, les exclusions et l'archive modèle/LoRA."
+    },
+    "reference": {
+      "title": "Cartes couleur de réalisateur",
+      "hint": "Choisissez jusqu'à 3 références de style visuel. Elles orientent palette et lumière sans remplacer le contrat du Skill.",
+      "search": "Rechercher un réalisateur ou un style",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "selected": "{{count}} / {{max}} sélectionnées",
+      "tokens": "≈{{tokens}} jetons de référence",
+      "empty": "Aucune carte couleur importée.",
+      "selectedTray": "Sélection",
+      "add": "Ajouter",
+      "selectedLabel": "Ajoutée",
+      "remove": "Retirer",
+      "preview": "Aperçu",
+      "previewEmpty": "Choisissez une carte pour voir sa palette et sa lumière.",
+      "filterEmpty": "Aucune carte ne correspond à ces filtres.",
+      "lighting": "Lumière",
+      "framing": "Cadrage",
+      "grading": "Étalonnage",
+      "avoid": "À éviter"
     }
   },
   "generation": {

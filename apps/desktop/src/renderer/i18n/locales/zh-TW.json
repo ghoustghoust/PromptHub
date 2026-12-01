@@ -4902,8 +4902,7 @@
       "done": "完成",
       "referenceLimit": "每次工作階段最多附加 {{max}} 張參考卡。",
       "removeTerm": "移除詞條",
-      "removeReference": "移除參考",
-      "corpusTab": "語料"
+      "removeReference": "移除參考"
     },
     "corpus": {
       "hint": "瀏覽社群提示詞；可複製或插入正向提示詞，不會自動附加到上下文。",
@@ -4918,6 +4917,17 @@
       "importing": "匯入中…",
       "imported": "已從 {{sources}} 個圖包匯入 {{count}} 條提示詞。",
       "skippedEntries": "另有 {{count}} 條沒有正向提示詞，已略過。",
+      "useAsDraft": "設為底稿",
+      "draftTitle": "底稿：{{title}}",
+      "draftClear": "清除底稿",
+      "mergedPreview": "合併預覽",
+      "previewEmpty": "選擇一條語料或新增詞條，這裡會顯示合併預覽。",
+      "copyMerged": "複製合併結果",
+      "draftActive": "已設定語料底稿；開啟組裝台查看或更換。",
+      "assemblyHint": "開啟組裝台選擇語料底稿並新增詞條。",
+      "openAssembly": "語料組裝",
+      "assemblyTitle": "語料 + 詞條",
+      "assemblySubtitle": "選一條底稿，繼續加詞條，並預覽合併結果。",
       "total": "共 {{total}} 條",
       "empty": "還沒有語料。請選擇包含提示詞圖包 JSON 的資料夾匯入。",
       "noResults": "沒有符合篩選的提示詞。",
@@ -5212,6 +5222,12 @@
     "generateSkill": "產生可重用 Skill",
     "picker": {
       "stateLabel": "詞條狀態",
+      "examples": "語料例句",
+      "examplesLoading": "正在載入例句…",
+      "examplesEmpty": "語料庫中尚無使用此詞條的提示詞。",
+      "examplesFailed": "例句載入失敗。",
+      "examplesAsDraft": "設為底稿",
+      "examplesAppend": "追加",
       "states": {
         "locked": "鎖定",
         "recommended": "推薦",
@@ -5410,6 +5426,27 @@
       "excluded": "排除 {{count}}",
       "archive": "檔案 {{count}}",
       "hint": "切換模式或規則卡不會清空選中、鎖定、排除與模型/LoRA 檔案。"
+    },
+    "reference": {
+      "title": "導演色卡",
+      "hint": "最多選 3 張作為視覺風格參考，只影響色調與光線，不取代 Skill 契約。",
+      "search": "搜尋導演或風格",
+      "category": "分類",
+      "allCategories": "全部分類",
+      "selected": "已選 {{count}} / {{max}}",
+      "tokens": "參考約 {{tokens}} token",
+      "empty": "尚未匯入色卡。",
+      "selectedTray": "已選",
+      "add": "加入",
+      "selectedLabel": "已選",
+      "remove": "移除",
+      "preview": "預覽",
+      "previewEmpty": "選擇一張色卡查看色板與光影。",
+      "filterEmpty": "沒有符合篩選的色卡。",
+      "lighting": "光線",
+      "framing": "構圖",
+      "grading": "調色",
+      "avoid": "避免"
     }
   },
   "generation": {

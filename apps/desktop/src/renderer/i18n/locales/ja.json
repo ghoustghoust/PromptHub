@@ -4902,8 +4902,7 @@
       "done": "完了",
       "referenceLimit": "1 セッションに追加できる参照カードは最大 {{max}} 枚です。",
       "removeTerm": "用語を削除",
-      "removeReference": "参照を削除",
-      "corpusTab": "コーパス"
+      "removeReference": "参照を削除"
     },
     "corpus": {
       "hint": "コミュニティのプロンプトを閲覧し、ポジティブプロンプトをコピーまたは入力欄へ挿入します。コンテキストには自動で追加されません。",
@@ -4918,6 +4917,17 @@
       "importing": "インポート中…",
       "imported": "{{sources}} 個のパックから {{count}} 件のプロンプトをインポートしました。",
       "skippedEntries": "ポジティブプロンプトのない {{count}} 件はスキップしました。",
+      "useAsDraft": "下書きにする",
+      "draftTitle": "下書き：{{title}}",
+      "draftClear": "下書きをクリア",
+      "mergedPreview": "結合プレビュー",
+      "previewEmpty": "コーパスを選ぶか用語を追加すると、結合プレビューが表示されます。",
+      "copyMerged": "結合結果をコピー",
+      "draftActive": "コーパスの下書きが設定されています。組み立て画面で確認または変更できます。",
+      "assemblyHint": "組み立て画面を開いてコーパスの下書きを選び、用語を追加します。",
+      "openAssembly": "コーパス組み立て",
+      "assemblyTitle": "コーパス + 用語",
+      "assemblySubtitle": "下書きを選び、用語を追加して、結合結果をプレビューします。",
       "total": "{{total}} 件",
       "empty": "コーパスはまだありません。プロンプトパックの JSON を含むフォルダーをインポートしてください。",
       "noResults": "条件に一致するプロンプトはありません。",
@@ -5212,6 +5222,12 @@
     "generateSkill": "再利用可能な Skill を生成",
     "picker": {
       "stateLabel": "語彙の状態",
+      "examples": "コーパス例文",
+      "examplesLoading": "例文を読み込み中…",
+      "examplesEmpty": "この語彙を使ったプロンプトはまだありません。",
+      "examplesFailed": "例文の読み込みに失敗しました。",
+      "examplesAsDraft": "下書きにする",
+      "examplesAppend": "追記",
       "states": {
         "locked": "固定",
         "recommended": "推奨",
@@ -5410,6 +5426,27 @@
       "excluded": "除外 {{count}}",
       "archive": "アーカイブ {{count}}",
       "hint": "モードやルールカードを切り替えても、選択・固定・除外・モデル/LoRA 設定は保持されます。"
+    },
+    "reference": {
+      "title": "監督カラーカード",
+      "hint": "視覚スタイルの参考を最大3枚選びます。色調と光を導くだけで、Skill 契約は置き換えません。",
+      "search": "監督名やスタイルを検索",
+      "category": "カテゴリ",
+      "allCategories": "すべてのカテゴリ",
+      "selected": "{{count}} / {{max}} 選択中",
+      "tokens": "≈{{tokens}} 参考トークン",
+      "empty": "カラーカードはまだ読み込まれていません。",
+      "selectedTray": "選択中",
+      "add": "追加",
+      "selectedLabel": "追加済み",
+      "remove": "削除",
+      "preview": "プレビュー",
+      "previewEmpty": "カードを選ぶとパレットと光を確認できます。",
+      "filterEmpty": "条件に一致するカードがありません。",
+      "lighting": "光",
+      "framing": "構図",
+      "grading": "グレーディング",
+      "avoid": "避ける"
     }
   },
   "generation": {

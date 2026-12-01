@@ -3,13 +3,17 @@ import { PromptCorpusDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
+  PromptCorpusEntry,
   PromptCorpusImportResult,
   PromptCorpusListResult,
   PromptCorpusQuery,
   PromptCorpusStats,
   PromptKnowledgeIPCReply,
 } from "@prompthub/shared/types";
-import { importCorpusFolder } from "../services/prompt-corpus-service";
+import {
+  importCorpusFolder,
+  parseTermExamplesRequest,
+} from "../services/prompt-corpus-service";
 
 async function reply<T>(
   operation: () => T | Promise<T>,
@@ -80,6 +84,12 @@ export function registerPromptCorpusIPC(db: Database.Database): void {
         throw new Error("folderPath is required");
       }
       return importCorpusFolder(corpus, folderPath.trim());
+    }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_CORPUS_TERM_EXAMPLES, (_, input: unknown) =>
+    reply<PromptCorpusEntry[]>(() => {
+      const request = parseTermExamplesRequest(input);
+      return corpus.examplesForTerm(request.termId, request.limit);
     }),
   );
 }

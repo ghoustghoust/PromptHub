@@ -25,7 +25,7 @@ import { LOCAL_LLAMA_MODEL_ID } from "../../stores/settings/settings-ai-actions"
 import { useUIStore } from "../../stores/ui.store";
 import { PromptReferenceImageInput } from "./PromptReferenceImageInput";
 import { PromptVideoFields } from "./PromptVideoFields";
-import { PromptTermPicker } from "./PromptTermPicker";
+import { PromptOrchestratorPickerTab } from "./PromptOrchestratorPickerTab";
 import { PromptAssetGallery } from "./PromptAssetGallery";
 import { ScriptFlowPanel } from "./ScriptFlowPanel";
 import { StepContextPanel } from "./StepContextPanel";
@@ -837,21 +837,24 @@ export function PromptOrchestratorWorkbench() {
                     <PromptAssetGallery disabled={state.isRunning} />
                   ) : (
                     <div className="min-h-0 flex-1 p-3">
-                      <PromptTermPicker
+                      <PromptOrchestratorPickerTab
+                        prompt={state.prompt}
+                        onPromptChange={state.setPrompt}
+                        prefabTerms={state.prefabTerms}
                         series={state.series}
                         seriesOptions={state.seriesOptions}
-                        selectedTerms={state.prefabTerms}
-                        onSeriesChange={state.setSeries}
-                        onAdd={state.addPrefabTerm}
-                        onRemove={state.removePrefabTerm}
-                        onStateChange={state.setPrefabTermState}
-                        onClear={state.clearPrefabTerms}
-                        expanded={pickerExpanded}
+                        disabled={state.isRunning}
+                        pickerExpanded={pickerExpanded}
                         onToggleExpanded={() => {
                           setPickerExpanded((value) => !value);
                           setResultExpanded(false);
                           setResultOpen(false);
                         }}
+                        onSeriesChange={state.setSeries}
+                        onAdd={state.addPrefabTerm}
+                        onRemove={state.removePrefabTerm}
+                        onStateChange={state.setPrefabTermState}
+                        onClear={state.clearPrefabTerms}
                       />
                     </div>
                   )}

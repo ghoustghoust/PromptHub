@@ -82,6 +82,19 @@ export interface PromptCorpusImportResult {
   skipped: PromptCorpusImportSkip[];
 }
 
+/** One term occurrence in a corpus prompt; the link powers real examples. */
+export interface PromptCorpusTermLink {
+  entryId: string;
+  termId: string;
+  weight?: number;
+  position: number;
+}
+
 export interface DesktopPromptCorpusImportRequest {
   folderPath: string;
+}
+
+export interface DesktopPromptCorpusTermExamplesRequest {
+  termId: string;
+  limit?: number;
 }

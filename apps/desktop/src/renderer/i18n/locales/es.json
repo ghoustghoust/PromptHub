@@ -4902,8 +4902,7 @@
       "done": "Listo",
       "referenceLimit": "Una sesión admite como máximo {{max}} tarjetas de referencia.",
       "removeTerm": "Quitar término",
-      "removeReference": "Quitar referencia",
-      "corpusTab": "Corpus"
+      "removeReference": "Quitar referencia"
     },
     "corpus": {
       "hint": "Explora prompts de la comunidad; copia o inserta un prompt positivo. Nada se añade automáticamente al contexto.",
@@ -4918,6 +4917,17 @@
       "importing": "Importando…",
       "imported": "Se importaron {{count}} prompts de {{sources}} paquete(s).",
       "skippedEntries": "Se omitieron {{count}} entradas sin prompt positivo.",
+      "useAsDraft": "Usar como borrador",
+      "draftTitle": "Borrador: {{title}}",
+      "draftClear": "Borrar borrador",
+      "mergedPreview": "Vista previa combinada",
+      "previewEmpty": "Elige un prompt del corpus o añade términos para ver la vista previa combinada.",
+      "copyMerged": "Copiar resultado combinado",
+      "draftActive": "Hay un borrador del corpus; abre el ensamblaje para revisarlo o cambiarlo.",
+      "assemblyHint": "Abre el ensamblaje para elegir un borrador del corpus y añadir términos.",
+      "openAssembly": "Ensamblaje del corpus",
+      "assemblyTitle": "Corpus + vocabulario",
+      "assemblySubtitle": "Elige un borrador, añade términos y previsualiza el resultado combinado.",
       "total": "{{total}} prompts",
       "empty": "Aún no hay corpus. Importa una carpeta con archivos JSON de paquetes de prompts.",
       "noResults": "Ningún prompt coincide con estos filtros.",
@@ -5212,6 +5222,12 @@
     "generateSkill": "Generar Skill reutilizable",
     "picker": {
       "stateLabel": "Estado del término",
+      "examples": "Ejemplos del corpus",
+      "examplesLoading": "Cargando ejemplos…",
+      "examplesEmpty": "Todavía no hay prompts del corpus que usen este término.",
+      "examplesFailed": "No se pudieron cargar los ejemplos.",
+      "examplesAsDraft": "Usar como borrador",
+      "examplesAppend": "Añadir",
       "states": {
         "locked": "Bloqueado",
         "recommended": "Recomendado",
@@ -5410,6 +5426,27 @@
       "excluded": "Excluidos {{count}}",
       "archive": "Archivo {{count}}",
       "hint": "Cambiar de modo o de tarjeta conserva la selección, los bloqueos, las exclusiones y el archivo de modelo/LoRA."
+    },
+    "reference": {
+      "title": "Tarjetas de color de directores",
+      "hint": "Elige hasta 3 referencias de estilo visual. Guían paleta y luz sin sustituir el contrato del Skill.",
+      "search": "Buscar director o estilo",
+      "category": "Categoría",
+      "allCategories": "Todas las categorías",
+      "selected": "{{count}} / {{max}} seleccionadas",
+      "tokens": "≈{{tokens}} tokens de referencia",
+      "empty": "Aún no hay tarjetas de color importadas.",
+      "selectedTray": "Seleccionadas",
+      "add": "Añadir",
+      "selectedLabel": "Añadida",
+      "remove": "Quitar",
+      "preview": "Vista previa",
+      "previewEmpty": "Elige una tarjeta para ver su paleta y luz.",
+      "filterEmpty": "Ninguna tarjeta coincide con estos filtros.",
+      "lighting": "Luz",
+      "framing": "Encuadre",
+      "grading": "Etalonaje",
+      "avoid": "Evitar"
     }
   },
   "generation": {

@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DatabaseAdapter,
   PromptCorpusDB,
+  SCHEMA_TABLES,
   migratePromptCorpus,
+  migratePromptVocabSchema,
 } from "@prompthub/db";
 import {
   importCorpusFolder,
+  parseTermExamplesRequest,
   scanCorpusFolder,
 } from "../../../src/main/services/prompt-corpus-service";
 
@@ -19,6 +22,8 @@ let corpus: PromptCorpusDB;
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-corpus-"));
   database = new DatabaseAdapter(":memory:");
+  database.exec(SCHEMA_TABLES);
+  migratePromptVocabSchema(database);
   migratePromptCorpus(database);
   corpus = new PromptCorpusDB(database);
 });
@@ -108,5 +113,24 @@ describe("prompt corpus import", () => {
     expect(() => importCorpusFolder(corpus, path.join(root, "missing"))).toThrow(
       /not a directory/,
     );
+  });
+});
+
+describe("term examples request", () => {
+  it("requires a term id and strips null bytes", () => {
+    expect(() => parseTermExamplesRequest(undefined)).toThrow(/term is required/);
+    expect(() => parseTermExamplesRequest({ termId: "   " })).toThrow(/termId is required/);
+    expect(parseTermExamplesRequest({ termId: " t\u0000erm " })).toEqual({
+      termId: "term",
+      limit: 5,
+    });
+  });
+
+  it("clamps the requested limit", () => {
+    expect(parseTermExamplesRequest({ termId: "t", limit: 0 }).limit).toBe(1);
+    expect(parseTermExamplesRequest({ termId: "t", limit: 500 }).limit).toBe(20);
+    expect(parseTermExamplesRequest({ termId: "t", limit: 3.9 }).limit).toBe(3);
+    expect(parseTermExamplesRequest({ termId: "t", limit: Number.NaN }).limit).toBe(5);
+    expect(parseTermExamplesRequest({ termId: "t", limit: "7" }).limit).toBe(5);
   });
 });

@@ -5060,8 +5060,7 @@
       "done": "完成",
       "referenceLimit": "每次会话最多附加 {{max}} 张参考卡。",
       "removeTerm": "移除词条",
-      "removeReference": "移除参考",
-      "corpusTab": "语料"
+      "removeReference": "移除参考"
     },
     "corpus": {
       "hint": "浏览社区提示词；可复制或插入正向提示词，不会自动附加到上下文。",
@@ -5076,6 +5075,17 @@
       "importing": "导入中…",
       "imported": "已从 {{sources}} 个图包导入 {{count}} 条提示词。",
       "skippedEntries": "另有 {{count}} 条没有正向提示词，已跳过。",
+      "useAsDraft": "设为底稿",
+      "draftTitle": "底稿：{{title}}",
+      "draftClear": "清除底稿",
+      "mergedPreview": "合并预览",
+      "previewEmpty": "选择一条语料或添加词条，这里会显示合并预览。",
+      "copyMerged": "复制合并结果",
+      "draftActive": "已设置语料底稿；打开组装台查看或更换。",
+      "assemblyHint": "打开组装台选择语料底稿并添加词条。",
+      "openAssembly": "语料组装",
+      "assemblyTitle": "语料 + 词条",
+      "assemblySubtitle": "选一条底稿，继续加词条，并预览合并结果。",
       "total": "共 {{total}} 条",
       "empty": "还没有语料。请选择包含提示词图包 JSON 的文件夹导入。",
       "noResults": "没有符合筛选的提示词。",
@@ -5235,7 +5245,18 @@
       "allCategories": "全部分类",
       "selected": "已选 {{count}} / {{max}}",
       "tokens": "参考约 {{tokens}} token",
-      "empty": "还没有导入色卡。"
+      "empty": "还没有导入色卡。",
+      "selectedTray": "已选",
+      "add": "加入",
+      "selectedLabel": "已选",
+      "remove": "移除",
+      "preview": "预览",
+      "previewEmpty": "选择一张色卡查看色板与光影。",
+      "filterEmpty": "没有符合筛选的色卡。",
+      "lighting": "光线",
+      "framing": "构图",
+      "grading": "调色",
+      "avoid": "避免"
     },
     "categories": {
       "style": "风格",
@@ -5262,6 +5283,12 @@
     },
     "picker": {
       "stateLabel": "词条状态",
+      "examples": "语料例句",
+      "examplesLoading": "正在加载例句…",
+      "examplesEmpty": "语料库中还没有使用该词条的提示词。",
+      "examplesFailed": "例句加载失败。",
+      "examplesAsDraft": "设为底稿",
+      "examplesAppend": "追加",
       "states": {
         "locked": "锁定",
         "recommended": "推荐",

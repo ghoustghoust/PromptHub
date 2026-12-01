@@ -14,6 +14,33 @@ interface ParsedPack {
   skippedEntries: number;
 }
 
+export interface TermExamplesRequest {
+  termId: string;
+  limit: number;
+}
+
+const DEFAULT_TERM_EXAMPLES = 5;
+const MAX_TERM_EXAMPLES = 20;
+
+/** Validates the renderer request before touching the corpus tables. */
+export function parseTermExamplesRequest(input: unknown): TermExamplesRequest {
+  if (!input || typeof input !== "object") throw new Error("A term is required");
+  const record = input as Record<string, unknown>;
+  const rawTermId = record.termId;
+  const termId =
+    typeof rawTermId === "string" ? rawTermId.replace(/\u0000/g, "").trim() : "";
+  if (!termId) throw new Error("termId is required");
+  const rawLimit = record.limit;
+  const requested =
+    typeof rawLimit === "number" && Number.isFinite(rawLimit)
+      ? Math.trunc(rawLimit)
+      : DEFAULT_TERM_EXAMPLES;
+  return {
+    termId,
+    limit: Math.min(MAX_TERM_EXAMPLES, Math.max(1, requested)),
+  };
+}
+
 function text(value: unknown): string {
   return typeof value === "string" ? value.replace(/\u0000/g, "").trim() : "";
 }

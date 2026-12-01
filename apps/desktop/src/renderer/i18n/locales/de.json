@@ -4902,8 +4902,7 @@
       "done": "Fertig",
       "referenceLimit": "Eine Sitzung erlaubt höchstens {{max}} Referenzkarten.",
       "removeTerm": "Begriff entfernen",
-      "removeReference": "Referenz entfernen",
-      "corpusTab": "Korpus"
+      "removeReference": "Referenz entfernen"
     },
     "corpus": {
       "hint": "Community-Prompts durchsuchen; positiven Prompt kopieren oder einfügen. Nichts wird automatisch an den Kontext angehängt.",
@@ -4918,6 +4917,17 @@
       "importing": "Importiere…",
       "imported": "{{count}} Prompts aus {{sources}} Pack(s) importiert.",
       "skippedEntries": "{{count}} Einträge ohne positiven Prompt wurden übersprungen.",
+      "useAsDraft": "Als Entwurf verwenden",
+      "draftTitle": "Entwurf: {{title}}",
+      "draftClear": "Entwurf löschen",
+      "mergedPreview": "Zusammengeführte Vorschau",
+      "previewEmpty": "Wählen Sie einen Korpus-Prompt oder fügen Sie Begriffe hinzu, um die Vorschau zu sehen.",
+      "copyMerged": "Zusammengeführtes Ergebnis kopieren",
+      "draftActive": "Ein Korpus-Entwurf ist gesetzt; öffnen Sie die Zusammenstellung zum Prüfen oder Ändern.",
+      "assemblyHint": "Öffnen Sie die Zusammenstellung, um einen Korpus-Entwurf zu wählen und Begriffe hinzuzufügen.",
+      "openAssembly": "Korpus-Zusammenstellung",
+      "assemblyTitle": "Korpus + Vokabular",
+      "assemblySubtitle": "Wählen Sie einen Entwurf, fügen Sie Begriffe hinzu und prüfen Sie das zusammengeführte Ergebnis.",
       "total": "{{total}} Prompts",
       "empty": "Noch kein Korpus. Importieren Sie einen Ordner mit Prompt-Pack-JSON-Dateien.",
       "noResults": "Keine Prompts passen zu diesen Filtern.",
@@ -5212,6 +5222,12 @@
     "generateSkill": "Wiederverwendbaren Skill generieren",
     "picker": {
       "stateLabel": "Termstatus",
+      "examples": "Korpus-Beispiele",
+      "examplesLoading": "Beispiele werden geladen…",
+      "examplesEmpty": "Noch keine Korpus-Prompts verwenden diesen Begriff.",
+      "examplesFailed": "Beispiele konnten nicht geladen werden.",
+      "examplesAsDraft": "Als Entwurf verwenden",
+      "examplesAppend": "Anhängen",
       "states": {
         "locked": "Gesperrt",
         "recommended": "Empfohlen",
@@ -5410,6 +5426,27 @@
       "excluded": "Ausgeschlossen {{count}}",
       "archive": "Archiv {{count}}",
       "hint": "Ein Wechsel von Modus oder Regelkarte behält Auswahl, Sperren, Ausschlüsse und das Modell-/LoRA-Archiv."
+    },
+    "reference": {
+      "title": "Regisseur-Farbkarten",
+      "hint": "Wähle bis zu 3 visuelle Stilreferenzen. Sie leiten Palette und Licht, ersetzen aber nicht den Skill-Vertrag.",
+      "search": "Regisseur oder Stil suchen",
+      "category": "Kategorie",
+      "allCategories": "Alle Kategorien",
+      "selected": "{{count}} / {{max}} ausgewählt",
+      "tokens": "≈{{tokens}} Referenz-Token",
+      "empty": "Noch keine Farbkarten importiert.",
+      "selectedTray": "Ausgewählt",
+      "add": "Hinzufügen",
+      "selectedLabel": "Hinzugefügt",
+      "remove": "Entfernen",
+      "preview": "Vorschau",
+      "previewEmpty": "Wähle eine Karte für Palette und Licht.",
+      "filterEmpty": "Keine Karte passt zu diesen Filtern.",
+      "lighting": "Licht",
+      "framing": "Bildaufbau",
+      "grading": "Grading",
+      "avoid": "Vermeiden"
     }
   },
   "generation": {

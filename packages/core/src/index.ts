@@ -66,3 +66,7 @@ export * from "./storage-diagnostics";
 export * from "./portable-snapshot";
 export * from "./portable-logical-snapshot";
 export * from "./portable-canonical-consistency";
+
+export * from "./prompt-craft-lexicon";
+
+export * from "./prompt-corpus-term-links";

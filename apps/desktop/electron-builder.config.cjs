@@ -61,6 +61,10 @@ module.exports = {
       from: "resources/codex-dream-skin",
       to: "codex-dream-skin",
     },
+    {
+      from: "resources/builtin",
+      to: "builtin",
+    },
   ],
   asarUnpack: ["**/*.node", "**/node-sqlite3-wasm/**"],
   asar: true,

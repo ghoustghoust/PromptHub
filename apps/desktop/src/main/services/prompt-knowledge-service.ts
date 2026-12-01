@@ -449,6 +449,8 @@ export interface KnowledgeCommitOptions {
   packName?: string;
   /** Import only these module keys; defaults to the whole preview. */
   moduleKeys?: string[];
+  /** Built-in registration keeps one stable identity across upgrades. */
+  packId?: string;
 }
 
 function moduleRole(value: unknown): PromptKnowledgeModuleRole {
@@ -501,7 +503,7 @@ export function commitKnowledgeImport(
       }
     }
 
-    const packId = crypto.randomUUID();
+    const packId = options.packId?.trim() || crypto.randomUUID();
     const name = options.packName?.trim() || packPreview.name;
     const pack: PromptKnowledgePack = {
       id: packId,

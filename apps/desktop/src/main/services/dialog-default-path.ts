@@ -18,6 +18,17 @@ export function pickExistingDirectory(
   return candidates.map(existingDirectory).find((value): value is string => Boolean(value));
 }
 
+/** An isolated test home may have no resolvable pictures path at all. */
+function knownDirectory(
+  name: "pictures" | "documents" | "downloads" | "home",
+): string | undefined {
+  try {
+    return app.getPath(name);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Windows refuses to open a file dialog whose starting folder is missing and
  * reports "location unavailable". An isolated test home has no Desktop or
@@ -25,10 +36,10 @@ export function pickExistingDirectory(
  */
 export function safeDialogDefaultPath(): string | undefined {
   return pickExistingDirectory([
-    app.getPath("pictures"),
-    app.getPath("documents"),
-    app.getPath("downloads"),
-    app.getPath("home"),
+    knownDirectory("pictures"),
+    knownDirectory("documents"),
+    knownDirectory("downloads"),
+    knownDirectory("home"),
     path.dirname(app.getPath("exe")),
   ]);
 }

@@ -133,6 +133,20 @@ function createWindowApiDefaults() {
         data: { itemIds: [], skipped: [], conflicts: [] },
       }),
     },
+    promptCorpus: {
+      list: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { items: [], total: 0 },
+      }),
+      stats: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { total: 0, ratings: [], sources: [], categories: [] },
+      }),
+      importFolder: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { imported: 0, skippedEntries: 0, sources: [], skipped: [] },
+      }),
+    },
     promptAsset: {
       list: vi.fn().mockResolvedValue({ ok: true, data: { items: [], total: 0 } }),
       countByKind: vi.fn().mockResolvedValue({ ok: true, data: [] }),

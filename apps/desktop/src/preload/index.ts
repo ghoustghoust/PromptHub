@@ -29,6 +29,7 @@ import { promptVisualApi } from "./api/prompt-visual";
 import { promptKnowledgeApi } from "./api/prompt-knowledge";
 import { promptSessionApi } from "./api/prompt-session";
 import { promptReferenceApi } from "./api/prompt-reference";
+import { promptCorpusApi } from "./api/prompt-corpus";
 import { promptWritingPresetsApi } from "./api/prompt-writing-presets";
 import { promptWorkspaceRecoveryApi } from "./api/prompt-workspace-recovery";
 import { rulesApi } from "./api/rules";
@@ -119,6 +120,7 @@ const api = {
   promptKnowledge: promptKnowledgeApi,
   promptSession: promptSessionApi,
   promptReference: promptReferenceApi,
+  promptCorpus: promptCorpusApi,
   promptAsset: promptAssetApi,
   promptVisual: promptVisualApi,
   promptWritingPresets: promptWritingPresetsApi,

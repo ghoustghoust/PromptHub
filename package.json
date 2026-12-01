@@ -22,11 +22,11 @@
     "android:mobile": "pnpm --filter @prompthub/mobile android",
     "ios:mobile": "pnpm --filter @prompthub/mobile ios",
     "web:mobile": "pnpm --filter @prompthub/mobile web",
-    "electron:dev": "pnpm --filter @prompthub/desktop electron:dev",
-    "electron:build": "pnpm --filter @prompthub/desktop electron:build",
-    "electron:build:mac": "pnpm --filter @prompthub/desktop electron:build:mac",
-    "electron:build:win": "pnpm --filter @prompthub/desktop electron:build:win",
-    "electron:build:linux": "pnpm --filter @prompthub/desktop electron:build:linux",
+    "electron:dev": "pnpm builtin:prepare && pnpm --filter @prompthub/desktop electron:dev",
+    "electron:build": "pnpm builtin:prepare && pnpm --filter @prompthub/desktop electron:build",
+    "electron:build:mac": "pnpm builtin:prepare && pnpm --filter @prompthub/desktop electron:build:mac",
+    "electron:build:win": "pnpm builtin:prepare && pnpm --filter @prompthub/desktop electron:build:win",
+    "electron:build:linux": "pnpm builtin:prepare && pnpm --filter @prompthub/desktop electron:build:linux",
     "lint": "pnpm lint:file-size && pnpm --filter @prompthub/desktop lint",
     "lint:file-size": "node scripts/check-file-line-limits.mjs",
     "lint:file-size:report": "node scripts/check-file-line-limits.mjs --report",
@@ -60,7 +60,8 @@
     "verify:release:quick": "node --experimental-strip-types scripts/verify-release.mts --profile quick",
     "verify:changed": "node --experimental-strip-types scripts/verify-release.mts --profile changed",
     "docker:web:build": "docker build -f apps/web/Dockerfile -t prompthub-web:local .",
-    "typecheck:tests": "pnpm --filter @prompthub/desktop typecheck:tests"
+    "typecheck:tests": "pnpm --filter @prompthub/desktop typecheck:tests",
+    "builtin:prepare": "node scripts/prepare-builtin-resources.mjs"
   },
   "devDependencies": {
     "@types/react": "18.3.27",

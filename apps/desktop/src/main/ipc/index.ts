@@ -54,6 +54,7 @@ import { registerPromptSessionIPC } from "./prompt-session.ipc";
 import { registerPromptAssetIPC } from "./prompt-asset.ipc";
 import { registerPromptVisualIPC } from "./prompt-visual.ipc";
 import { registerPromptReferenceIPC } from "./prompt-reference.ipc";
+import { registerPromptCorpusIPC } from "./prompt-corpus.ipc";
 import { registerPromptWritingPresetIPC } from "./prompt-writing-preset.ipc";
 import { registerLocalLlamaIPC } from "./local-llama.ipc";
 import { SkillInstaller } from "../services/skill-installer";
@@ -629,6 +630,7 @@ function registerAllIpcGroups(
   registerIpcGroup("prompt-knowledge", () => registerPromptKnowledgeIPC(db));
   registerIpcGroup("prompt-session", () => registerPromptSessionIPC(db));
   registerIpcGroup("prompt-reference", () => registerPromptReferenceIPC(db));
+  registerIpcGroup("prompt-corpus", () => registerPromptCorpusIPC(db));
   registerIpcGroup("prompt-asset", () => registerPromptAssetIPC(db));
   registerIpcGroup("prompt-visual", () => registerPromptVisualIPC(db));
   registerIpcGroup("prompt-writing-presets", () =>

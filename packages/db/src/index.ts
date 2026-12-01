@@ -118,6 +118,17 @@ export {
   migratePromptReference,
 } from "./prompt-reference";
 export {
+  PromptCorpusDB,
+  PROMPT_CORPUS_SCHEMA,
+  migratePromptCorpus,
+} from "./prompt-corpus";
+export type { PromptCorpusImportEntry } from "./prompt-corpus";
+export {
+  BuiltinContentDB,
+  BUILTIN_CONTENT_SCHEMA,
+  migrateBuiltinContent,
+} from "./builtin-content";
+export {
   PromptSessionDB,
   PROMPT_SESSIONS_SCHEMA,
   migratePromptSessions,

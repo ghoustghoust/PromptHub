@@ -15,6 +15,7 @@ import type {
 import {
   createBuiltinToolRegistry,
   runBuiltinTool,
+  validateToolInput,
   type BuiltinToolDeps,
 } from "../../../src/main/services/builtin-tool-service";
 
@@ -190,6 +191,33 @@ describe("builtin tool registry input validation", () => {
     }
   });
 
+  it("rejects reference metrics that are not a declared metric shape", () => {
+    const registry = createBuiltinToolRegistry(deps());
+    const invalidMetrics = [
+      { width: "1360" },
+      { width: 0 },
+      { aspectRatio: Number.NaN },
+      { width: 1360, extra: true },
+    ];
+    for (const referenceMetrics of invalidMetrics) {
+      expect(registry.run("moss.lint", { draft: validDraft(), referenceMetrics })).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_INPUT", message: expect.stringMatching(/referenceMetrics/) },
+      });
+    }
+  });
+
+  it("fails closed on schema types the validator does not implement", () => {
+    expect(validateToolInput({ type: "string" }, "ok")).toBeNull();
+    expect(
+      validateToolInput(
+        { type: "object", properties: { value: { type: "tuple" } }, required: ["value"] },
+        { value: [1, 2] },
+      ),
+    ).toMatch(/unsupported schema type/);
+    expect(validateToolInput({ type: "integer" }, 1.5)).toMatch(/must be an integer/);
+  });
+
   it("dispatches through the standalone runner with explicit dependencies", () => {
     expect(runBuiltinTool("visual.scan", {}, deps())).toMatchObject({
       ok: false,
@@ -236,5 +264,21 @@ describe("builtin manifest status sync", () => {
       ]),
     );
     for (const id of planned) expect(registry.listIds()).not.toContain(id);
+  });
+
+  it("registers the manifest input schema of every available tool verbatim", () => {
+    const registry = createBuiltinToolRegistry(deps());
+    const registered = new Map(
+      registry.listDefinitions().map((definition) => [definition.id, definition.schema]),
+    );
+    expect([...registered.keys()].sort()).toEqual(registry.listIds());
+    const available = tools.filter((tool) => tool.status === "available");
+    expect(available.length).toBeGreaterThan(0);
+    for (const tool of available) {
+      expect({ id: tool.id, schema: registered.get(tool.id) }).toEqual({
+        id: tool.id,
+        schema: tool.inputSchema,
+      });
+    }
   });
 });

@@ -97,9 +97,14 @@ PromptHub 从“提示词管理工具”扩展为**知识驱动的提示词编�
   无实现。当前 `available` 为 `corpus.examples`、`moss.lint`、`layout.align`、`layout.preview`，
   其余保持 `planned`。界面通过 `builtin:tool:run` 按工具 id 调用，渲染层不导入工具实现；注册表入口
   按 manifest schema 子集（object/string/number/integer/boolean/array、required、
-  additionalProperties:false、properties、minimum/maximum）校验输入，失败分为
-  `UNKNOWN_TOOL` / `INVALID_INPUT` / `TOOL_FAILED`。Quick 现有 `resolve_vocabulary` 与
+  additionalProperties:false、properties、minimum/maximum）校验输入，schema 中出现未实现的
+  `type` 一律拒绝，失败分为 `UNKNOWN_TOOL` / `INVALID_INPUT` / `TOOL_FAILED`。注册表用
+  `listDefinitions()` 暴露已注册 schema，manifest 同步测试对每个 `available` 工具深度比较
+  `inputSchema` 与注册表 schema，避免两边各自漂移。Quick 现有 `resolve_vocabulary` 与
   `search_vocabulary` 暂不与 manifest 工具 id 合并，后续模型工具计划统一处理。
+- 布局工具异步回复：每次调用保存发送时的 draft 快照，回复到达时若当前画布（坐标、框增删/排序、
+  画布尺寸、文案）已改变则丢弃回复，不改写诊断与提示；lint/preview 本身失败时清空上一轮结果，
+  避免旧结果继续代表当前画布。
 - 工具判断与阶段：词表/语料进检索层（第 2 块）；lint/align/preview 扩展现有 layout compile/validation
   （第 4 块）；probe/verify/视觉扫描在有图片校验界面后再接；translate 复用模型，不单独接；
   fetch_lexicon 仅作构建导入。

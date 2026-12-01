@@ -1294,21 +1294,27 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **注册表**：新增 `apps/desktop/src/main/services/builtin-tool-service.ts`；
   `createBuiltinToolRegistry` 按 manifest 声明的 id 注册 handler，入口按 schema 子集
   （object/string/number/integer/boolean/array、required、additionalProperties:false、properties、
-  minimum/maximum）校验输入，返回 `UNKNOWN_TOOL` / `INVALID_INPUT` / `TOOL_FAILED`。版面三工具在
-  schema 之后先过 `mossLayoutValidationError`；`corpus.examples` 复用 `parseTermExamplesRequest`
-  清理 null 字节并使用默认 5 条。
+  minimum/maximum）校验输入，schema 中未实现的 `type` 一律判为 `INVALID_INPUT`（fail closed），
+  失败分为 `UNKNOWN_TOOL` / `INVALID_INPUT` / `TOOL_FAILED`。版面三工具在 schema 之后先过
+  `mossLayoutValidationError`；`corpus.examples` 复用 `parseTermExamplesRequest` 清理 null 字节并
+  使用默认 5 条；`moss.lint` 的 `referenceMetrics` 展开为 `width`/`height`/`aspectRatio` 数值声明，
+  handler 只复制已校验的键，不再透传未校验对象。
 - **IPC 与 preload**：新增 `builtin:tool:run` 通道与 `window.api.builtinTool.run<T>()`
   （泛型 `BuiltinToolRunResult<T>`）；移除 `prompt:corpus:term-examples` 通道、preload
   `promptCorpus.termExamples`、对应服务分支与共享请求类型，词条例句改由 `corpus.examples` 提供。
-- **界面**：版面画布的检查/对齐/预览改为异步工具调用，最新请求优先、过期回包丢弃，失败显示
+- **界面**：版面画布的检查/对齐/预览改为异步工具调用，调用时保存发送的 draft 快照，回复到达后
+  与当前画布（坐标、框增删与顺序、画布尺寸、文案）比较，不一致或已被新请求取代则丢弃，不改写
+  诊断与提示；lint/preview 自身失败时清空上一轮诊断/预览。失败显示
   `orchestrator.layout.toolFailed`，调用期间按钮与网格选择禁用；对齐仍提示移动数量、
   `maxShiftPx` 与非 32 倍数画布的 8px 中心偏移提示。
 - **状态与契约**：`corpus.examples` 改为 `available`；`available` 表示有 handler 且有真实消费者，
-  `planned` 仅表示声明。新增单测读取 `resources/builtin/manifest.json`，断言 `available` id 集合
-  等于注册表 id 集合，且 `planned` 不在注册表。
-- **验证**：注册表 11 例、内置内容 5 例、语料服务 6 例；shared 122 例、core 版面 17 例；
-  `typecheck`、`typecheck:tests`、i18n 48 例、文件行数、改动 ESLint 与生产构建通过；Electron e2e
-  `orchestrator-layout-canvas-ui`（47.3s）与便携 `prompt-corpus`（29.8s、43.4s）3 例通过。
+  `planned` 仅表示声明。注册表以 `listDefinitions()` 暴露已注册 schema；单测读取
+  `resources/builtin/manifest.json`，断言 `available` id 集合等于注册表 id 集合、每个
+  `available` 工具的 `inputSchema` 与注册表 schema 深度相等，且 `planned` 不在注册表。
+- **验证**：注册表 14 例、IPC 包装 3 例、画布组件 6 例、版面辅助纯函数 12 例、内置内容 5 例、
+  语料服务 6 例；`typecheck`、`typecheck:tests`、i18n 48 例、文件行数、改动 ESLint 与生产构建
+  通过；Electron e2e `orchestrator-layout-canvas-ui`（47.1s）与便携 `prompt-corpus`（28.8s、
+  43.2s）3 例通过。
 - **边界**：`lexicon.search`、`corpus.search` 与 image.probe/verify、visual.scan 仍为 `planned`；
   Quick 现有 `resolve_vocabulary/search_vocabulary` 暂不并入 manifest id；真实库 live 语料 e2e
   （需 `PROMPTHUB_CORPUS_EXAMPLES_LIVE=1`）本次未运行。

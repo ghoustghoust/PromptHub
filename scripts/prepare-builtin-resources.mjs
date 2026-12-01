@@ -85,7 +85,15 @@ const TOOLS = [
       additionalProperties: false,
       properties: {
         draft: { type: "object" },
-        referenceMetrics: { type: "object" },
+        referenceMetrics: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            width: { type: "number", minimum: 1 },
+            height: { type: "number", minimum: 1 },
+            aspectRatio: { type: "number", minimum: 0 },
+          },
+        },
       },
       required: ["draft"],
     },

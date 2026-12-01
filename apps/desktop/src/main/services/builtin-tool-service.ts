@@ -30,10 +30,18 @@ interface BuiltinToolDefinition {
   validate?: ToolInputCheck;
 }
 
+/** Declared tool surface, including the schema the manifest must mirror. */
+export interface BuiltinToolDefinitionSummary {
+  id: string;
+  schema: Record<string, unknown>;
+}
+
 export interface BuiltinToolRegistry {
   run(id: string, input: unknown): BuiltinToolRunResult;
   /** Sorted ids; the manifest `available` set must match this exactly. */
   listIds(): string[];
+  /** Sorted definitions; every `available` manifest entry must match one schema. */
+  listDefinitions(): BuiltinToolDefinitionSummary[];
 }
 
 const CORPUS_EXAMPLES_SCHEMA: ToolInput = {
@@ -52,7 +60,15 @@ const MOSS_LINT_SCHEMA: ToolInput = {
   required: ["draft"],
   properties: {
     draft: { type: "object" },
-    referenceMetrics: { type: "object" },
+    referenceMetrics: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        width: { type: "number", minimum: 1 },
+        height: { type: "number", minimum: 1 },
+        aspectRatio: { type: "number", minimum: 0 },
+      },
+    },
   },
 };
 
@@ -145,7 +161,8 @@ function validateType(type: string, value: unknown, path: string): string | null
     case "boolean":
       return typeof value === "boolean" ? null : `${label} must be a boolean`;
     default:
-      return null;
+      // A schema this validator cannot enforce must not be treated as valid.
+      return `${label} uses unsupported schema type "${type}"`;
   }
 }
 
@@ -181,7 +198,15 @@ function validateObject(
   return null;
 }
 
-function validateToolInput(schema: ToolInput, input: unknown): string | null {
+/**
+ * Validates one tool input against the declared schema subset. Exported so the
+ * registry's own schema contract, including fail-closed type handling, is
+ * covered by tests without reaching the handlers.
+ */
+export function validateToolInput(
+  schema: Record<string, unknown>,
+  input: unknown,
+): string | null {
   return validateValue(schema, input, "");
 }
 
@@ -203,15 +228,21 @@ function draftField(input: ToolInput): PromptMossLayoutDraft {
   return input.draft as PromptMossLayoutDraft;
 }
 
+/**
+ * The schema already proved every present metric is a bounded number, so this
+ * only copies the declared keys instead of forwarding an unvalidated object.
+ */
 function referenceMetricsField(
   input: ToolInput,
 ): PromptMossLayoutReferenceMetrics | undefined {
   const value = input.referenceMetrics;
-  // The optional metrics are read defensively by the core aspect check, so the
-  // cast only restores the declared contract for the call site.
-  return isPlainObject(value)
-    ? (value as PromptMossLayoutReferenceMetrics)
-    : undefined;
+  if (!isPlainObject(value)) return undefined;
+  const metrics: PromptMossLayoutReferenceMetrics = {};
+  for (const key of ["width", "height", "aspectRatio"] as const) {
+    const metric = value[key];
+    if (typeof metric === "number") metrics[key] = metric;
+  }
+  return Object.keys(metrics).length > 0 ? metrics : undefined;
 }
 
 function layoutDraftError(input: ToolInput): string | null {
@@ -301,6 +332,11 @@ export function createBuiltinToolRegistry(
     },
     listIds() {
       return [...tools.keys()].sort();
+    },
+    listDefinitions() {
+      return [...tools.entries()]
+        .map(([id, tool]) => ({ id, schema: tool.schema }))
+        .sort((left, right) => left.id.localeCompare(right.id));
     },
   };
 }

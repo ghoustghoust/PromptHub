@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { PromptMossLayoutBox } from "@prompthub/shared/types";
-import { applyCaptionsToBoxes } from "../../../src/renderer/components/prompt/prompt-layout-assist";
+import type { PromptMossLayoutBox, PromptMossLayoutDraft } from "@prompthub/shared/types";
+import {
+  applyCaptionsToBoxes,
+  isSameLayoutDraft,
+  snapshotLayoutDraft,
+} from "../../../src/renderer/components/prompt/prompt-layout-assist";
 
 function box(id: string, caption = "", label: PromptMossLayoutBox["label"] = "object"): PromptMossLayoutBox {
   return {
@@ -41,5 +45,63 @@ describe("applyCaptionsToBoxes", () => {
   it("returns the same array when nothing changes", () => {
     const current = [box("a", "kept")];
     expect(applyCaptionsToBoxes(current, ["a"], ["kept"])).toBe(current);
+  });
+});
+
+function draft(
+  boxes: PromptMossLayoutBox[] = [box("a", "kept"), box("b", "kept")],
+  width = 1024,
+  height = 1024,
+): PromptMossLayoutDraft {
+  return { version: 1, canvas: { width, height }, boxes };
+}
+
+describe("snapshotLayoutDraft", () => {
+  it("detaches the snapshot from later editor mutations", () => {
+    const source = draft();
+    const snapshot = snapshotLayoutDraft(source);
+    source.boxes[0].bbox[0] = 900;
+    source.boxes[0].caption = "changed";
+    source.canvas.width = 2048;
+    expect(snapshot.boxes[0].bbox[0]).toBe(100);
+    expect(snapshot.boxes[0].caption).toBe("kept");
+    expect(snapshot.canvas.width).toBe(1024);
+  });
+});
+
+describe("isSameLayoutDraft", () => {
+  it("treats structurally identical drafts as the same", () => {
+    expect(isSameLayoutDraft(draft(), draft())).toBe(true);
+  });
+
+  it("detects a coordinate change", () => {
+    const current = draft();
+    current.boxes[1].bbox = [100, 100, 300, 320];
+    expect(isSameLayoutDraft(draft(), current)).toBe(false);
+  });
+
+  it("detects an added box", () => {
+    const current = draft([box("a", "kept"), box("b", "kept"), box("c", "kept")]);
+    expect(isSameLayoutDraft(draft(), current)).toBe(false);
+  });
+
+  it("detects a removed box", () => {
+    const current = draft([box("a", "kept")]);
+    expect(isSameLayoutDraft(draft(), current)).toBe(false);
+  });
+
+  it("detects a canvas size change", () => {
+    expect(isSameLayoutDraft(draft(), draft(undefined, 1360, 768))).toBe(false);
+  });
+
+  it("detects a caption edit, because align replies rewrite every box", () => {
+    const current = draft();
+    current.boxes[1].caption = "edited while the tool ran";
+    expect(isSameLayoutDraft(draft(), current)).toBe(false);
+  });
+
+  it("detects a draw-order change with the same boxes", () => {
+    const current = draft([box("b", "kept"), box("a", "kept")]);
+    expect(isSameLayoutDraft(draft(), current)).toBe(false);
   });
 });

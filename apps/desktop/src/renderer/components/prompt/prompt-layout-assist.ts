@@ -1,4 +1,4 @@
-import type { PromptMossLayoutBox } from "@prompthub/shared/types";
+import type { PromptMossLayoutBox, PromptMossLayoutDraft } from "@prompthub/shared/types";
 
 /**
  * Maps positional captions back to the boxes that were actually requested.
@@ -28,4 +28,47 @@ export function applyCaptionsToBoxes(
     return { ...box, caption };
   });
   return changed ? next : boxes;
+}
+
+/**
+ * Freezes the exact draft a layout tool was called with.
+ *
+ * The editor keeps producing new draft objects while a tool runs, so the reply
+ * must be compared against a copy rather than the live editor state.
+ */
+export function snapshotLayoutDraft(draft: PromptMossLayoutDraft): PromptMossLayoutDraft {
+  // A JSON round trip is exactly the wire contract of the tool call; the cast
+  // only restores the declared type of the payload that was just serialized.
+  return JSON.parse(JSON.stringify(draft)) as PromptMossLayoutDraft;
+}
+
+function isSameBox(sent: PromptMossLayoutBox, current: PromptMossLayoutBox): boolean {
+  return (
+    sent.id === current.id &&
+    sent.label === current.label &&
+    sent.caption === current.caption &&
+    (sent.text ?? "") === (current.text ?? "") &&
+    (sent.character ?? false) === (current.character ?? false) &&
+    (sent.needsReview ?? false) === (current.needsReview ?? false) &&
+    sent.bbox[0] === current.bbox[0] &&
+    sent.bbox[1] === current.bbox[1] &&
+    sent.bbox[2] === current.bbox[2] &&
+    sent.bbox[3] === current.bbox[3]
+  );
+}
+
+/**
+ * Whether the canvas a layout-tool reply was computed for is still the visible
+ * canvas. Draw order is part of the answer, so reordering counts as a change;
+ * a caption edit counts too, because align replies rewrite whole boxes.
+ */
+export function isSameLayoutDraft(
+  sent: PromptMossLayoutDraft,
+  current: PromptMossLayoutDraft,
+): boolean {
+  if (sent.version !== current.version) return false;
+  if (sent.canvas.width !== current.canvas.width) return false;
+  if (sent.canvas.height !== current.canvas.height) return false;
+  if (sent.boxes.length !== current.boxes.length) return false;
+  return sent.boxes.every((box, index) => isSameBox(box, current.boxes[index]));
 }

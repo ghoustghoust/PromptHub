@@ -107,7 +107,22 @@
                 "type": "object"
               },
               "referenceMetrics": {
-                "type": "object"
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "width": {
+                    "type": "number",
+                    "minimum": 1
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 1
+                  },
+                  "aspectRatio": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
               }
             },
             "required": [

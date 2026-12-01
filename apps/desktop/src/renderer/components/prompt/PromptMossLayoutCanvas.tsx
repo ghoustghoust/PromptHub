@@ -31,6 +31,7 @@ import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 import type { useMossLayoutEditor } from "./useMossLayoutEditor";
+import { isSameLayoutDraft, snapshotLayoutDraft } from "./prompt-layout-assist";
 import { MOSS_ASPECT_RATIOS, MOSS_MEGAPIXEL_OPTIONS, MOSS_RECOMMENDED_MEGAPIXELS, mossResolution } from "./prompt-orchestrator-catalog";
 
 type Editor = ReturnType<typeof useMossLayoutEditor>;
@@ -38,6 +39,12 @@ type Point = { x: number; y: number };
 type Interaction =
   | { kind: "draw"; id: string; start: Point }
   | { kind: "move" | "resize"; id: string; start: Point; bbox: PromptMossNormalizedBBox };
+
+/** `stale` means a newer call or a canvas edit superseded the reply. */
+type LayoutToolReply<T> =
+  | { status: "ok"; data: T }
+  | { status: "failed" }
+  | { status: "stale" };
 
 const MIN_BOX_SIZE = 10;
 /** Snap steps offered in the canvas toolbar; MOSS requires the 16px grid. */
@@ -151,14 +158,26 @@ export function PromptMossLayoutCanvas({
     };
   }
 
+  /** The draft the user can see; async replies compare against it. */
+  const draftRef = useRef<PromptMossLayoutDraft>(currentDraft());
+  useEffect(() => {
+    // Effects run after commit, so the ref follows every draw, move and resize
+    // even while a tool call started from an older render is still pending.
+    draftRef.current = currentDraft();
+  });
+
   async function runLayoutLint(): Promise<void> {
     setAlignShiftPx(null);
     setAlignCenterOffset(false);
-    const result = await runLayoutTool<PromptMossLayoutDiagnosticsResult>(
-      "moss.lint",
-      { draft: currentDraft() },
-    );
-    if (result) setDiagnostics(result);
+    const reply = await runLayoutTool<PromptMossLayoutDiagnosticsResult>("moss.lint", {
+      draft: currentDraft(),
+    });
+    if (reply.status === "ok") {
+      setDiagnostics(reply.data);
+    } else if (reply.status === "failed") {
+      // A failed check cannot vouch for the previous result.
+      setDiagnostics(null);
+    }
   }
 
   async function runLayoutAlign(): Promise<void> {
@@ -166,11 +185,12 @@ export function PromptMossLayoutCanvas({
     setAlignCenterOffset(false);
     const width = numericWidth;
     const height = numericHeight;
-    const result = await runLayoutTool<PromptMossLayoutAlignment>("layout.align", {
+    const reply = await runLayoutTool<PromptMossLayoutAlignment>("layout.align", {
       draft: currentDraft(),
       gridPx: alignGrid,
     });
-    if (!result) return;
+    if (reply.status !== "ok") return;
+    const result = reply.data;
     editor.setBoxes(result.draft.boxes);
     setDiagnostics(null);
     setAlignShiftPx(Math.round(result.maxShiftPx * 10) / 10);
@@ -185,39 +205,48 @@ export function PromptMossLayoutCanvas({
   async function openLayoutPreview(): Promise<void> {
     setAlignShiftPx(null);
     setAlignCenterOffset(false);
-    const result = await runLayoutTool<PromptMossLayoutPreview>("layout.preview", {
+    const reply = await runLayoutTool<PromptMossLayoutPreview>("layout.preview", {
       draft: currentDraft(),
     });
-    if (result) setLayoutPreview(result);
+    if (reply.status === "ok") {
+      setLayoutPreview(reply.data);
+    } else if (reply.status === "failed") {
+      setLayoutPreview(null);
+    }
   }
 
   /**
-   * Runs one built-in layout tool through the main process. A reply is applied
-   * only while it is still the newest request, so a slow call cannot overwrite
-   * a newer canvas edit or diagnostic result.
+   * Runs one built-in layout tool through the main process. Busy gating only
+   * prevents a second click while a call runs; it cannot stop the user from
+   * editing the canvas. A reply is applied only when the exact draft snapshot
+   * it was computed for is still the visible draft, and only while it is the
+   * newest request.
    */
   async function runLayoutTool<T>(
     id: string,
-    input: Record<string, unknown>,
-  ): Promise<T | null> {
+    input: { draft: PromptMossLayoutDraft } & Record<string, unknown>,
+  ): Promise<LayoutToolReply<T>> {
+    const sentDraft = snapshotLayoutDraft(input.draft);
     const token = toolRequestRef.current + 1;
     toolRequestRef.current = token;
     setToolBusy(true);
     setToolNote("");
     try {
       const reply = await window.api.builtinTool.run<T>({ id, input });
-      if (token !== toolRequestRef.current) return null;
+      if (token !== toolRequestRef.current) return { status: "stale" };
+      if (!isSameLayoutDraft(sentDraft, draftRef.current)) return { status: "stale" };
       if (!reply.ok) {
         setToolNote(t("orchestrator.layout.toolFailed"));
-        return null;
+        return { status: "failed" };
       }
-      return reply.data;
+      return { status: "ok", data: reply.data };
     } catch (error) {
-      if (token === toolRequestRef.current) {
-        console.error("Built-in layout tool failed", id, error);
-        setToolNote(t("orchestrator.layout.toolFailed"));
-      }
-      return null;
+      console.error("Built-in layout tool failed", id, error);
+      const stillCurrent =
+        token === toolRequestRef.current &&
+        isSameLayoutDraft(sentDraft, draftRef.current);
+      if (stillCurrent) setToolNote(t("orchestrator.layout.toolFailed"));
+      return { status: stillCurrent ? "failed" : "stale" };
     } finally {
       if (token === toolRequestRef.current) setToolBusy(false);
     }

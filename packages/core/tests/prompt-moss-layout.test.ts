@@ -86,6 +86,52 @@ describe("MOSS native layout compiler", () => {
     inverted.boxes[0].bbox = [900, 0, 100, 1000];
     expect(mossLayoutValidationError(inverted)).toMatch(/normalized yxyx/);
   });
+
+  it("compiles grid-aligned edges to their exact pixel despite float drift", () => {
+    for (const canvas of [
+      { width: 1024, height: 1024 },
+      { width: 1344, height: 768 },
+    ]) {
+      const gridBoxes = (widthStep: number, heightStep: number) => ({
+        version: 1 as const,
+        canvas,
+        boxes: [
+          {
+            id: "left",
+            label: "object" as const,
+            caption: "left edge",
+            bbox: [0, (widthStep / canvas.width) * 1000, 1000, 1000] as [number, number, number, number],
+          },
+          {
+            id: "right",
+            label: "object" as const,
+            caption: "right edge",
+            bbox: [0, 0, 1000, 1000 - (widthStep / canvas.width) * 1000] as [number, number, number, number],
+          },
+          {
+            id: "top",
+            label: "object" as const,
+            caption: "top edge",
+            bbox: [(heightStep / canvas.height) * 1000, 0, 1000, 1000] as [number, number, number, number],
+          },
+          {
+            id: "bottom",
+            label: "object" as const,
+            caption: "bottom edge",
+            bbox: [0, 0, 1000 - (heightStep / canvas.height) * 1000, 1000] as [number, number, number, number],
+          },
+        ],
+      });
+      for (let step = 16; step < Math.min(canvas.width, canvas.height); step += 16) {
+        const compiled = compileMossLayout(gridBoxes(step, step), "grid");
+        const [left, right, top, bottom] = compiled.modelPrompt.items.map((item) => item.bbox);
+        expect(left[1]).toBe(step - canvas.width / 2);
+        expect(right[3]).toBe(canvas.width - step - canvas.width / 2);
+        expect(top[0]).toBe(step - canvas.height / 2);
+        expect(bottom[2]).toBe(canvas.height - step - canvas.height / 2);
+      }
+    }
+  });
 });
 
 describe("MOSS canvas orchestration", () => {

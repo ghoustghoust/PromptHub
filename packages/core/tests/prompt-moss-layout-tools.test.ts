@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type {
+  PromptMossLayoutAlignmentChange,
   PromptMossLayoutBox,
   PromptMossLayoutDraft,
   PromptMossNormalizedBBox,
 } from "@prompthub/shared/types";
-import {
-  alignMossLayoutBoxes,
-  diagnoseMossLayout,
-  previewMossLayout,
-} from "../src/prompt-moss-layout-tools";
+import { alignMossLayoutBoxes, diagnoseMossLayout, previewMossLayout } from "../src/prompt-moss-layout-tools";
+import { compileMossLayout } from "../src/prompt-moss-layout";
 
 function box(
   id: string,
@@ -107,34 +105,115 @@ describe("diagnoseMossLayout", () => {
   });
 });
 
+/** Independent restatement of `maxShiftPx`: the largest edge move in pixels. */
+function expectedMaxShiftPx(
+  changes: PromptMossLayoutAlignmentChange[],
+  canvas: PromptMossLayoutDraft["canvas"],
+): number {
+  const extents = [canvas.height, canvas.width, canvas.height, canvas.width];
+  let max = 0;
+  for (const change of changes) {
+    change.from.forEach((from, index) => {
+      const shift = Math.abs(((change.to[index] - from) / 1000) * extents[index]);
+      max = Math.max(max, shift);
+    });
+  }
+  return max;
+}
+
+function compiledEdges(result: PromptMossLayoutDraft): number[] {
+  const compiled = compileMossLayout(result, "layout");
+  return compiled.modelPrompt.items.flatMap((item) => item.bbox);
+}
+
 describe("alignMossLayoutBoxes", () => {
-  it("snaps edges to the grid and keeps captions", () => {
-    const result = alignMossLayoutBoxes(draft([box("a", [3, 5, 203, 407])]), 8);
-    expect(result.draft.boxes[0].bbox).toEqual([0, 0, 200, 408]);
-    expect(result.draft.boxes[0].caption).toBe("a scene");
-    expect(result.adjusted).toEqual([
-      { boxId: "a", from: [3, 5, 203, 407], to: [0, 0, 200, 408] },
-    ]);
+  it("snaps edges to 16px multiples in compiled space", () => {
+    const source = draft([box("a", [3, 5, 203, 407])], 1024, 1024);
+    const result = alignMossLayoutBoxes(source, 16);
+    for (const value of compiledEdges(result.draft)) {
+      expect(Math.abs(value % 16)).toBe(0);
+    }
+    expect(result.gridPx).toBe(16);
+    expect(result.maxShiftPx).toBeGreaterThan(0);
+    expect(result.maxShiftPx).toBeCloseTo(expectedMaxShiftPx(result.adjusted, source.canvas), 6);
   });
 
-  it("keeps a minimal size for slivers and leaves backgrounds untouched", () => {
+  it("snaps edges to the 16px grid of the 1344x768 canvas", () => {
     const result = alignMossLayoutBoxes(
-      draft([
-        box("bg", [0, 0, 1000, 1000]),
-        box("edge", [993, 994, 1000, 1000]),
-      ]),
-      8,
+      draft([box("a", [77, 13, 611, 923]), box("b", [613, 927, 998, 999])], 1344, 768),
+      16,
     );
-    expect(result.draft.boxes[0].bbox).toEqual([0, 0, 1000, 1000]);
-    expect(result.draft.boxes[1].bbox).toEqual([990, 990, 1000, 1000]);
-    expect(result.adjusted).toHaveLength(1);
+    const edges = compiledEdges(result.draft);
+    expect(edges).toHaveLength(8);
+    for (const value of edges) {
+      expect(Math.abs(value % 16)).toBe(0);
+    }
   });
 
-  it("rejects invalid drafts and grid values", () => {
-    expect(() => alignMossLayoutBoxes(draft([]), 8)).toThrow(/at least one box/);
-    expect(() => alignMossLayoutBoxes(draft([box("a", [0, 0, 100, 100])]), 0)).toThrow(
-      /grid/,
-    );
+  it("keeps compiled edges on the 16px grid for a 32px grid", () => {
+    const result = alignMossLayoutBoxes(draft([box("a", [3, 5, 203, 407])], 1024, 1024), 32);
+    for (const value of compiledEdges(result.draft)) {
+      expect(Math.abs(value % 16)).toBe(0);
+    }
+  });
+
+  it("defaults to the 16px grid and keeps captions, text and draw order", () => {
+    const source = draft([
+      box("bg", [0, 0, 1000, 1000], { label: "text", text: "base" }),
+      box("hero", [3, 5, 203, 407], {
+        label: "text",
+        text: "HERO",
+        character: true,
+        needsReview: true,
+      }),
+      box("far", [503, 605, 903, 997]),
+    ]);
+    const result = alignMossLayoutBoxes(source);
+    expect(result.gridPx).toBe(16);
+    expect(result.draft.boxes.map((entry) => entry.id)).toEqual(["bg", "hero", "far"]);
+    expect(result.draft.boxes[0].bbox).toEqual([0, 0, 1000, 1000]);
+    expect(result.draft.boxes[1]).toMatchObject({
+      label: "text",
+      caption: "hero scene",
+      text: "HERO",
+      character: true,
+      needsReview: true,
+    });
+    expect(result.draft.boxes[1].bbox).toEqual([0, 0, 203.125, 406.25]);
+    expect(result.adjusted.map((entry) => entry.boxId)).toEqual(["hero", "far"]);
+    expect(result.maxShiftPx).toBeCloseTo(expectedMaxShiftPx(result.adjusted, source.canvas), 6);
+  });
+
+  it("aligns a near edge with its neighbor on one shared seam", () => {
+    // 311px and 313px are 2px apart but land in different 16px cells.
+    const source = draft([
+      box("a", [200, 0, 400, (311 / 1024) * 1000]),
+      box("b", [500, 0, 700, (313 / 1024) * 1000]),
+    ]);
+    const result = alignMossLayoutBoxes(source, 16);
+    expect(result.draft.boxes[0].bbox[3]).toBe(result.draft.boxes[1].bbox[3]);
+    for (const value of compiledEdges(result.draft)) {
+      expect(Math.abs(value % 16)).toBe(0);
+    }
+  });
+
+  it("keeps at least 16px per axis for slivers inside the canvas", () => {
+    const result = alignMossLayoutBoxes(draft([box("edge", [993, 994, 1000, 1000])]), 16);
+    const compiled = compiledEdges(result.draft);
+    expect(compiled[2] - compiled[0]).toBe(16);
+    expect(compiled[3] - compiled[1]).toBe(16);
+    expect(compiled.every((value) => Math.abs(value % 16) === 0)).toBe(true);
+    expect(result.draft.boxes[0].bbox[2]).toBeLessThanOrEqual(1000);
+    expect(result.draft.boxes[0].bbox[3]).toBeLessThanOrEqual(1000);
+  });
+
+  it("rejects invalid drafts and grids outside 16-256 pixels", () => {
+    expect(() => alignMossLayoutBoxes(draft([]), 16)).toThrow(/at least one box/);
+    const single = draft([box("a", [0, 0, 100, 100])]);
+    expect(() => alignMossLayoutBoxes(single, 8)).toThrow(/gridPx/);
+    expect(() => alignMossLayoutBoxes(single, 0)).toThrow(/gridPx/);
+    expect(() => alignMossLayoutBoxes(single, 300)).toThrow(/gridPx/);
+    expect(() => alignMossLayoutBoxes(single, 16.5)).toThrow(/gridPx/);
   });
 });
 

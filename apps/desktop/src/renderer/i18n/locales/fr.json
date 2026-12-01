@@ -5452,6 +5452,8 @@
     "layout": {
       "lint": "Vérifier la mise en page",
       "align": "Aligner les blocs",
+      "alignGrid": "Grille d’alignement",
+      "alignShift": "Déplacement max {{shift}}px.",
       "preview": "Aperçu",
       "diagnosticsTitle": "Diagnostic de mise en page",
       "diagnosticCounts": "{{errors}} erreurs · {{warnings}} avertissements",

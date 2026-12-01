@@ -5842,6 +5842,8 @@
       "finalJson": "编排后 Layout JSON",
       "lint": "检查版面",
       "align": "对齐框体",
+      "alignGrid": "对齐网格",
+      "alignShift": "最大位移 {{shift}}px。",
       "preview": "预览",
       "diagnosticsTitle": "版面诊断",
       "diagnosticCounts": "{{errors}} 个错误 · {{warnings}} 个警告",

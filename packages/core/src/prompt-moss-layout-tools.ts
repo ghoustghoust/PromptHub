@@ -17,8 +17,9 @@ const HEAVY_OVERLAP_RATIO = 0.65;
 const LOW_COVERAGE_RATIO = 0.1;
 const HIGH_COVERAGE_RATIO = 0.98;
 const MIN_VISIBLE_BOX = 20;
-const ALIGN_MARGIN = 12;
-const MIN_ALIGN_SIZE = 10;
+const MIN_ALIGN_GRID_PX = 16;
+const MAX_ALIGN_GRID_PX = 256;
+const MIN_ALIGN_SIZE_PX = 16;
 const ASPECT_TOLERANCE = 0.05;
 
 function area(bbox: PromptMossNormalizedBBox): number {
@@ -249,81 +250,133 @@ export function diagnoseMossLayout(
   };
 }
 
-function clampEdge(value: number): number {
-  return Math.min(1000, Math.max(0, value));
+interface PixelEdges {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
 }
 
-/** Margin snap first, then grid snap; edges stay inside the canvas. */
-function snapEdge(value: number, grid: number): number {
-  if (value <= ALIGN_MARGIN) return 0;
-  if (value >= 1000 - ALIGN_MARGIN) return 1000;
-  return clampEdge(Math.round(value / grid) * grid);
+interface EdgeCandidate {
+  value: number;
+  boxIndex: number;
 }
 
-function nearestEdge(
-  value: number,
-  candidates: readonly { value: number; boxIndex: number }[],
-  tolerance: number,
-  boxIndex: number,
-): number | null {
-  let best: { value: number; boxIndex: number } | null = null;
-  for (const candidate of candidates) {
-    if (candidate.boxIndex === boxIndex) continue;
-    if (Math.abs(candidate.value - value) > tolerance) continue;
-    if (best === null || Math.abs(candidate.value - value) < Math.abs(best.value - value)) {
-      best = candidate;
-    }
-  }
-  return best?.value ?? null;
+function toPixelEdge(value: number, extent: number): number {
+  return (value / 1000) * extent;
+}
+
+function fromPixelEdge(pixel: number, extent: number): number {
+  return (pixel / extent) * 1000;
+}
+
+/** Snap one edge to the nearest canvas-pixel grid line, keeping it in bounds. */
+function snapPixelEdge(pixel: number, extent: number, gridPx: number): number {
+  const snapped = Math.round(pixel / gridPx) * gridPx;
+  return Math.min(extent, Math.max(0, snapped));
+}
+
+function pixelEdges(
+  bbox: PromptMossNormalizedBBox,
+  canvas: PromptMossLayoutDraft["canvas"],
+): PixelEdges {
+  return {
+    top: toPixelEdge(bbox[0], canvas.height),
+    left: toPixelEdge(bbox[1], canvas.width),
+    bottom: toPixelEdge(bbox[2], canvas.height),
+    right: toPixelEdge(bbox[3], canvas.width),
+  };
 }
 
 /**
- * Snaps boxes to the grid and nearby edges while preserving captions, text and
- * draw order. The result is a new draft plus the boxes that actually moved.
+ * Shared seam for one edge: the smallest pixel position within tolerance of
+ * this edge. Both boxes pick the same anchor, so near edges do not cross.
+ */
+function seamAnchor(
+  pixel: number,
+  candidates: readonly EdgeCandidate[],
+  tolerancePx: number,
+  boxIndex: number,
+): number {
+  let anchor = pixel;
+  for (const candidate of candidates) {
+    if (candidate.boxIndex === boxIndex) continue;
+    if (Math.abs(candidate.value - pixel) > tolerancePx) continue;
+    if (candidate.value < anchor) anchor = candidate.value;
+  }
+  return anchor;
+}
+
+/** MOSS drops boxes under one latent cell; widen slivers on the grid instead. */
+function ensureMinSpan(start: number, end: number, extent: number): [number, number] {
+  if (end - start >= MIN_ALIGN_SIZE_PX) return [start, end];
+  if (start + MIN_ALIGN_SIZE_PX <= extent) return [start, start + MIN_ALIGN_SIZE_PX];
+  return [Math.max(0, extent - MIN_ALIGN_SIZE_PX), extent];
+}
+
+function pixelShift(from: PixelEdges, to: PixelEdges): number {
+  return Math.max(
+    Math.abs(to.top - from.top),
+    Math.abs(to.left - from.left),
+    Math.abs(to.bottom - from.bottom),
+    Math.abs(to.right - from.right),
+  );
+}
+
+/**
+ * Snaps boxes to the MOSS pixel grid, widening slivers to one 16px cell and
+ * flushing edges that are within half a cell of a neighbor. Captions, text,
+ * flags and draw order are preserved: backgrounds are never reordered.
  */
 export function alignMossLayoutBoxes(
   draft: PromptMossLayoutDraft,
-  grid = 8,
+  gridPx = MIN_ALIGN_GRID_PX,
 ): PromptMossLayoutAlignment {
   const structural = mossLayoutValidationError(draft);
   if (structural) throw new Error(structural);
-  if (!Number.isInteger(grid) || grid < 1 || grid > 100) {
-    throw new Error("Layout align grid must be an integer from 1 to 100");
+  if (!Number.isInteger(gridPx) || gridPx < MIN_ALIGN_GRID_PX || gridPx > MAX_ALIGN_GRID_PX) {
+    throw new Error(
+      `Layout align gridPx must be an integer from ${MIN_ALIGN_GRID_PX} to ${MAX_ALIGN_GRID_PX}`,
+    );
   }
-  const snappedEdges = draft.boxes.map((box, boxIndex) => {
-    if (isFullBleed(box.bbox)) return { box, boxIndex, bbox: box.bbox };
-    // The draft type fixes four edges; map keeps that tuple shape.
-    const bbox = box.bbox.map((value) => snapEdge(value, grid)) as PromptMossNormalizedBBox;
-    return { box, boxIndex, bbox };
-  });
-  const vertical = snappedEdges.flatMap((entry) => [
-    { value: entry.bbox[1], boxIndex: entry.boxIndex },
-    { value: entry.bbox[3], boxIndex: entry.boxIndex },
+  const canvas = draft.canvas;
+  const tolerance = gridPx / 2;
+  const rawEdges = draft.boxes.map((box) => pixelEdges(box.bbox, canvas));
+  const vertical: EdgeCandidate[] = rawEdges.flatMap((edges, boxIndex) => [
+    { value: edges.left, boxIndex },
+    { value: edges.right, boxIndex },
   ]);
-  const horizontal = snappedEdges.flatMap((entry) => [
-    { value: entry.bbox[0], boxIndex: entry.boxIndex },
-    { value: entry.bbox[2], boxIndex: entry.boxIndex },
+  const horizontal: EdgeCandidate[] = rawEdges.flatMap((edges, boxIndex) => [
+    { value: edges.top, boxIndex },
+    { value: edges.bottom, boxIndex },
   ]);
   const adjusted: PromptMossLayoutAlignmentChange[] = [];
-  const boxes = snappedEdges.map(({ box, boxIndex, bbox }) => {
+  let maxShiftPx = 0;
+  const boxes = draft.boxes.map((box, boxIndex) => {
     if (isFullBleed(box.bbox)) return box;
-    const tolerance = grid / 2;
-    const top = nearestEdge(bbox[0], horizontal, tolerance, boxIndex) ?? bbox[0];
-    const left = nearestEdge(bbox[1], vertical, tolerance, boxIndex) ?? bbox[1];
-    const bottom = nearestEdge(bbox[2], horizontal, tolerance, boxIndex) ?? bbox[2];
-    const right = nearestEdge(bbox[3], vertical, tolerance, boxIndex) ?? bbox[3];
-    let next: PromptMossNormalizedBBox = [top, left, bottom, right];
-    if (next[3] - next[1] < MIN_ALIGN_SIZE) next[3] = clampEdge(next[1] + MIN_ALIGN_SIZE);
-    if (next[3] - next[1] < MIN_ALIGN_SIZE) next[1] = clampEdge(next[3] - MIN_ALIGN_SIZE);
-    if (next[2] - next[0] < MIN_ALIGN_SIZE) next[2] = clampEdge(next[0] + MIN_ALIGN_SIZE);
-    if (next[2] - next[0] < MIN_ALIGN_SIZE) next[0] = clampEdge(next[2] - MIN_ALIGN_SIZE);
-    if (!sameBBox(box.bbox, next)) {
-      adjusted.push({ boxId: box.id, from: box.bbox, to: next });
-      return { ...box, bbox: next };
-    }
-    return box;
+    const raw = rawEdges[boxIndex];
+    const [top, bottom] = ensureMinSpan(
+      snapPixelEdge(seamAnchor(raw.top, horizontal, tolerance, boxIndex), canvas.height, gridPx),
+      snapPixelEdge(seamAnchor(raw.bottom, horizontal, tolerance, boxIndex), canvas.height, gridPx),
+      canvas.height,
+    );
+    const [left, right] = ensureMinSpan(
+      snapPixelEdge(seamAnchor(raw.left, vertical, tolerance, boxIndex), canvas.width, gridPx),
+      snapPixelEdge(seamAnchor(raw.right, vertical, tolerance, boxIndex), canvas.width, gridPx),
+      canvas.width,
+    );
+    const bbox: PromptMossNormalizedBBox = [
+      fromPixelEdge(top, canvas.height),
+      fromPixelEdge(left, canvas.width),
+      fromPixelEdge(bottom, canvas.height),
+      fromPixelEdge(right, canvas.width),
+    ];
+    maxShiftPx = Math.max(maxShiftPx, pixelShift(raw, { top, left, bottom, right }));
+    if (sameBBox(box.bbox, bbox)) return box;
+    adjusted.push({ boxId: box.id, from: box.bbox, to: bbox });
+    return { ...box, bbox };
   });
-  return { draft: { ...draft, boxes }, grid, adjusted };
+  return { draft: { ...draft, boxes }, gridPx, maxShiftPx, adjusted };
 }
 
 const PREVIEW_COLORS = { object: "#60a5fa", character: "#34d399", text: "#fbbf24" } as const;

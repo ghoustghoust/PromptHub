@@ -95,13 +95,19 @@ export function mossLayoutValidationError(value: unknown): string | null {
   return null;
 }
 
+/**
+ * Normalized edges that sit exactly on a pixel boundary can land a hair below
+ * or above it in floating point; the epsilon keeps floor/ceil on the intended
+ * pixel so aligned boxes stay on the 16px grid.
+ */
 function centeredPixel(
   value: number,
   extent: number,
   edge: "min" | "max",
 ): number {
   const scaled = (value / 1000) * extent;
-  const pixel = edge === "min" ? Math.floor(scaled) : Math.ceil(scaled);
+  const pixel =
+    edge === "min" ? Math.floor(scaled + 1e-6) : Math.ceil(scaled - 1e-6);
   return pixel - extent / 2;
 }
 

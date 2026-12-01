@@ -5451,6 +5451,8 @@
     "layout": {
       "lint": "Revisar diseño",
       "align": "Alinear cajas",
+      "alignGrid": "Cuadrícula de alineación",
+      "alignShift": "Desplazamiento máximo {{shift}}px.",
       "preview": "Vista previa",
       "diagnosticsTitle": "Diagnóstico del diseño",
       "diagnosticCounts": "{{errors}} errores · {{warnings}} avisos",

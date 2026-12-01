@@ -5844,6 +5844,8 @@
       "finalJson": "Orchestrated Layout JSON",
       "lint": "Check layout",
       "align": "Align boxes",
+      "alignGrid": "Align grid",
+      "alignShift": "Max shift {{shift}}px.",
       "preview": "Preview",
       "diagnosticsTitle": "Layout diagnostics",
       "diagnosticCounts": "{{errors}} errors · {{warnings}} warnings",

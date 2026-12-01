@@ -1265,18 +1265,25 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 
 - **核心工具**：新增 `packages/core/src/prompt-moss-layout-tools.ts`。`diagnoseMossLayout` 在结构校验后检查
   重叠/重复、覆盖过低或过高、空描述与重复描述、文字溢出风险、过小框体、复审标记与参考比例不一致，输出
-  ERROR/WARN、稳定 code、框 id 与插值参数；`alignMossLayoutBoxes` 按网格吸附并贴近相邻边，保留 caption、
-  text 与绘制顺序，最小边长为 10；`previewMossLayout` 输出像素矩形与独立 SVG（文本已转义）。
+  ERROR/WARN、稳定 code、框 id 与插值参数；`alignMossLayoutBoxes` 在画布像素空间按 `gridPx`（默认 16，
+  可选 16/32）吸附并贴近半格内的相邻边，保留 caption、text、标记与绘制顺序，最小边长 16px，
+  返回实际位移 `maxShiftPx`；`previewMossLayout` 输出像素矩形与独立 SVG（文本已转义）。
 - **界面**：版面画布增加“检查版面 / 对齐框体 / 预览”三个动作；诊断面板按严重级展示并可点击选中对应框体，
-  字段以 `Box N` 显示；对齐后提示移动数量；预览用对话框展示 SVG。7 个语言补齐 `orchestrator.layout.*` 与
-  `issues.*` 文案。
-- **契约**：内置 manifest 将 `moss.lint`、`layout.align`、`layout.preview` 标记为 `available`；`image.probe`、
-  `image.verify`、`visual.scan` 仍为 `planned`，待图片校验界面接入。未执行任何 Skill 内脚本。
+  字段以 `Box N` 显示；对齐网格可选 16/32px，对齐后提示移动数量与 `maxShiftPx`；预览用对话框展示 SVG。
+  7 个语言补齐 `orchestrator.layout.*` 与 `issues.*` 文案。
+- **契约**：内置 manifest 将 `moss.lint`、`layout.align`、`layout.preview` 标记为 `available`，`layout.align`
+  输入为 `gridPx`（整数 16–256）；`image.probe`、`image.verify`、`visual.scan` 仍为 `planned`，待图片校验
+  界面接入。未执行任何 Skill 内脚本。
 - **验证**：core 版面工具 10 例与既有版面 5 例通过；shared manifest 3 例、builtin service 5 例通过；
   `typecheck`、`typecheck:tests`、文件行数、改动 ESLint、i18n 9 例与生产构建通过；真实窗口 e2e 在版面画布
   执行检查（0 errors / 2 warnings）、对齐（2 个框体）与预览 SVG 并截图，证据
-  `outputs/prompt-new-branch1s-20261128/layout-canvas-fit.png` 与 `.json`。
+  `outputs/prompt-new-branch1s-20261128/layout-canvas-fit.png` 与 `.json`。对齐改为像素 16px 网格后，
+  core 版面工具 14 例、既有版面 6 例通过（含 1024×1024 与 1344×768 编译坐标 16 倍数断言），e2e 增加
+  网格 16/32 切换、位移提示与预览矩形 16 倍数校验，证据同上。
 - **边界**：诊断只做确定性几何与文案规则，不调用模型；图像探针/对比/视觉扫描未实现。
+  对齐按画布像素吸附到 16px 网格（编译后坐标为 16 的倍数，画布长宽为 32 的倍数时可整除中心偏移），
+  保留用户绘制顺序，不自动把背景重排到最前；这一点与 Skill 内 `align_bboxes.py` 的“背景→前景排序”不同，
+  该排序会改变用户语义顺序，故不采纳。
 
 ## 验证口径
 

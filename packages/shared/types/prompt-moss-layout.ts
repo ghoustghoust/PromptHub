@@ -129,7 +129,10 @@ export interface PromptMossLayoutAlignmentChange {
 
 export interface PromptMossLayoutAlignment {
   draft: PromptMossLayoutDraft;
-  grid: number;
+  /** Grid step in canvas pixels; MOSS requires edges on the 16px grid. */
+  gridPx: number;
+  /** Largest edge move of this alignment, in canvas pixels; 0 when nothing moved. */
+  maxShiftPx: number;
   adjusted: PromptMossLayoutAlignmentChange[];
 }
 

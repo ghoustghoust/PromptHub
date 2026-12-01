@@ -5451,6 +5451,8 @@
     "layout": {
       "lint": "Layout prüfen",
       "align": "Boxen ausrichten",
+      "alignGrid": "Ausrichtungsraster",
+      "alignShift": "Maximale Verschiebung {{shift}}px.",
       "preview": "Vorschau",
       "diagnosticsTitle": "Layout-Diagnose",
       "diagnosticCounts": "{{errors}} Fehler · {{warnings}} Warnungen",

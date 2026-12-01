@@ -83,16 +83,50 @@ test("the layout canvas fits the visible area and starts empty", async () => {
     await expect(diagnostics).toContainText("0 errors");
     const diagnosticText = await diagnostics.innerText();
     await page.getByTestId("layout-align").click();
-    await expect(page.getByTestId("layout-tool-note")).toBeVisible();
+    const note = page.getByTestId("layout-tool-note");
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("Aligned");
+    await expect(page.getByTestId("layout-align-shift")).toContainText("px");
+
+    // The toolbar offers the MOSS grid plus a coarser 32px step.
+    const gridSelect = page.getByTestId("layout-align-grid");
+    await expect(gridSelect).toContainText("16px");
+    await gridSelect.locator("button").click();
+    await page.getByRole("option", { name: "32px" }).click();
+    await expect(gridSelect).toContainText("32px");
+    await page.getByTestId("layout-align").click();
+    await expect(note).toContainText("Aligned");
+    const alignNote = await note.innerText();
+
     await page.getByTestId("layout-preview").click();
     await expect(page.getByTestId("layout-preview-dialog")).toBeVisible();
-    await expect(page.getByTestId("layout-preview-image")).toHaveAttribute(
-      "src",
-      /^data:image\/svg\+xml/,
-    );
+    const previewImage = page.getByTestId("layout-preview-image");
+    await expect(previewImage).toHaveAttribute("src", /^data:image\/svg\+xml/);
+    // Preview rectangles are canvas pixels, so every edge must sit on the 16px grid.
+    const previewSrc = (await previewImage.getAttribute("src")) ?? "";
+    const svg = decodeURIComponent(previewSrc.replace(/^data:image\/svg\+xml;charset=utf-8,/, ""));
+    const rects = [...svg.matchAll(/<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)"/g)];
+    expect(rects.length).toBeGreaterThan(0);
+    const offGrid: number[] = [];
+    for (const match of rects) {
+      const [x, y, width, height] = match.slice(1).map(Number);
+      for (const edge of [x, y, x + width, y + height]) {
+        if (Math.abs(edge - Math.round(edge)) > 1e-6 || Math.round(edge) % 16 !== 0) {
+          offGrid.push(edge);
+        }
+      }
+    }
+    expect(offGrid).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("layout-preview-dialog")).toHaveCount(0);
-    report.tools = { diagnosticText, lint: true, align: true, preview: true };
+    report.tools = {
+      diagnosticText,
+      alignNote,
+      offGrid,
+      lint: true,
+      align: true,
+      preview: true,
+    };
 
     const shot = await app.evaluate(async ({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows()[0];

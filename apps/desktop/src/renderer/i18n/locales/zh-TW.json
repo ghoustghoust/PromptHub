@@ -5451,6 +5451,8 @@
     "layout": {
       "lint": "檢查版面",
       "align": "對齊框體",
+      "alignGrid": "對齊網格",
+      "alignShift": "最大位移 {{shift}}px。",
       "preview": "預覽",
       "diagnosticsTitle": "版面診斷",
       "diagnosticCounts": "{{errors}} 個錯誤 · {{warnings}} 個警告",

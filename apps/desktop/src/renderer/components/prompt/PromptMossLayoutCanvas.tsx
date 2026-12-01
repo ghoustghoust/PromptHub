@@ -44,6 +44,8 @@ type Interaction =
   | { kind: "move" | "resize"; id: string; start: Point; bbox: PromptMossNormalizedBBox };
 
 const MIN_BOX_SIZE = 10;
+/** Snap steps offered in the canvas toolbar; MOSS requires the 16px grid. */
+const MOSS_ALIGN_GRID_OPTIONS = [16, 32] as const;
 
 function clamp(value: number, min = 0, max = 1000): number {
   return Math.min(max, Math.max(min, value));
@@ -107,6 +109,9 @@ export function PromptMossLayoutCanvas({
   const [diagnostics, setDiagnostics] = useState<PromptMossLayoutDiagnosticsResult | null>(null);
   const [layoutPreview, setLayoutPreview] = useState<PromptMossLayoutPreview | null>(null);
   const [toolNote, setToolNote] = useState("");
+  const [alignShiftPx, setAlignShiftPx] = useState<number | null>(null);
+  /** MOSS needs every edge on the 16px grid; 32px is a coarser optional step. */
+  const [alignGrid, setAlignGrid] = useState<number>(MOSS_ALIGN_GRID_OPTIONS[0]);
   const stageHostRef = useRef<HTMLDivElement>(null);
   /** Fit the stage to the visible area instead of a fixed max width. */
   const [stageSize, setStageSize] = useState<{ width: number; height: number } | null>(null);
@@ -142,20 +147,23 @@ export function PromptMossLayoutCanvas({
 
   function runLayoutLint(): void {
     setToolNote("");
+    setAlignShiftPx(null);
     setDiagnostics(diagnoseMossLayout(currentDraft()));
   }
 
   function runLayoutAlign(): void {
     try {
-      const result = alignMossLayoutBoxes(currentDraft(), 8);
+      const result = alignMossLayoutBoxes(currentDraft(), alignGrid);
       editor.setBoxes(result.draft.boxes);
       setDiagnostics(null);
+      setAlignShiftPx(Math.round(result.maxShiftPx * 10) / 10);
       setToolNote(
         result.adjusted.length > 0
           ? t("orchestrator.layout.alignApplied", { count: result.adjusted.length })
           : t("orchestrator.layout.alignNoChange"),
       );
     } catch (error) {
+      setAlignShiftPx(null);
       setToolNote(error instanceof Error ? error.message : String(error));
     }
   }
@@ -164,6 +172,7 @@ export function PromptMossLayoutCanvas({
     try {
       setLayoutPreview(previewMossLayout(currentDraft()));
       setToolNote("");
+      setAlignShiftPx(null);
     } catch (error) {
       setToolNote(error instanceof Error ? error.message : String(error));
     }
@@ -462,6 +471,24 @@ export function PromptMossLayoutCanvas({
             >
               <ListChecksIcon className="h-3.5 w-3.5" />{t("orchestrator.layout.lint")}
             </Button>
+            <div className="flex items-center gap-1" data-testid="layout-align-grid">
+              <span className="text-[11px] text-muted-foreground">
+                {t("orchestrator.layout.alignGrid")}
+              </span>
+              <div className="w-16">
+                <Select
+                  value={String(alignGrid)}
+                  options={MOSS_ALIGN_GRID_OPTIONS.map((option) => ({
+                    value: String(option),
+                    label: `${option}px`,
+                  }))}
+                  onChange={(value) => setAlignGrid(Number(value))}
+                  ariaLabel={t("orchestrator.layout.alignGrid")}
+                  presentation="compact"
+                  disabled={isAssisting}
+                />
+              </div>
+            </div>
             <Button
               size="sm"
               variant="ghost"
@@ -498,10 +525,18 @@ export function PromptMossLayoutCanvas({
             </label>
           </div>
 
-          {toolNote && (
-            <p className="text-[11px] text-muted-foreground" data-testid="layout-tool-note">
-              {toolNote}
-            </p>
+          {(toolNote || alignShiftPx !== null) && (
+            <div
+              className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground"
+              data-testid="layout-tool-note"
+            >
+              {toolNote && <span>{toolNote}</span>}
+              {alignShiftPx !== null && (
+                <span data-testid="layout-align-shift">
+                  {t("orchestrator.layout.alignShift", { shift: alignShiftPx })}
+                </span>
+              )}
+            </div>
           )}
           {diagnostics && (
             <div className="rounded-md border border-border bg-card/40 p-2" data-testid="layout-diagnostics-panel">

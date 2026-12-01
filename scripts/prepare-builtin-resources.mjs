@@ -95,13 +95,14 @@ const TOOLS = [
   {
     id: "layout.align",
     name: "Layout align",
-    description: "Snap and align layout boxes to margins and edges without changing their captions.",
+    description:
+      "Snap layout boxes to the MOSS 16px pixel grid without changing captions, flags, or draw order.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
       properties: {
         draft: { type: "object" },
-        grid: { type: "number", minimum: 1, maximum: 100 },
+        gridPx: { type: "integer", minimum: 16, maximum: 256 },
       },
       required: ["draft"],
     },

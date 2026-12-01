@@ -10,29 +10,51 @@ import {
 } from "../../../src/main/local-media-protocol";
 
 describe("resolveReferenceImagePath", () => {
-  const card = path.join(path.sep, "tmp", "refs", "wong.png");
+  const imagesDir = path.resolve(path.sep, "tmp", "images");
+  const card = path.join(imagesDir, "references", "wong.jpg");
   const allowed = new Set([path.resolve(card).toLowerCase()]);
 
-  it("resolves only paths present in the imported reference records", () => {
+  it("resolves absolute and managed-relative paths recorded by the library", () => {
     expect(
       resolveReferenceImagePath(
         `local-reference-image://ref/${encodeURIComponent(card)}`,
         allowed,
+        imagesDir,
       ),
     ).toBe(path.resolve(card));
     expect(
       resolveReferenceImagePath(
-        `local-reference-image://ref/${encodeURIComponent(path.join(path.sep, "tmp", "refs", "other.png"))}`,
+        `local-reference-image://ref/${encodeURIComponent(path.join("references", "wong.jpg"))}`,
         allowed,
+        imagesDir,
+      ),
+    ).toBe(path.resolve(card));
+    expect(
+      resolveReferenceImagePath(
+        `local-reference-image://ref/${encodeURIComponent(path.join(imagesDir, "references", "other.jpg"))}`,
+        allowed,
+        imagesDir,
       ),
     ).toBeNull();
     expect(
       resolveReferenceImagePath(
-        `local-reference-image://ref/${encodeURIComponent(path.join(path.sep, "tmp", "refs", "wong.txt"))}`,
+        `local-reference-image://ref/${encodeURIComponent(path.join("references", "wong.txt"))}`,
         allowed,
+        imagesDir,
       ),
     ).toBeNull();
-    expect(resolveReferenceImagePath("local-reference-image://ref/relative.png", allowed)).toBeNull();
+  });
+
+  it("rejects a relative path that escapes the managed images folder", () => {
+    const escaped = path.resolve(imagesDir, "..", "secret.jpg");
+    const escapedAllowed = new Set([escaped.toLowerCase()]);
+    expect(
+      resolveReferenceImagePath(
+        `local-reference-image://ref/${encodeURIComponent(path.join("..", "secret.jpg"))}`,
+        escapedAllowed,
+        imagesDir,
+      ),
+    ).toBeNull();
   });
 });
 

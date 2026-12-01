@@ -21,17 +21,31 @@ function isSafeLocalMediaSegment(segment: string): boolean {
   );
 }
 
-/** Reference thumbnails are absolute paths outside the managed image folder. */
+/** Reference thumbnails may be absolute or relative to the managed images dir. */
+export function resolveReferenceThumbnailAbsolute(
+  storedPath: string,
+  imagesDir: string,
+): string {
+  return path.isAbsolute(storedPath)
+    ? path.resolve(storedPath)
+    : path.resolve(imagesDir, storedPath);
+}
+
 export function resolveReferenceImagePath(
   requestUrl: string,
   allowedPaths: ReadonlySet<string>,
+  imagesDir: string,
 ): string | null {
   const prefix = "local-reference-image://ref/";
   if (!requestUrl.startsWith(prefix)) return null;
   try {
     const rawPath = decodeURIComponent(requestUrl.slice(prefix.length));
-    if (!path.isAbsolute(rawPath)) return null;
-    const resolved = path.resolve(rawPath);
+    if (!rawPath) return null;
+    const resolved = resolveReferenceThumbnailAbsolute(rawPath, imagesDir);
+    if (!path.isAbsolute(rawPath)) {
+      const relative = path.relative(imagesDir, resolved);
+      if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
+    }
     const extension = path.extname(resolved).toLowerCase();
     if (!LOCAL_MEDIA_EXTENSIONS["local-reference-image"].has(extension)) return null;
     return allowedPaths.has(resolved.toLowerCase()) ? resolved : null;

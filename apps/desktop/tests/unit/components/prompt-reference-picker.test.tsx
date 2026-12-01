@@ -21,7 +21,7 @@ function reference(index: number): PromptReferenceItem {
 }
 
 describe("PromptReferencePicker", () => {
-  it("toggles cards and disables a fourth selection", async () => {
+  it("toggles a card through its add control and disables a fourth selection", async () => {
     const onToggle = vi.fn();
     await renderWithI18n(
       <PromptReferencePicker
@@ -33,9 +33,26 @@ describe("PromptReferencePicker", () => {
     );
 
     expect(screen.getByTestId("reference-selected-count").textContent).toContain("3 / 3");
-    expect(screen.getByTestId("reference-card-ref-4")).toBeDisabled();
-    fireEvent.click(screen.getByTestId("reference-card-ref-2"));
+    expect(screen.getByTestId("reference-toggle-ref-4")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("reference-toggle-ref-2"));
     expect(onToggle).toHaveBeenCalledWith("ref-2");
     expect(screen.getByTestId("reference-selected-chips")).toBeTruthy();
+  });
+
+  it("previews a card without changing the selection", async () => {
+    const onToggle = vi.fn();
+    await renderWithI18n(
+      <PromptReferencePicker
+        items={[1, 2].map(reference)}
+        selectedIds={[]}
+        onToggle={onToggle}
+      />,
+      { language: "en" },
+    );
+
+    fireEvent.click(screen.getByTestId("reference-preview-ref-2"));
+    expect(screen.getByTestId("reference-preview-name").textContent).toContain("导演2");
+    expect(screen.getByTestId("reference-preview-palette")).toBeTruthy();
+    expect(onToggle).not.toHaveBeenCalled();
   });
 });

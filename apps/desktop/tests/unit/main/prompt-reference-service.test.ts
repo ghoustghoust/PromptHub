@@ -375,6 +375,77 @@ describe("director identity in the color card library", () => {
     expect(preview.items[0].thumbnailPath).toContain("palette_main.png");
   });
 
+  it("reads the alternate director-manifest.json spelling", () => {
+    const directory = "01_黑色悬疑与冷调惊悚/006_Alt_备用清单";
+    writeCard(directory, { id: "006" }, "标准清单简介。");
+    fs.rmSync(
+      path.join(root, directory, "assets/references/reference_director_manifest.json"),
+    );
+    writeIn(
+      root,
+      `${directory}/assets/references/director-manifest.json`,
+      JSON.stringify({
+        director: { zh: "测试导演" },
+        style_profile: { definition: "备用清单简介。", lighting: "窗边散射光" },
+      }),
+    );
+
+    const preview = previewReferenceLibrary(root);
+    const item = preview.items.find((entry) => entry.directorId === "006");
+    expect(item?.summary).toBe("备用清单简介。");
+    expect(item?.style.lighting).toBe("窗边散射光");
+  });
+
+  it("keeps the record id when only the new root is scanned", () => {
+    writeCard("01_黑色悬疑与冷调惊悚/001_Test_测试导演", { id: "001" }, "冷调。", {
+      target: secondRoot,
+    });
+    commitReferenceImport(references, previewReferenceLibrary(secondRoot));
+    const stored = references.list()[0];
+
+    writeCard("01_黑色悬疑与冷调惊悚/001_Test_测试导演", { id: "001" }, "冷调。");
+    commitReferenceImport(references, previewReferenceLibrary(root));
+
+    const rows = references.list();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).toBe(stored.id);
+    expect(rows[0].createdAt).toBe(stored.createdAt);
+    expect(rows[0].sourcePath).toContain(root);
+  });
+
+  it("stores the managed thumbnail returned by the encoder", () => {
+    writeCard("01_黑色悬疑与冷调惊悚/001_Test_测试导演", { id: "001" }, "冷调。", {
+      thumbnail: "palette_main.png",
+    });
+    const managed = path.join(root, "managed", "thumb.jpg");
+    fs.mkdirSync(path.dirname(managed), { recursive: true });
+    fs.writeFileSync(managed, Buffer.from("jpg"));
+    const encoded: string[] = [];
+
+    commitReferenceImport(references, previewReferenceLibrary(root), {
+      materializeThumbnail: (item) => {
+        encoded.push(item.thumbnailPath ?? "");
+        return managed;
+      },
+    });
+
+    expect(encoded).toHaveLength(1);
+    expect(encoded[0]).toContain("palette_main.png");
+    expect(references.list()[0].thumbnailPath).toBe(managed);
+  });
+
+  it("falls back to the scanned image when the encoder declines", () => {
+    writeCard("01_黑色悬疑与冷调惊悚/001_Test_测试导演", { id: "001" }, "冷调。", {
+      thumbnail: "palette_main.png",
+    });
+
+    commitReferenceImport(references, previewReferenceLibrary(root), {
+      materializeThumbnail: () => undefined,
+    });
+
+    expect(references.list()[0].thumbnailPath).toContain("palette_main.png");
+  });
+
   it("keeps the record id and creation time across a same-source re-import", () => {
     writeCard("01_黑色悬疑与冷调惊悚/001_Test_测试导演", { id: "001" }, "冷调。");
     const first = commitReferenceImport(references, previewReferenceLibrary(root));

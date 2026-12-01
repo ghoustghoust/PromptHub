@@ -12,6 +12,7 @@ import {
   commitReferenceImport,
   previewReferenceLibrary,
 } from "../services/prompt-reference-service";
+import { materializeReferenceThumbnail } from "../services/reference-thumbnail-service";
 
 async function reply<T>(
   operation: () => T | Promise<T>,
@@ -60,7 +61,9 @@ export function registerPromptReferenceIPC(db: Database.Database): void {
       ) {
         throw new Error("A valid reference preview is required");
       }
-      return commitReferenceImport(references, preview as PromptReferenceImportPreview);
+      return commitReferenceImport(references, preview as PromptReferenceImportPreview, {
+        materializeThumbnail: materializeReferenceThumbnail,
+      });
     }),
   );
 }

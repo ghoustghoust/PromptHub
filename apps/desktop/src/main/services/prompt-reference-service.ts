@@ -13,7 +13,11 @@ import type {
 } from "@prompthub/shared/types";
 
 const PALETTE_DIR = path.join("assets", "color_palettes");
-const MANIFEST_PATH = path.join("assets", "references", "reference_director_manifest.json");
+/** Both manifest spellings ship in the source library; the first found wins. */
+const MANIFEST_PATHS = [
+  path.join("assets", "references", "reference_director_manifest.json"),
+  path.join("assets", "references", "director-manifest.json"),
+];
 const MAIN_DOC = "色卡主文档.md";
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 const CATEGORY_PREFIX = /^\d+[_-]/;
@@ -101,9 +105,21 @@ function readTextIfExists(filePath: string): string {
  */
 function sourceContentHash(directorDir: string): string {
   const palette = readJson<unknown>(path.join(directorDir, PALETTE_DIR, "palette.json"));
-  const manifest = readJson<unknown>(path.join(directorDir, MANIFEST_PATH));
+  const manifests = MANIFEST_PATHS.map((manifestPath) =>
+    readJson<unknown>(path.join(directorDir, manifestPath)),
+  );
   const doc = readTextIfExists(path.join(directorDir, MAIN_DOC));
-  return hashText([canonicalJson(palette), canonicalJson(manifest), normalizeText(doc)].join("\n"));
+  return hashText(
+    [canonicalJson(palette), ...manifests.map(canonicalJson), normalizeText(doc)].join("\n"),
+  );
+}
+
+function readManifest(directorDir: string): ManifestJson | null {
+  for (const manifestPath of MANIFEST_PATHS) {
+    const manifest = readJson<ManifestJson>(path.join(directorDir, manifestPath));
+    if (manifest) return manifest;
+  }
+  return null;
 }
 
 function readJson<T>(filePath: string): T | null {
@@ -278,8 +294,7 @@ function scanDirector(
     skipped.push({ path: directorDir, reason: "palette.json has no director block" });
     return null;
   }
-  const manifestPath = path.join(directorDir, MANIFEST_PATH);
-  const manifest = readJson<ManifestJson>(manifestPath);
+  const manifest = readManifest(directorDir);
   const profile = manifest?.style_profile;
   const summary = profile?.definition?.trim() || summaryFromMainDoc(directorDir);
   if (!summary) {
@@ -410,20 +425,47 @@ export function previewReferenceLibrary(
   };
 }
 
+export interface ReferenceImportOptions {
+  /**
+   * Compresses the scanned thumbnail into a managed folder and returns its
+   * absolute path. Returning nothing keeps the scanned source image.
+   */
+  materializeThumbnail?: (item: PromptReferenceItemPreview) => string | undefined;
+}
+
+/** The palette document is the only place recording a stored card's identity. */
+function directorIdOfSource(sourcePath: string): string | undefined {
+  const palette = readJson<PaletteJson>(path.join(sourcePath, PALETTE_DIR, "palette.json"));
+  return palette?.director?.id?.trim() || undefined;
+}
+
 /**
  * Writes the scanned metadata; images stay in the read-only source tree. A
  * card imported before keeps its record id and creation time, so a saved
- * selection still resolves after the source was re-imported.
+ * selection still resolves after the source was re-imported. Cards are matched
+ * by source path first, then by the director identity declared in the source.
  */
 export function commitReferenceImport(
   db: PromptReferenceDB,
   preview: PromptReferenceImportPreview,
+  options: ReferenceImportOptions = {},
 ): PromptReferenceImportCommitResult {
   const now = Date.now();
+  const existingRows = db.list();
+  const existingByDirectorId = new Map<string, PromptReferenceItem>();
+  if (preview.items.some((item) => item.directorId)) {
+    for (const row of existingRows) {
+      const directorId = directorIdOfSource(row.sourcePath);
+      if (directorId && !existingByDirectorId.has(directorId)) {
+        existingByDirectorId.set(directorId, row);
+      }
+    }
+  }
   const items: PromptReferenceItem[] = preview.items.map((item) => {
     // A card imported from any of its sources keeps that record.
     const existing =
       db.findBySourcePath(item.sourcePath) ??
+      (item.directorId ? existingByDirectorId.get(item.directorId) : undefined) ??
       (item.sourcePaths ?? [])
         .map((sourcePath) => db.findBySourcePath(sourcePath))
         .find((record): record is PromptReferenceItem => record !== null);
@@ -431,6 +473,9 @@ export function commitReferenceImport(
       // The card moved to another source; the old row must not stay behind.
       db.remove(existing.id);
     }
+    const thumbnailPath = item.thumbnailPath
+      ? options.materializeThumbnail?.(item) ?? item.thumbnailPath
+      : undefined;
     return {
       id: existing?.id ?? crypto.randomUUID(),
       nameZh: item.nameZh,
@@ -441,7 +486,7 @@ export function commitReferenceImport(
       summary: item.summary,
       palette: item.palette,
       style: item.style ?? { avoid: [] },
-      ...(item.thumbnailPath ? { thumbnailPath: item.thumbnailPath } : {}),
+      ...(thumbnailPath ? { thumbnailPath } : {}),
       sourcePath: item.sourcePath,
       sourceHash: item.sourceHash,
       createdAt: existing?.createdAt ?? now,

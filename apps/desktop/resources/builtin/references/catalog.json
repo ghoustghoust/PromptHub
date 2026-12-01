@@ -1,0 +1,5718 @@
+{
+  "version": "sha256:676b24b29904c3168d2b9d169859028592d86500f0d0a82dccf8ea69b51aa9fa",
+  "entries": [
+    {
+      "id": "builtin-ref-001",
+      "directorId": "001",
+      "nameZh": "阿尔弗雷德·希区柯克",
+      "nameEn": "Alfred Hitchcock",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "British / American",
+      "era": "1925-1976",
+      "summary": "优雅中性色被翠绿和警示红刺破，颜色成为欲望与危险的开关。",
+      "palette": [
+        "#1A2332",
+        "#3D5A6C",
+        "#8B6914",
+        "#C41E3A",
+        "#2E4A38",
+        "#D4C5A9"
+      ],
+      "style": {
+        "lighting": "古典布光加入动机明确的色光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "空间—视线—目标—反应，精准推近；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "中间调中性偏冷，红绿分场出现；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "红绿全程铺满",
+          "廉价黑场",
+          "随机手持",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/001.jpg",
+      "sourceHash": "a1c1f6f89bf6f2b50c023ee1b08a4d2322d7d102be4eaa46117d932341e2b9ee"
+    },
+    {
+      "id": "builtin-ref-002",
+      "directorId": "002",
+      "nameZh": "大卫·芬奇",
+      "nameEn": "David Fincher",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1985-至今",
+      "summary": "黄绿阴影、冷灰建筑和压抑钨光构成精密的犯罪病理。",
+      "palette": [
+        "#1A2E2A",
+        "#3D4F4F",
+        "#A89C3E",
+        "#6B7B8A",
+        "#8B1A1A",
+        "#C9C0A5"
+      ],
+      "style": {
+        "lighting": "低照度实景灯、顶光、雨反射；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "精确构图、稳定跟随、信息特写；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "压低饱和，阴影黄绿，高光不过曝；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "全黑看不清",
+          "过度青橙",
+          "随机手持",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/002.jpg",
+      "sourceHash": "3e1d06eff38b9a17e683410634f01a753fe75c4422af0c72d1ffc037103003c5"
+    },
+    {
+      "id": "builtin-ref-003",
+      "directorId": "003",
+      "nameZh": "迈克尔·哈内克",
+      "nameEn": "Michael Haneke",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "奥地利",
+      "era": "1974-至今",
+      "summary": "无菌白、冬日灰和压抑黑让观众无法逃离伦理现场。",
+      "palette": [
+        "#E8EAED",
+        "#9AA4AE",
+        "#4A5568",
+        "#C8B89A",
+        "#6B3A3A",
+        "#2C3138"
+      ],
+      "style": {
+        "lighting": "平直冷光、阴天、无装饰室内光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "固定或冷静跟随，远距离观察；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "去饱和、黑白清晰、拒绝美化；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "恐怖片蓝光",
+          "情绪红滤镜",
+          "炫耀性镜头",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/003.jpg",
+      "sourceHash": "73167bda2352fcaa59a8bb4926fbaaf569ae42b5025a85d3c4bcc31577cdc49c"
+    },
+    {
+      "id": "builtin-ref-004",
+      "directorId": "004",
+      "nameZh": "布莱恩·德·帕尔玛",
+      "nameEn": "Brian De Palma",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1962-至今",
+      "summary": "分屏、猩红、冷蓝与镜面反射把窥视和危险变成视觉机关。",
+      "palette": [
+        "#1A1418",
+        "#8B0000",
+        "#C9A227",
+        "#1E3A5F",
+        "#D4AF37",
+        "#E8D5B7"
+      ],
+      "style": {
+        "lighting": "聚光、彩色危险区、镜面反射；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "分屏、长推镜、主观窥视、360度空间；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "红蓝分区，高反差，证据白清楚；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "随机分屏",
+          "青橙泛滥",
+          "手持失控",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/004.jpg",
+      "sourceHash": "5bb80c5516937ca80cd5b5fefb625df566878838b0851c044099aa35433cbbc8"
+    },
+    {
+      "id": "builtin-ref-005",
+      "directorId": "005",
+      "nameZh": "丹尼斯·维伦纽瓦",
+      "nameEn": "Denis Villeneuve",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "加拿大",
+      "era": "1994-至今",
+      "summary": "沙金、巨构灰和深青蓝用单一主色控制宏大科幻世界。",
+      "palette": [
+        "#6B6658",
+        "#2C363F",
+        "#C89B5A",
+        "#8FA0A8",
+        "#4A5240",
+        "#D9C7A7"
+      ],
+      "style": {
+        "lighting": "强自然顶光、体积雾、建筑反射光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "巨构大全景、缓慢推进、中心尺度对比；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "每场单主色，低饱和，高光克制；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "青橙全局",
+          "杂色未来城",
+          "快切失去尺度",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/005.jpg",
+      "sourceHash": "480ac7ce03a79c3e1c560d638bc666dc9df2e70c41b4f6b06897e3255d2bd2b0"
+    },
+    {
+      "id": "builtin-ref-006",
+      "directorId": "006",
+      "nameZh": "尼古拉斯·雷弗恩",
+      "nameEn": "Nicolas Winding Refn",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "丹麦",
+      "era": "1996-至今",
+      "summary": "霓虹洋红、钴蓝和深黑把暴力变成图腾化夜间仪式。",
+      "palette": [
+        "#0D1B2A",
+        "#1B4965",
+        "#E63946",
+        "#FFB703",
+        "#5F0F40",
+        "#F1FAEE"
+      ],
+      "style": {
+        "lighting": "强彩色轮廓光、深黑背景；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "极慢推进、正面凝视、雕塑式动作；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "高纯度冷暖分区，黑位干净；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "彩色平均分布",
+          "灰雾低反差",
+          "碎剪",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/006.jpg",
+      "sourceHash": "649c3a228e5ef3c1751440c1afa146bd99bfb0dc42a17fdfbb0d4ae5d3ea8233"
+    },
+    {
+      "id": "builtin-ref-007",
+      "directorId": "007",
+      "nameZh": "约翰·卡朋特",
+      "nameEn": "John Carpenter",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1974-至今",
+      "summary": "暗蓝阴影与宽银幕构图塑造的合成器恐怖，复古科幻与孤立空间中的生存恐惧。",
+      "palette": [
+        "#0B1D2E",
+        "#1A405E",
+        "#B8860B",
+        "#6B2222",
+        "#2D4A3E",
+        "#C8B696"
+      ],
+      "style": {
+        "lighting": "硬边侧光，单一光源为主，阴影浓重 · 暗蓝阴影 · 合成器蓝调 · 暖黄点光源 · 警灯红蓝 · 复古色调 · 低光环境 · 迷雾朦胧 · 血红色点缀 · 绿怪物色 · 80年代胶片质感",
+        "framing": "宽银幕构图 · 低角度仰拍 · 黑暗中手电光 · 门廊取景 · 阴影藏人 · 烟雾大气 · 走廊透视 · 剪影光 · 蓝幕合成 · 广角畸变",
+        "grading": "暖黄琥珀（手电/走廊灯/警灯） · 深海蓝黑（夜色/未知空间）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/007.jpg",
+      "sourceHash": "57f5892a73ed227fbea891ffaade894e2e2de0d470c79fc9e76ca6a923dd515a"
+    },
+    {
+      "id": "builtin-ref-008",
+      "directorId": "008",
+      "nameZh": "大卫·柯南伯格",
+      "nameEn": "David Cronenberg",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "加拿大",
+      "era": "1969-至今",
+      "summary": "肉色、金属灰和病态蓝绿让身体与机器互相污染。",
+      "palette": [
+        "#2C3639",
+        "#6B7F73",
+        "#8B3A3A",
+        "#D4A574",
+        "#3D5A50",
+        "#B8A082"
+      ],
+      "style": {
+        "lighting": "冷医疗光、湿润高光、低调侧光。",
+        "framing": "临床近景、身体细节、冷静观察。",
+        "grading": "突出皮肤纹理、有机湿感和金属表面，综合色不过艳。",
+        "avoid": [
+          "干净科幻蓝",
+          "塑料血肉",
+          "美颜磨皮",
+          "全局青橙",
+          "无动机环绕和随机变焦"
+        ]
+      },
+      "thumbnail": "references/thumbs/008.jpg",
+      "sourceHash": "0c479697b7c2f740ee8176eca1d9094aeeca41bc9b2893a9ba4c79a5e78802fa"
+    },
+    {
+      "id": "builtin-ref-009",
+      "directorId": "009",
+      "nameZh": "罗曼·波兰斯基",
+      "nameEn": "Roman Polanski",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "波兰/法国",
+      "era": "1953-至今",
+      "summary": "幽闭构图与暗金古典调交织的心理恐怖，室内阴影中的偏执与存在主义困境。",
+      "palette": [
+        "#1F1A15",
+        "#6B4F2A",
+        "#2C3E50",
+        "#A0522D",
+        "#556B2F",
+        "#F5DEB3"
+      ],
+      "style": {
+        "lighting": "侧光为主，古典布光，硬软结合 · 暗金古典调 · 暖棕木色 · 深蓝夜色 · 赭土红 · 橄榄绿西装 · 烛光辉映 · 复古米色 · 阴影浓重 · 肤色暖黄 · 冷蓝窗外",
+        "framing": "幽闭空间构图 · 门框取景 · 楼梯几何 · 低角度仰拍 · 镜面反射 · 窗户取景 · 走廊透视 · 人物偏置 · 阴影藏脸 · 圆形构图",
+        "grading": "暗金暖黄（烛光/落日/钨丝灯） · 深棕偏黑（木质家具/阴影/角落）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/009.jpg",
+      "sourceHash": "ce3ad15cdd8536d3fd925d16312e85e0706fafa8ec8b8823bdd555a1c21380b7"
+    },
+    {
+      "id": "builtin-ref-010",
+      "directorId": "010",
+      "nameZh": "克劳德·夏布洛尔",
+      "nameEn": "Claude Chabrol",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "法国",
+      "era": "1957-2010",
+      "summary": "法式中产冷调与柔和不安交织的日常恐惧，表面优雅下暗流涌动的心理惊悚。",
+      "palette": [
+        "#3A4A52",
+        "#8B8378",
+        "#654321",
+        "#A0785A",
+        "#4A6741",
+        "#E8DCC8"
+      ],
+      "style": {
+        "lighting": "柔光为主，自然光效，低调含蓄 · 法式冷调 · 低饱和处理 · 灰棕色系 · 苔绿点缀 · 砖红暗点 · 奶白肤色 · 木质暖调 · 石墙灰调 · 花园绿 · 秋天金",
+        "framing": "中产阶级空间构图 · 窗框门框取景 · 餐桌构图 · 楼梯转折 · 花园取景 · 镜面反射 · 长镜头静观 · 人物背景化 · 日常构图中的不安 · 对称失衡",
+        "grading": "奶白偏暖（窗光/室内灯） · 灰蓝偏绿（阴影/暗部）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/010.jpg",
+      "sourceHash": "f80411e74e1c6eb53bb040f4da346156b8f5dbd7a086f01c8a2f5999d0ba53f5"
+    },
+    {
+      "id": "builtin-ref-011",
+      "directorId": "011",
+      "nameZh": "亨利-乔治·克鲁佐",
+      "nameEn": "Henri-Georges Clouzot",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "法国",
+      "era": "1931-1968",
+      "summary": "高反差黑白与法国黑色电影交织的焦虑构图，绝望人性与精准悬疑的大师级呈现。",
+      "palette": [
+        "#1C1C1C",
+        "#4A4A4A",
+        "#808080",
+        "#2C2C2C",
+        "#666666",
+        "#E8E8E8"
+      ],
+      "style": {
+        "lighting": "硬边侧光，极端light-dark对比，德国表现主义影响 · 纯黑白灰 · 高对比度 · 硬边阴影 · 德国表现主义 · 烟雾朦胧 · 水面倒影 · 纹理丰富 · 白色衬衫 · 黑色大衣 · 灰色墙面",
+        "framing": "高反差黑白 · 对角构图 · 楼梯几何 · 门框取景 · 阴影藏人 · 烟雾尘粒 · 水面反光 · 低角度仰拍 · 特写放大 · 平面化构图",
+        "grading": "纯白（窗光/反光/水面） · 纯黑（暗部/阴影/未知）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/011.jpg",
+      "sourceHash": "66404c44b4796e8be9308c97cbdcb496051baa844d707dc58a3faeb4d26568ac"
+    },
+    {
+      "id": "builtin-ref-012",
+      "directorId": "012",
+      "nameZh": "柯蒂斯·汉森",
+      "nameEn": "Curtis Hanson",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1973-2011",
+      "summary": "新黑色暗调与城市霓虹交织的复古冷色，成熟叙事与精准构图构建的现代黑色电影。",
+      "palette": [
+        "#1C2833",
+        "#2E4053",
+        "#B7950B",
+        "#922B21",
+        "#566573",
+        "#D7BDE2"
+      ],
+      "style": {
+        "lighting": "侧逆光与柔光结合，经典黑色电影布光 · 新黑色暗调 · 城市霓虹 · 复古冷色 · 暗金琥珀 · 深红棕 · 藏青蓝西装 · 烟雾朦胧 · 雨湿反光 · 50年代色调 · 电影胶片质感",
+        "framing": "新黑色构图 · 低角度仰拍 · 窗框取景 · 走廊透视 · 镜子反射 · 长镜头跟踪 · 百叶窗光影 · 人物剪影 · 烟雾氛围 · 汽车前灯",
+        "grading": "暗金暖黄（霓虹/街灯/酒吧） · 深靛蓝偏黑（夜色/暗部）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/012.jpg",
+      "sourceHash": "12365a29bd596c07982caca9d735edb3be0c3b5df949122a979bbbef8a56e48b"
+    },
+    {
+      "id": "builtin-ref-013",
+      "directorId": "013",
+      "nameZh": "阿贝尔·费拉拉",
+      "nameEn": "Abel Ferrara",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1976-至今",
+      "summary": "粗粝暗夜与脏霓虹交织的宗教意象，城市地狱中的救赎与堕落的存在主义叩问。",
+      "palette": [
+        "#141414",
+        "#2A1A2A",
+        "#E74C3C",
+        "#95A5A6",
+        "#F39C12",
+        "#D7BFA6"
+      ],
+      "style": {
+        "lighting": "脏霓虹色光源，高反差，粗粝质感 · 粗粝暗夜 · 脏霓虹 · 宗教暗金 · 血红暴力 · 水泥灰调 · 街头肮脏感 · 胶片颗粒 · 红绿对比 · 蓝紫夜店色 · 焦黄肤色",
+        "framing": "粗粝手持 · 脏霓虹构图 · 宗教意象 · 低角度仰拍 · 街景构图 · 镜子破碎 · 烟雾弥漫 · 城市夜景 · 特写暴力 · 手持晃动",
+        "grading": "霓虹橙红/青绿（街道霓虹/酒吧灯） · 沥青纯黑（夜色/暗巷/阴影）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/013.jpg",
+      "sourceHash": "79a40cb12e448a573883f1f3c03f9c735025acd080c3c66bfc4e0ce16cd98692"
+    },
+    {
+      "id": "builtin-ref-014",
+      "directorId": "014",
+      "nameZh": "乔纳森·格雷泽",
+      "nameEn": "Jonathan Glazer",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "英国",
+      "era": "1997-至今",
+      "summary": "固定日常观察、边界空间与画外声音制造道德和身体异化",
+      "palette": [
+        "#0A0A0A",
+        "#1C2833",
+        "#78281F",
+        "#5D6D7E",
+        "#AAB7B8",
+        "#F5B7B1"
+      ],
+      "style": {
+        "lighting": "自然日光、平直室内光与局部不可解释黑暗；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "固定宽景、房间全貌、边界线和冷静人物位置",
+        "grading": "花园绿、墙白、制服灰黑、家居暖色与纯黑；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/014.jpg",
+      "sourceHash": "8036fc8a9605637beee9f5d91ae7e42cd3c924bdb55d583ff1a8664beff18a35"
+    },
+    {
+      "id": "builtin-ref-015",
+      "directorId": "015",
+      "nameZh": "大卫·林奇",
+      "nameEn": "David Lynch",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1977-至今",
+      "summary": "郊区奶油色下潜伏深蓝、猩红与黑，熟悉空间随时裂开梦魇。",
+      "palette": [
+        "#1A0A14",
+        "#641E16",
+        "#1E3D59",
+        "#B7950B",
+        "#234F1E",
+        "#F5CBA7"
+      ],
+      "style": {
+        "lighting": "表面明亮、夜间舞台化硬光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "缓慢逼近、诡异静止、主观声画错位；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "蓝红深厚，奶油日景略不真实；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "赛博朋克",
+          "解释性视觉特效",
+          "现代广告洁净",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/015.jpg",
+      "sourceHash": "54db81f81ce324d3312e54a0710d10c8e6612c476c4ef7c0893719949cc0da2d"
+    },
+    {
+      "id": "builtin-ref-016",
+      "directorId": "016",
+      "nameZh": "达伦·阿伦诺夫斯基",
+      "nameEn": "Darren Aronofsky",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1998-至今",
+      "summary": "快速剪辑与暗色亲密交织的心理畸变，身体恐怖与精神崩溃构建的存在主义苦难。",
+      "palette": [
+        "#181818",
+        "#4A235A",
+        "#B03A2E",
+        "#1A5276",
+        "#D4AC0D",
+        "#F1948A"
+      ],
+      "style": {
+        "lighting": "近摄硬光与舞台柔光交替，心理外化 · 暗色亲密 · 心理畸变 · 身体恐怖 · 深紫红 · 深血红 · 舞台金紫 · 迷幻色 · 冷冽青 · 苍白肤色 · 浓艳暗部",
+        "framing": "快速剪辑 · 近摄特写 · 广角畸变 · 对称构图 · 旋转镜头 · 镜像分裂 · 低角度仰拍 · 烟雾迷幻 · 舞台灯光 · 手持晃动",
+        "grading": "金紫色（舞台灯/迷幻光/宗教光） · 深黑偏紫（暗部/阴影/内心黑暗）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/016.jpg",
+      "sourceHash": "55669a845fbdfbb36875fb84be25607be8e4b481489c5f7c9a10492f96f0f72a"
+    },
+    {
+      "id": "builtin-ref-017",
+      "directorId": "017",
+      "nameZh": "朴赞郁",
+      "nameEn": "Park Chan-wook",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "韩国",
+      "era": "1992-至今",
+      "summary": "宝石绿、深红与冷黑在精密构图中制造欲望和危险。",
+      "palette": [
+        "#0E2A24",
+        "#3E1F5B",
+        "#C9A227",
+        "#7B241C",
+        "#1F4E5F",
+        "#F7DC6F"
+      ],
+      "style": {
+        "lighting": "雕刻感侧光、彩色实景光、深黑背景；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "对称与倾斜并用，精确推拉和揭示；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "深色浓郁、肤色克制、红绿分区；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "廉价紫粉霓虹",
+          "过亮肤色",
+          "随意手持",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/017.jpg",
+      "sourceHash": "a39a3ccf281335bb12e75abeb1c05f725e35233f43b18048d9bb5f89101fcad6"
+    },
+    {
+      "id": "builtin-ref-018",
+      "directorId": "018",
+      "nameZh": "保罗·施拉德",
+      "nameEn": "Paul Schrader",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1974-至今",
+      "summary": "新黑色冷调与存在孤独交织的暗蓝都市，精神挣扎与禁欲美学构建的男性困境。",
+      "palette": [
+        "#1B2A3E",
+        "#34495E",
+        "#8B4513",
+        "#A93226",
+        "#7D6608",
+        "#D6DBDF"
+      ],
+      "style": {
+        "lighting": "冷调侧光，单一光源，极简主义布光 · 新黑色冷调 · 暗蓝都市 · 存在孤独 · 暗金烛光 · 鞍棕皮革 · 暗红点缀 · 石板灰蓝 · 禁欲色调 · 低饱和处理 · 冷静克制",
+        "framing": "极简构图 · 静态长镜头 · 对称几何 · 正面拍摄 · 单人构图 · 窗户取景 · 镜中自我 · 走廊透视 · 低饱和色调 · 负空间",
+        "grading": "暗金暖黄（烛台/酒吧灯/落日） · 深蓝偏黑（夜色/暗部/内心）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/018.jpg",
+      "sourceHash": "f7fc7c793bd479e85e422c2e2b3297f6f9c59814a827e968affb76b9b80497d9"
+    },
+    {
+      "id": "builtin-ref-019",
+      "directorId": "019",
+      "nameZh": "斯科特·德瑞克森",
+      "nameEn": "Scott Derrickson",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "美国",
+      "era": "1995-至今",
+      "summary": "暗蓝恐怖与阴影宗教交织的冷色超自然，恶魔学与心理恐惧构建的灵魂之战。",
+      "palette": [
+        "#0F1B2E",
+        "#283747",
+        "#6B2E2E",
+        "#B8860B",
+        "#3D5A4A",
+        "#D5DBDB"
+      ],
+      "style": {
+        "lighting": "冷色调为主，暖金烛光点缀，阴影浓重 · 暗蓝恐怖 · 阴影宗教 · 冷色超自然 · 深蓝夜色 · 暗金烛光 · 暗红血棕 · 苍白肤色 · 深苔绿霉 · 恶魔红眼 · 幽灵蓝光",
+        "framing": "暗蓝阴影 · 低角度仰拍 · 门框取恐 · 黑暗中微光驱 · 宗教符号构图 · 镜面鬼影 · 楼梯阴影 · 走廊纵深 · 手持跟拍 · 特写惊吓",
+        "grading": "暗金烛黄（烛光/手电筒/台灯） · 深蓝偏黑（夜色/暗部/恶魔所在）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/019.jpg",
+      "sourceHash": "73ac7bfad4d123bdf112d234d45347eeaec246b1013e64ed78b085b6fbf7c389"
+    },
+    {
+      "id": "builtin-ref-020",
+      "directorId": "020",
+      "nameZh": "斯特法诺·索利马",
+      "nameEn": "Stefano Sollima",
+      "category": "黑色悬疑与冷调惊悚",
+      "nationality": "意大利",
+      "era": "1996-至今",
+      "summary": "暗冷动作与灰蓝战术交织的都市黑色，现实主义暴力与道德灰色地带的精准呈现。",
+      "palette": [
+        "#17202A",
+        "#34495E",
+        "#6E5B4B",
+        "#7B241C",
+        "#5D6D7E",
+        "#BDBDBD"
+      ],
+      "style": {
+        "lighting": "冷调自然光，硬边阴影，写实主义 · 暗冷动作 · 灰蓝战术 · 都市黑色 · 沙漠土色 · 钢蓝金属 · 暗血红点 · 水泥灰调 · 冷白光源 · 尘土质感 · 低饱和处理",
+        "framing": "战术摄影 · 手持跟拍 · 低角度仰拍 · 广角动作 · 城市夜景 · 车内构图 · 走廊纵深 · 阴影藏人 · 金属反光 · 尘雾效果",
+        "grading": "冷白偏蓝（日光灯/手电/战术灯） · 深铁灰偏黑（夜色/阴影/暗巷）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/020.jpg",
+      "sourceHash": "bad0abe19aeb5e7e2700696f79e7021b4fe9a2a7c13cc7e0fe61a87015e9e92b"
+    },
+    {
+      "id": "builtin-ref-021",
+      "directorId": "021",
+      "nameZh": "雷德利·斯科特",
+      "nameEn": "Ridley Scott",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "英国",
+      "era": "1977-至今",
+      "summary": "工业青、烟雾黑与琥珀火光构成可触摸的未来废墟。",
+      "palette": [
+        "#0A0F1A",
+        "#1A3A5C",
+        "#C9A84C",
+        "#8B0000",
+        "#2F4F4F",
+        "#D4A574"
+      ],
+      "style": {
+        "lighting": "逆光、体积烟、实景灯源；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "环境揭示、稳定跟随、规模化大全景；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "冷青暗部对琥珀高光，材质微反差；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "全屏青橙",
+          "塑料科幻",
+          "无烟无层次",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/021.jpg",
+      "sourceHash": "a8f446c8e4401bf6e5b46d736bba7fe688bb248c71b4d72d621748461e02a20e"
+    },
+    {
+      "id": "builtin-ref-022",
+      "directorId": "022",
+      "nameZh": "王家卫",
+      "nameEn": "Wong Kar-wai",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "中国香港",
+      "era": "1988-至今",
+      "summary": "酒红、墨绿和钨丝金包围人物，偏色与拖影把城市变成记忆。",
+      "palette": [
+        "#1A0A1F",
+        "#C41E3A",
+        "#006B54",
+        "#F4A460",
+        "#4169E1",
+        "#FFDAB9"
+      ],
+      "style": {
+        "lighting": "低照度钨丝与绿色荧光混合；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "门框遮挡、缓慢横移、短暂拖影；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "轻欠曝，高光晕染，阴影蓝绿；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "洁白棚光",
+          "全局青橙",
+          "赛博霓虹堆叠",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/022.jpg",
+      "sourceHash": "2924ef109d8006afb8331a82dae106e11e23e82f8a1c12ca2011a334597a6262"
+    },
+    {
+      "id": "builtin-ref-023",
+      "directorId": "023",
+      "nameZh": "加斯帕·诺埃",
+      "nameEn": "Gaspar Noé",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "法国/阿根廷",
+      "era": "1998-至今",
+      "summary": "迷幻频闪与霓虹红蓝交织的夜店色温，感官过载中直面欲望与死亡的极端影像。",
+      "palette": [
+        "#0A000F",
+        "#FF0000",
+        "#0000FF",
+        "#FF00FF",
+        "#FFD700",
+        "#E8BEAC"
+      ],
+      "style": {
+        "lighting": "strobing neon, disorienting colored sources, extreme low-angle · strobing red-blue neon · psychedelic magenta · nightclub color temperature · saturated violence red · drug hallucination colors · strobe light flicker · blacklight UV glow · disorienting color shifts",
+        "framing": "360 degree rotating camera · extreme low angle · long unbroken takes · first person POV · stroboscopic editing · overhead bird's eye · extreme close-up body · inverted camera",
+        "grading": "strobing red/blue/magenta club lights · pure black void",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/023.jpg",
+      "sourceHash": "1e6983928081ae50934216125ef171ee9be62c1161bb0d5c6c3f94e7881680b3"
+    },
+    {
+      "id": "builtin-ref-024",
+      "directorId": "024",
+      "nameZh": "凯瑟琳·毕格罗",
+      "nameEn": "Kathryn Bigelow",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "美国",
+      "era": "1981-至今",
+      "summary": "军绿夜视与手持纪实交织的冷蓝沙漠，战争机器的肌理与男性暴力的真实凝视。",
+      "palette": [
+        "#0F1B0F",
+        "#4A5D23",
+        "#C4A35A",
+        "#1E3A5F",
+        "#8B0000",
+        "#B8A88A"
+      ],
+      "style": {
+        "lighting": "handheld documentary natural light, harsh desert sun, night vision green · military night vision green · desert sand ochre · olive drab military · tactical cold blue · explosion orange fire · dust and haze · desaturated war tone · documentary grain",
+        "framing": "handheld documentary camera · shaky cam immediacy · night vision POV · wide desert vistas · tactical POV · slow motion tension · explosion aftermath · close-up on faces",
+        "grading": "desert gold/orange explosion · deep olive green-black",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/024.jpg",
+      "sourceHash": "f943dbf5e920a4a1205760ee2df969f6051ffdd63d37ae3cd30ca9268a715538"
+    },
+    {
+      "id": "builtin-ref-025",
+      "directorId": "025",
+      "nameZh": "托尼·斯科特",
+      "nameEn": "Tony Scott",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "英国",
+      "era": "1983-2012",
+      "summary": "高速剪辑与橙蓝对比交织的过曝逆光，商业动作片最鲜艳的视觉烟花。",
+      "palette": [
+        "#0D1B2A",
+        "#FF6B00",
+        "#1E90FF",
+        "#DAA520",
+        "#8B0000",
+        "#F5DEB3"
+      ],
+      "style": {
+        "lighting": "backlit golden hour, overexposed highlights, strong orange-blue · orange-blue complementary · backlit golden hour · overexposed highlights · teal and orange grade · lens flare streaks · sunset orange glow · navy blue night · saturated commercial",
+        "framing": "rapid montage editing · helicopter aerial shots · backlit silhouettes · slow motion action · 360 degree orbits · low angle hero · lens flares · smoke steam",
+        "grading": "orange-gold sunset backlight explosion · deep navy blue",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/025.jpg",
+      "sourceHash": "d36ca4a474d470c3248c5e7f673d27d59c6e6643793e7f1c2d7e6d9bd20c18dc"
+    },
+    {
+      "id": "builtin-ref-026",
+      "directorId": "026",
+      "nameZh": "迈克尔·曼",
+      "nameEn": "Michael Mann",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "美国",
+      "era": "1981-至今",
+      "summary": "钢蓝城市、钠灯金和数字夜色呈现职业者的孤独精度。",
+      "palette": [
+        "#0A1628",
+        "#2C3E50",
+        "#4A90D9",
+        "#C4A35A",
+        "#8B4513",
+        "#B0C4DE"
+      ],
+      "style": {
+        "lighting": "实景夜灯、数字低照度、冷暖反射；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "长焦监视、精准跟拍、城市横移；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "冷蓝阴影、暖金高光、保持夜色层次；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "霓虹糖果色",
+          "过度降噪",
+          "肤色橙",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/026.jpg",
+      "sourceHash": "29a3dca6ca4331506f320cbf3f2ca514fb4d66c3ddffba3fb4bd1ad23d4b3c14"
+    },
+    {
+      "id": "builtin-ref-027",
+      "directorId": "027",
+      "nameZh": "吕克·贝松",
+      "nameEn": "Luc Besson",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "法国",
+      "era": "1983-至今",
+      "summary": "法式蓝橙与商业未来感交织的流行科幻，欧罗巴影业的视觉糖果与浪漫暴力。",
+      "palette": [
+        "#0D1B2A",
+        "#FF8C00",
+        "#00CED1",
+        "#FFD700",
+        "#DC143C",
+        "#F5DEB3"
+      ],
+      "style": {
+        "lighting": "polished commercial lighting, golden hour, futuristic colored sources · French blue-orange · pop futurism cyan · golden divine light · Leon plant green · Mathilda red jacket · fifth element orange hair · cinema du look · polished commercial sheen",
+        "framing": "smooth dolly crane shots · wide angle futuristic cityscapes · slow motion heroic · symmetrical framing · color-coded design · floating camera · iconic costume · vertical city compositions",
+        "grading": "orange-gold / future cyan · deep Parisian blue",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/027.jpg",
+      "sourceHash": "fcfae5bbd0ddefe220cae7d527fa6d3ec3a29e155cbc27b992afd038b1deb5db"
+    },
+    {
+      "id": "builtin-ref-028",
+      "directorId": "028",
+      "nameZh": "押井守",
+      "nameEn": "Mamoru Oshii",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "日本",
+      "era": "1983-至今",
+      "summary": "雨夜城市、机械身体与静默凝视追问身份边界",
+      "palette": [
+        "#0D1117",
+        "#37474F",
+        "#00C853",
+        "#00E5FF",
+        "#F0D9B5",
+        "#607D8B"
+      ],
+      "style": {
+        "lighting": "冷雨天光、工业荧光与局部暖灯；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "城市纵深、玻璃反射、水面和人物静止侧影",
+        "grading": "青灰、雨绿、混凝土、皮肤米色和警示琥珀；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/028.jpg",
+      "sourceHash": "9a79590f3b22672e16d9548ce6a4ec7809b3a124ebfdbfe853aae9f7967a84bc"
+    },
+    {
+      "id": "builtin-ref-029",
+      "directorId": "029",
+      "nameZh": "大友克洋",
+      "nameEn": "Katsuhiro Otomo",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "日本",
+      "era": "1979-至今",
+      "summary": "巨型都市基础设施与失控身体能量以方向明确的高速运动冲撞",
+      "palette": [
+        "#0D0D0D",
+        "#FF3D00",
+        "#5D4037",
+        "#D32F2F",
+        "#BF8F3C",
+        "#1565C0"
+      ],
+      "style": {
+        "lighting": "夜城硬光、车灯轨迹、实验室白光与爆炸光；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "低机位广角、摩托道路轴线和巨大建筑尺度",
+        "grading": "城市黑、尾灯红、军绿、实验室白和能量青蓝；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/029.jpg",
+      "sourceHash": "dee17806c5484ae8c0401c58088776ded448271777afe0704e6b54c69a87c030"
+    },
+    {
+      "id": "builtin-ref-030",
+      "directorId": "030",
+      "nameZh": "亚历克斯·加兰",
+      "nameEn": "Alex Garland",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "英国",
+      "era": "2014-至今",
+      "summary": "极简净白空间中自然绿的异变与冷钢蓝的凝视交织，克制镜头下AI意识觉醒与人体恐怖在幽冷光线中悄然绽放。",
+      "palette": [
+        "#F5F5F0",
+        "#2E5339",
+        "#546E7A",
+        "#CE93D8",
+        "#C62828",
+        "#E8D5C4"
+      ],
+      "style": {
+        "lighting": "大面积柔光/自然光为主，大窗漫射光，森林中斑驳光线，冷白荧光 · 极简净白 · 深林绿 · 冷钢蓝灰 · 虹彩粉紫 · 玻璃透光 · 自然漫射光 · 荧光冷白 · 变异虹光 · 血红点缀 · 柔影过渡",
+        "framing": "对称构图 · 框中框透视 · 走廊纵深 · 玻璃反射 · 极简空间 · 自然入侵构图 · 镜面人像 · 远景孤立人物 · 缓慢推进 · 静态凝视",
+        "grading": "冷白/虹彩粉紫（玻璃反射/闪光虹彩/科技冷光） · 深林绿/冷钢蓝灰（森林暗部/建筑阴影/科技冷调）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/030.jpg",
+      "sourceHash": "d1482264febfcd69614411200dac27f926191cfb21272fdcb36bfb6df69204d1"
+    },
+    {
+      "id": "builtin-ref-031",
+      "directorId": "031",
+      "nameZh": "詹姆斯·卡梅隆",
+      "nameEn": "James Cameron",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "加拿大",
+      "era": "1978-至今",
+      "summary": "深海蓝、科技青和火焰橙支撑清楚有力的动作世界。",
+      "palette": [
+        "#0A1929",
+        "#37474F",
+        "#B0BEC5",
+        "#FF6D00",
+        "#00E676",
+        "#FFB74D"
+      ],
+      "style": {
+        "lighting": "高反差动机光、水下散射、火光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "清晰动作轴、稳定推进、规模揭示；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "蓝色层次丰富，橙红只作能量与危险；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "颜色脏混",
+          "看不清动作",
+          "廉价霓虹",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/031.jpg",
+      "sourceHash": "bc261e7eda448df04a42dc51ecf17b6175b32eb468abc6dd94253ebe3a59feb5"
+    },
+    {
+      "id": "builtin-ref-032",
+      "directorId": "032",
+      "nameZh": "乔治·米勒",
+      "nameEn": "George Miller",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "澳大利亚",
+      "era": "1971-至今",
+      "summary": "橙红荒漠与深青天空在超高对比中驱动持续动作。",
+      "palette": [
+        "#E65100",
+        "#C62828",
+        "#0D47A1",
+        "#8D6E2F",
+        "#CFD8DC",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "强烈日光、沙尘、火焰、夜间冷光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "中心化动作、快速但清晰的运动链；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "橙青强分离但保持材质，黑位清楚；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "动作模糊成团",
+          "糖果霓虹",
+          "无沙尘层次",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/032.jpg",
+      "sourceHash": "0a5f2882a408b753ef92a27b5136010d5720bdc5f6a77f4a98052ae14a58d1b3"
+    },
+    {
+      "id": "builtin-ref-033",
+      "directorId": "033",
+      "nameZh": "罗伯特·罗德里格兹",
+      "nameEn": "Robert Rodriguez",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "美国",
+      "era": "1992-至今",
+      "summary": "纯黑底上血红泼洒与数码霓虹碰撞的漫画高反差世界中，罪城的暗影与阿丽塔的赛博大眼在墨黑与纯白的极端对比中燃烧着拉丁式的暴力美学。",
+      "palette": [
+        "#000000",
+        "#CC0000",
+        "#FFFFFF",
+        "#FF00FF",
+        "#00FFFF",
+        "#B8860B"
+      ],
+      "style": {
+        "lighting": "极端硬光，高对比切割光，漫画式明暗分界，霓虹色光作为唯一光源 · 纯黑墨底 · 罪城血红 · 高反差白 · 数码霓虹粉 · 数码霓虹青 · 选择性着色 · 硬光切割 · 漫画光影 · 荒漠金褐 · 骨白惨色",
+        "framing": "漫画分镜 · 高反差剪影 · 极端特写 · 低角度英雄 · 慢镜暴力 · 雨幕高对比 · 霓虹反光 · 黑白选色 · 速度线 · 墨西哥荒漠广角",
+        "grading": "纯白/霓虹粉青（漫画高光/霓虹招牌/赛博光源） · 纯黑（几乎无细节的纯黑阴影，漫画墨色风格）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/033.jpg",
+      "sourceHash": "5f290644f316bf5665f4b4088002a01586d05b7d839e59d64534ca2209baf929"
+    },
+    {
+      "id": "builtin-ref-034",
+      "directorId": "034",
+      "nameZh": "扎克·施奈德",
+      "nameEn": "Zack Snyder",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "美国",
+      "era": "2004-至今",
+      "summary": "暗金油画质感与高反差深黑阴影构筑的漫画史诗中，慢镜飞溅的血滴与闪电白的速度力交汇成视觉暴力的暗黑神话。",
+      "palette": [
+        "#0A0A0A",
+        "#8B6914",
+        "#8B0000",
+        "#4A5568",
+        "#6B4226",
+        "#E91E63"
+      ],
+      "style": {
+        "lighting": "极端侧光/逆光为主，硬光切割，暗部几乎纯黑，高光处爆发闪电白 · 暗金铜锈 · 深黑墨影 · 血锈红 · 冷钢灰 · 闪电白 · 高反差暗调 · 油画质感 · sepia尘褐 · 霓虹玫红 · 烈焰橙",
+        "framing": "慢镜飞溅 · 速度力推进 · 漫画分镜构图 · 低角度英雄 · 油画质感画面 · 对称史诗 · 速度线爆发 · 剪影英雄 · 雨滴慢镜 · 上帝视角俯拍",
+        "grading": "闪电白/暗金（速度力高光/古铜金光/神圣光芒） · 深黑墨影（暗部几乎无细节，纯黑阴影，Snyder标志性暗场）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/034.jpg",
+      "sourceHash": "5cd122fae462c43449522eab5ad2126ddd6104781853fb047fce047239579ef6"
+    },
+    {
+      "id": "builtin-ref-035",
+      "directorId": "035",
+      "nameZh": "邓肯·琼斯",
+      "nameEn": "Duncan Jones",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "英国",
+      "era": "2009-至今",
+      "summary": "低预算科幻冷调中的孤独灰蓝，时间循环的机械冰冷与记忆暖光在密闭空间中交织的存在主义寓言。",
+      "palette": [
+        "#1A2535",
+        "#8A95A5",
+        "#3D6B99",
+        "#C46B2E",
+        "#D9D2C4",
+        "#2E4A3A"
+      ],
+      "style": {
+        "lighting": "冷顶光+屏幕侧光，人工光源为主，极少自然光 · 冷灰蓝基调 · 屏幕蓝光 · 无菌白 · 警报暖橙 · 金属质感 · 记忆暖金 · 工业冷光 · 霓虹全息 · 低饱和科幻 · 冷暖对峙",
+        "framing": "密闭空间构图 · 对称框架 · 反射镜像 · 舱门/通道纵深 · 监视器视角 · 缓慢推轨 · 机械重复 · 克隆对称 · 屏幕画框 · 孤独远景",
+        "grading": "冷蓝/屏幕蓝光（显示器、全息投影、仪表灯） · 深灰蓝偏黑（金属阴影、密闭空间角落、太空暗部）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/035.jpg",
+      "sourceHash": "a13f6f876cc8a6b06a0c38a3017cc06a37268917014bd180b26af11ccefa88af"
+    },
+    {
+      "id": "builtin-ref-036",
+      "directorId": "036",
+      "nameZh": "亚历克斯·普罗亚斯",
+      "nameEn": "Alex Proyas",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "澳大利亚",
+      "era": "1989-至今",
+      "summary": "哥特暗夜里永恒雨幕下的机械都市，黑紫蓝色调中复仇血红燃烧，漫画式黑色剪影构筑的存在主义黑暗寓言。",
+      "palette": [
+        "#0A0A12",
+        "#1E1A35",
+        "#2C3A50",
+        "#5C1A20",
+        "#8A8C98",
+        "#C8CCD4"
+      ],
+      "style": {
+        "lighting": "低角度硬光+顶部闪电光，雨夜湿面反射，强烈明暗切割 · 哥特暗黑 · 紫蓝雨幕 · 血红点缀 · 银白闪电 · 漫画高对比 · 湿面反光 · 机械冷银 · 烛金暖光 · 永恒黑夜 · 黑色剪影",
+        "framing": "荷兰角倾斜 · 哥特剪影 · 低角度仰拍 · 雨幕纵深感 · 漫画分格构图 · 德国表现主义建筑 · 镜像水面反射 · 十字架/墓碑构图 · 闪电瞬间定格 · 长阴影投射",
+        "grading": "冷白/银蓝（闪电、月光、机器人眼、屏幕光） · 深紫蓝偏黑（哥特暗夜、建筑阴影、永夜角落）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/036.jpg",
+      "sourceHash": "b4dca64f8a837b6cd19e57529039c715d4db5bb34dc64986d576f580eaa107c9"
+    },
+    {
+      "id": "builtin-ref-037",
+      "directorId": "037",
+      "nameZh": "尼尔·布洛姆坎普",
+      "nameEn": "Neill Blomkamp",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "南非/加拿大",
+      "era": "2009-至今",
+      "summary": "手持纪实镜头下约翰内斯堡贫民窟的脏橙铁锈与外星流体绿灰，贫富对峙中的尘土科幻与社会寓言。",
+      "palette": [
+        "#6B4A32",
+        "#C4722E",
+        "#5A6B55",
+        "#8A8078",
+        "#C2A06A",
+        "#2A3A48"
+      ],
+      "style": {
+        "lighting": "自然硬光（非洲烈日）+手持纪实光，夜间警灯红蓝闪烁 · 脏橙铁锈 · 尘土米黄 · 外星流体绿 · 军警蓝灰 · 警灯红蓝 · 爆炸火橙 · 硬光烈日 · 油污质感 · 垃圾美学 · 外星银金属",
+        "framing": "手持纪实晃动 · 伪纪录片采访 · 监控新闻画面 · 低角度仰拍机甲 · 尘土飞扬纵深 · 贫富对比构图 · 特写血迹/伤口 · 跟拍奔跑 · 新闻字幕叠加 · 军事POV",
+        "grading": "脏橙/暖黄（非洲阳光、火光、爆炸） · 铁锈棕绿偏灰（铁皮阴影、油污暗部、建筑阴影）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/037.jpg",
+      "sourceHash": "2fbf181116ca33e81195b51d1aa4bd8bcbf8e156256f40775689197992596abf"
+    },
+    {
+      "id": "builtin-ref-038",
+      "directorId": "038",
+      "nameZh": "克里斯托弗·诺兰",
+      "nameEn": "Christopher Nolan",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "英/美",
+      "era": "1998-至今",
+      "summary": "冷钢蓝、沙褐和高反差黑白把时间与机械结构视觉化。",
+      "palette": [
+        "#0C1420",
+        "#2A4060",
+        "#6E7580",
+        "#C9A44C",
+        "#7A5C3E",
+        "#060A10"
+      ],
+      "style": {
+        "lighting": "大尺度自然光、实景火光、冷室内光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "IMAX尺度远景、稳定推进、平行剪辑；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低饱和冷中性，暖色用于时间压力；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "全局青橙",
+          "晃动动作",
+          "科幻霓虹泛滥",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/038.jpg",
+      "sourceHash": "e3ccaf63853ace7f1e0b1ff4a535109451075ff5edebc59bce1658d2da2cbb50"
+    },
+    {
+      "id": "builtin-ref-039",
+      "directorId": "039",
+      "nameZh": "丹尼·博伊尔",
+      "nameEn": "Danny Boyle",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "英国",
+      "era": "1994-至今",
+      "summary": "快速剪辑下迷幻脏绿与霓虹都市的癫狂碰撞，孟买暖黄与病毒冷绿的两极跳跃，毒品、爱情与末日的视觉肾上腺素。",
+      "palette": [
+        "#3D5C28",
+        "#D4A020",
+        "#E04020",
+        "#3A2E5C",
+        "#707068",
+        "#A07048"
+      ],
+      "style": {
+        "lighting": "狂乱手持+快速跳切光，极端冷暖交替，自然光与色光混用 · 迷幻脏绿 · 孟买暖黄 · 霓虹橙红 · 毒幻蓝紫 · 末日冷绿 · 狂喜金黄 · 病毒血红 · 高饱和跳跃 · 极端冷暖 · 色光染色",
+        "framing": "快速跳切 · 手持狂晃 · 鱼眼畸变 · 低角度扭曲 · 主观毒幻视角 · 奔跑跟拍 · 字幕插入 · 分割画面 · 极速推拉 · 超现实插入",
+        "grading": "暖黄/霓虹橙（阳光、毒品狂躁、印度暖光） · 脏绿/蓝紫（毒幻、末日、病态暗部）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/039.jpg",
+      "sourceHash": "4eefec873b7dfef8eddee9e488057f84c2db53a6ff9a4ab53a09e647c4471755"
+    },
+    {
+      "id": "builtin-ref-040",
+      "directorId": "040",
+      "nameZh": "约翰·麦克蒂尔南",
+      "nameEn": "John McTiernan",
+      "category": "霓虹黑色与赛博未来",
+      "nationality": "美国",
+      "era": "1986-2003",
+      "summary": "暗调动作中烟雾弥漫的硬汉剪影，潜艇钢蓝与丛林暗绿交织的硬核战场，爆炸暖橙撕裂烟雾阴影的80年代动作巅峰。",
+      "palette": [
+        "#1E3040",
+        "#1E2E1A",
+        "#2A2A2E",
+        "#C45020",
+        "#9C7860",
+        "#6B6448"
+      ],
+      "style": {
+        "lighting": "硬侧光+烟雾散射光，明暗分明的硬汉布光，实战质感 · 暗调钢蓝 · 丛林暗绿 · 烟雾烟灰 · 爆炸暖橙 · 硬汉汗光 · 军事卡其 · 热成像红 · 警灯红蓝 · 枪口焰 · 油汗质感",
+        "framing": "经典三幕式构景 · 低角度硬汉 · 烟雾弥漫纵深 · 热成像视角 · 手持战场感 · 轨道侧移跟拍 · 爆炸逆光剪影 · 封闭式空间压迫 · 军事地图俯拍 · 第一人称瞄准",
+        "grading": "暖橙/火光（爆炸、火焰、枪口焰） · 钢蓝/暗绿（夜战冷蓝+丛林绿暗，烟雾弥漫处呈烟灰）",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/040.jpg",
+      "sourceHash": "4f148106d885de365c6a053bf9880568296a68c0bbb2c271401a93bbb15ef83b"
+    },
+    {
+      "id": "builtin-ref-041",
+      "directorId": "041",
+      "nameZh": "泰伦斯·马力克",
+      "nameEn": "Terrence Malick",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "美国",
+      "era": "1973-至今",
+      "summary": "金色逆光、草地绿和天空蓝让人物融入流动自然。",
+      "palette": [
+        "#D4A574",
+        "#8B6F47",
+        "#2F4530",
+        "#E8D5B7",
+        "#C25A2A",
+        "#F5E6C8"
+      ],
+      "style": {
+        "lighting": "黄金时刻逆光、自然散射、镜头耀斑；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "漂浮跟随、低机位自然细节、广角远景；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "高光金暖、阴影青绿、肤色自然；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "HDR天空",
+          "棚拍逆光",
+          "过饱和绿色",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/041.jpg",
+      "sourceHash": "8fe9ca5d4d6b8d46a33cf28e1d3bba2102a34a5f009cc0cd08ecac3f2a54738d"
+    },
+    {
+      "id": "builtin-ref-042",
+      "directorId": "042",
+      "nameZh": "伊纳里图",
+      "nameEn": "Alejandro G. Iñárritu",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "墨西哥",
+      "era": "2000-至今",
+      "summary": "自然金、寒冷蓝与泥土黑把肉身置于极端环境。",
+      "palette": [
+        "#6B4423",
+        "#A87C50",
+        "#8B261A",
+        "#D9C4A3",
+        "#4A5D6B",
+        "#E8A84C"
+      ],
+      "style": {
+        "lighting": "自然逆光、火光、低温环境光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "贴身长镜、广角环境、连续移动；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低饱和冷环境，肤色和火光保留温度；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "旅游风景色",
+          "肤色灰死",
+          "无重量稳定器",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/042.jpg",
+      "sourceHash": "26b1430cc066511c460dd17103d7302814f22e10a0e113ed59c43255bc33b897"
+    },
+    {
+      "id": "builtin-ref-043",
+      "directorId": "043",
+      "nameZh": "阿方索·卡隆",
+      "nameEn": "Alfonso Cuarón",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "墨西哥",
+      "era": "1991-至今",
+      "summary": "长镜自然主义在灰白、土色与单一环境主色中保持现场感。",
+      "palette": [
+        "#D4A574",
+        "#B89968",
+        "#2C2C2C",
+        "#6B8E9A",
+        "#8B7355",
+        "#E8D5B7"
+      ],
+      "style": {
+        "lighting": "自然光、实景光、长镜曝光连续；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "复杂长镜、人物与环境同步变化；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "写实低饱和，主色随环境统一；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "炫彩LUT",
+          "切碎长动作",
+          "不连续曝光",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/043.jpg",
+      "sourceHash": "4fc5a52a66bc4f0164460ccecbecf5b4e941b76039bdb01d004044ae91044c66"
+    },
+    {
+      "id": "builtin-ref-044",
+      "directorId": "044",
+      "nameZh": "吉尔莫·德尔·托罗",
+      "nameEn": "Guillermo del Toro",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "墨西哥",
+      "era": "1993-至今",
+      "summary": "古金、血红、海洋青绿与潮湿黑让怪物童话既温暖又危险。",
+      "palette": [
+        "#3B220F",
+        "#B8860B",
+        "#1C1C1C",
+        "#D4A574",
+        "#8B4513",
+        "#F0E68C"
+      ],
+      "style": {
+        "lighting": "烛光、月光、潮湿反射、体积光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "童话对称、缓慢揭示、怪物细节；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "暖金对冷青绿，材质湿润，红色克制；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "糖果奇幻",
+          "干净塑料怪物",
+          "蓝光糊脸",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/044.jpg",
+      "sourceHash": "7cca256c7b988cf223d1479c54008ea8698747f60be48e6611ee3eab069106e9"
+    },
+    {
+      "id": "builtin-ref-045",
+      "directorId": "045",
+      "nameZh": "李安",
+      "nameEn": "Ang Lee",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "中国台湾 / 美国",
+      "era": "1991-至今",
+      "summary": "礼法秩序与压抑欲望通过自然景观、人物距离和材质显现",
+      "palette": [
+        "#C2A676",
+        "#5A6B4A",
+        "#8B7355",
+        "#E8D5B7",
+        "#3D4F3F",
+        "#D68C45"
+      ],
+      "style": {
+        "lighting": "柔和自然天光、室内窗光与克制月夜冷光；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "古典平衡构图、门窗层次与山水远景",
+        "grading": "竹青、瓦灰、木棕、丝绸白与少量朱红；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/045.jpg",
+      "sourceHash": "2a1d016208dc61731b3e686b14867299c8c3787eb1f9f5ec45cb64ab2857c2f1"
+    },
+    {
+      "id": "builtin-ref-046",
+      "directorId": "046",
+      "nameZh": "巴里·詹金斯",
+      "nameEn": "Barry Jenkins",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "美国",
+      "era": "2008-至今",
+      "summary": "月夜蓝、紫黑与温暖肤色让亲密关系在暗处仍有触感。",
+      "palette": [
+        "#C68642",
+        "#3A2E5F",
+        "#8B5A2B",
+        "#D4A574",
+        "#2E5E4E",
+        "#E8C99B"
+      ],
+      "style": {
+        "lighting": "柔软侧光、彩色夜光、皮肤轮廓光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "贴近面部、流动圆弧、触觉特写；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "蓝色阴影丰富，肤色不被吞没；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "肤色发灰",
+          "全屏紫蓝",
+          "商业美颜",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/046.jpg",
+      "sourceHash": "1a145b0e5a94668b9b15559bbfb81ff1d8f295b75939a60d0579a1ff9439cc4c"
+    },
+    {
+      "id": "builtin-ref-047",
+      "directorId": "047",
+      "nameZh": "史蒂夫·麦奎因",
+      "nameEn": "Steve McQueen",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "英国",
+      "era": "2008-至今",
+      "summary": "油画般的暖暗肤色在历史的重量中静默，克制的镜头里苦难与尊严在同一束光中并存。",
+      "palette": [
+        "#3D2817",
+        "#8B6239",
+        "#6B4423",
+        "#B8860B",
+        "#2C2418",
+        "#D4A574"
+      ],
+      "style": {
+        "lighting": "painterly side lighting, natural available light, warm window bounce · warm brown skin tones · ochre historical palette · painterly chiaroscuro · deep umber shadows · honey gold highlights · earth red soil · muted desaturated color · natural daylight realism",
+        "framing": "painterly composition · long static take · close-up endurance · natural framing · shallow depth of field isolation · handheld urgency · historical tableaux · intimate suffering",
+        "grading": "ochre gold / honey amber · warm brown-black / deep umber (never cool)",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/047.jpg",
+      "sourceHash": "1d66761d87ec40f93ac6ed44f490ac8661f5906498273d56573e2b4931692999"
+    },
+    {
+      "id": "builtin-ref-048",
+      "directorId": "048",
+      "nameZh": "安德烈·阿诺德",
+      "nameEn": "Andrea Arnold",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "英国",
+      "era": "2006-至今",
+      "summary": "手持自然光与金色黄昏包裹的底层青春，粗粝纪实里渗出亲密诗意。",
+      "palette": [
+        "#8B7355",
+        "#C9A24A",
+        "#5A6B4A",
+        "#E8C090",
+        "#4A4A44",
+        "#D97A3C"
+      ],
+      "style": {
+        "lighting": "natural daylight, golden hour side light, handheld documentary style · golden hour amber · natural earth tones · moorland heather green · council estate grey · skin tone warmth · overcast soft daylight · firelight orange · wet pavement sheen",
+        "framing": "handheld cinéma vérité · golden hour natural light · tight close-up intimacy · aspect ratio 4:3 · shallow depth of field · dirty frame · natural location · unscripted movement",
+        "grading": "golden amber / warm yellow · earthy brown-gray, no fill light",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/048.jpg",
+      "sourceHash": "389c38c6f5ffe5c82933d757ba6d81ebaa49233ba4510dc48dc0e3c9dec72f2c"
+    },
+    {
+      "id": "builtin-ref-049",
+      "directorId": "049",
+      "nameZh": "赵婷",
+      "nameEn": "Chloé Zhao",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "中国/美国",
+      "era": "2015-至今",
+      "summary": "真实地貌、非职业表演和流动生活在自然时间中互相倾听",
+      "palette": [
+        "#C4AE78",
+        "#8A7E66",
+        "#D9C8A0",
+        "#6B7366",
+        "#E8DCC4",
+        "#A68C6B"
+      ],
+      "style": {
+        "lighting": "黄金时刻、阴天漫射和实景火光；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "宽阔地貌远景与贴近人物的轻手持中景",
+        "grading": "沙土、旧车灰、牛仔蓝、落日金和夜火橙；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/049.jpg",
+      "sourceHash": "cb26cdf7753d5c7ff70860aeed4c68f5276c6075e3e73dc6e430986c49d73cec"
+    },
+    {
+      "id": "builtin-ref-050",
+      "directorId": "050",
+      "nameZh": "肖恩·贝克",
+      "nameEn": "Sean Baker",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "美国",
+      "era": "2004-至今",
+      "summary": "鲜艳廉价景观与边缘人物生存压力保持同一现实温度",
+      "palette": [
+        "#FF8C42",
+        "#F7C59F",
+        "#FFD166",
+        "#2E4057",
+        "#C73E1D",
+        "#E8A87C"
+      ],
+      "style": {
+        "lighting": "硬日光、城市实景光与廉价室内照明；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "人物高度广角、汽车旅馆走廊和街头轻手持",
+        "grading": "旅馆紫、泳池蓝、草绿、日落橙和混凝土灰；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/050.jpg",
+      "sourceHash": "1d08ad66c413dd73930b5d5d83d2ac8bbac9d409c901df30968eaefc0f5e7881"
+    },
+    {
+      "id": "builtin-ref-051",
+      "directorId": "051",
+      "nameZh": "肯·洛奇",
+      "nameEn": "Ken Loach",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "英国",
+      "era": "1967-至今",
+      "summary": "英国工人灰蓝与朴素暖灰构成日常底色，自然光纪实里流淌着社会主义者的温柔与愤怒。",
+      "palette": [
+        "#7A848C",
+        "#B5A893",
+        "#556B2F",
+        "#C9B896",
+        "#8C7A6B",
+        "#D4C5A9"
+      ],
+      "style": {
+        "lighting": "overcast natural light, soft window light, flat documentary style · british council grey · irish countryside green · overcast soft light · weathered wood brown · stone wall beige · NHS blue grey · faded union jack red · kitchen sink palette",
+        "framing": "documentary realism · natural window light · static medium shot · shallow depth of field · working class interiors · location shooting · non-professional actors · social realist composition",
+        "grading": "cool grey-blue / neutral white · warm brown-grey, lifted shadows",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/051.jpg",
+      "sourceHash": "a9bca713ed830c257011c11209b07eed8703229117d024bce890ba5cfebd256e"
+    },
+    {
+      "id": "builtin-ref-052",
+      "directorId": "052",
+      "nameZh": "沃尔特·塞勒斯",
+      "nameEn": "Walter Salles",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "巴西",
+      "era": "1998-至今",
+      "summary": "公路、家庭与拉丁美洲地景以人文写实连接私人历史",
+      "palette": [
+        "#C48A3A",
+        "#8B5A2B",
+        "#D4A855",
+        "#5A6B3A",
+        "#E8C68A",
+        "#6B4A3A"
+      ],
+      "style": {
+        "lighting": "自然日光、车窗光与黄金时刻，避免过分唯美",
+        "framing": "流动跟拍、车内关系和宽阔地景，运动有旅程方向",
+        "grading": "尘土黄、植物绿、天蓝与暖肤色，胶片式柔和对比",
+        "avoid": [
+          "旅游宣传",
+          "浓艳热带色",
+          "无动机航拍"
+        ]
+      },
+      "thumbnail": "references/thumbs/052.jpg",
+      "sourceHash": "23332d9d87323003fa3a96e493bc78e3a535c26c57a49ebdd3b69cabcae9de96"
+    },
+    {
+      "id": "builtin-ref-053",
+      "directorId": "053",
+      "nameZh": "史蒂文·斯皮尔伯格",
+      "nameEn": "Steven Spielberg",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "美国",
+      "era": "1971-至今",
+      "summary": "清晰轮廓、暖家庭光与冷危险空间形成可读性极强的视觉叙事。",
+      "palette": [
+        "#FFD080",
+        "#B85C28",
+        "#2C3E55",
+        "#8A7A5C",
+        "#E8D4A8",
+        "#4A443A"
+      ],
+      "style": {
+        "lighting": "强逆光、轮廓光、烟雾光束；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "低机位儿童视角、清楚揭示、动机推镜；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "暖家庭对冷冒险，高光有光晕；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "全程金蓝",
+          "无轮廓暗场",
+          "炫技镜头",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/053.jpg",
+      "sourceHash": "7cc14674ff174d1efa76c15471f8309bc6679af9e6a03863772740b10503666f"
+    },
+    {
+      "id": "builtin-ref-054",
+      "directorId": "054",
+      "nameZh": "乔治·卢卡斯",
+      "nameEn": "George Lucas",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "美国",
+      "era": "1971-至今",
+      "summary": "太空歌剧色与沙漠双日落交织的史诗暖调，用光剑与原力点燃一代人的星际童年。",
+      "palette": [
+        "#E8A954",
+        "#C25A2A",
+        "#2A3A4C",
+        "#7A6448",
+        "#D4C3A0",
+        "#4A4035"
+      ],
+      "style": {
+        "lighting": "warm desert sun, dual sunset rim light, practical source lighting · tatooine desert gold · binary sunset orange · deep space navy blue · jedi robe brown · sith lightsaber red · coruscant city gold · hoth ice blue · endor forest green",
+        "framing": "silent film composition · wipe transitions · low angle hero reveal · epic wide establishing · binary sunset framing · lightsaber glow practical · cockpit point of view · horizon line composition",
+        "grading": "warm golden orange / sand yellow · deep blue-purple space shadow",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/054.jpg",
+      "sourceHash": "17797e53cbe4e1f4a41d5e4b337af501a5ed17d9b79d14788c0dcd2e70658ae8"
+    },
+    {
+      "id": "builtin-ref-055",
+      "directorId": "055",
+      "nameZh": "徐克",
+      "nameEn": "Tsui Hark",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "中国香港",
+      "era": "1979-至今",
+      "summary": "历史空间、工业现代性和群体运动在高速奇观中碰撞",
+      "palette": [
+        "#C8964A",
+        "#7A3B1F",
+        "#2D3A2E",
+        "#E8D5A8",
+        "#5C5448",
+        "#D6B98A"
+      ],
+      "style": {
+        "lighting": "硬侧光、烟尘、火光和变化迅速的自然光；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "广角群像、斜线建筑和多层前景组织复杂动作",
+        "grading": "木棕、布蓝、工业黑、火橙和旗帜红；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/055.jpg",
+      "sourceHash": "152c73155762a6ba4d8c258569fa594fae6b3693df685d1a5cfab9451440e775"
+    },
+    {
+      "id": "builtin-ref-056",
+      "directorId": "056",
+      "nameZh": "乔·赖特",
+      "nameEn": "Joe Wright",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "英国",
+      "era": "2000-至今",
+      "summary": "金色长镜头与田园柔光交织的古典油画质感，英国文学的诗意影像化。",
+      "palette": [
+        "#D4A574",
+        "#6B8E4E",
+        "#8B4513",
+        "#C9B896",
+        "#4A6741",
+        "#9E7B5E"
+      ],
+      "style": {
+        "lighting": "golden hour long take, soft pastoral diffused light, classical painting chiaroscuro · golden hour wheat field · pastoral green meadow · walnut wood interior · cream skin tones · english country garden · candlelight amber · dusty window light · oil painting palette",
+        "framing": "long tracking take · fluid camera movement · symmetrical framing · painterly composition · depth through doorways · low-angle romantic · dancing camera · period costume detail",
+        "grading": "warm honey gold / butter yellow · deep forest green / umber brown",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/056.jpg",
+      "sourceHash": "ede18482d10aaa0a45d5b1612710b41cd997ea7353b4b6de910a36776bb04036"
+    },
+    {
+      "id": "builtin-ref-057",
+      "directorId": "057",
+      "nameZh": "凯瑞·福永",
+      "nameEn": "Cary Fukunaga",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "美国",
+      "era": "2006-至今",
+      "summary": "暖土战地与金色非洲交织的优雅暴力，在荒凉中开出的诗意美学。",
+      "palette": [
+        "#B8864A",
+        "#8B5A2B",
+        "#3D5A3D",
+        "#D4B896",
+        "#5C4033",
+        "#C9A26A"
+      ],
+      "style": {
+        "lighting": "golden hour desert light, soft dust diffusion, naturalism with poetic framing · desert sand ochre · burnt earth brown · swamp moss green · golden african sunset · warm dust haze · blood orange violence · teal-green shadows · natural skin warmth",
+        "framing": "long tracking shots · elegant slow pan · symmetrical violence · low angle heroic · silhouette against sunset · dust particles in light · depth through doorways · lingering wide shots",
+        "grading": "warm ochre / golden desert · deep umber / swamp teal",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/057.jpg",
+      "sourceHash": "3aa24271df69fa9e4da3d040112d0b3197f28035b37a4f5a12b3594089080dcc"
+    },
+    {
+      "id": "builtin-ref-058",
+      "directorId": "058",
+      "nameZh": "罗杰·迪金斯",
+      "nameEn": "Roger Deakins",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "英国",
+      "era": "1973-至今",
+      "summary": "自然光大师的剪影窗光与雾蓝暖黄，精准如古典绘画的光影哲学。",
+      "palette": [
+        "#6B7B8C",
+        "#C49A5C",
+        "#2A2E33",
+        "#D9CDB8",
+        "#4A5568",
+        "#8B6F47"
+      ],
+      "style": {
+        "lighting": "natural window light, precise silhouette framing, foggy blue-grey diffusion · foggy slate blue · amber tungsten warm · charcoal deep shadow · parchment skin tone · desert sand gold · cyberpunk neon blue · window rim light · natural daylight precision",
+        "framing": "precision framing · natural window light · foggy atmosphere · silhouette against light · long takes (1917) · negative space · geometric composition · painterly chiaroscuro",
+        "grading": "warm amber gold / pale cream · cool slate blue / deep charcoal",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/058.jpg",
+      "sourceHash": "26abbbcc6a38b9c5706ab5f7f0c291c9a08f92e38c3018e2a98c56502fd7368b"
+    },
+    {
+      "id": "builtin-ref-059",
+      "directorId": "059",
+      "nameZh": "卢贝兹基",
+      "nameEn": "Emmanuel Lubezki",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "墨西哥",
+      "era": "1990-至今",
+      "summary": "自然光长镜头与黄金时刻的呼吸感，光影如生命般流动的诗意影像。",
+      "palette": [
+        "#E6B86A",
+        "#4A6B5C",
+        "#2E3138",
+        "#D9C2A0",
+        "#6B8E9A",
+        "#9B7E5C"
+      ],
+      "style": {
+        "lighting": "natural light only, golden hour magic hour, soft overcast diffusion · golden hour sunrise · tundra moss green · frosty blue-grey · warm skin tones · earth ochre brown · dawn twilight purple · firelight orange · snowy white purity",
+        "framing": "long continuous take · 360-degree camera movement · natural light only · golden hour magic hour · handheld intimacy · wide-angle immersion · breathing camera · nature as character",
+        "grading": "golden amber / sunrise orange · cool forest green / blue-grey",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/059.jpg",
+      "sourceHash": "92fb784d681d2d8e6f1ea106106689de848955827e5d9f343e45f13901f73e97"
+    },
+    {
+      "id": "builtin-ref-060",
+      "directorId": "060",
+      "nameZh": "安东尼·明格拉",
+      "nameEn": "Anthony Minghella",
+      "category": "大地暖调与自然光诗意",
+      "nationality": "英国",
+      "era": "1978-2008",
+      "summary": "沙漠金暖与柔光回忆交织的史诗浪漫，文学改编的影像诗人。",
+      "palette": [
+        "#D4A76A",
+        "#8B6914",
+        "#5C4A3D",
+        "#E8D4B0",
+        "#6B7A5A",
+        "#A0673D"
+      ],
+      "style": {
+        "lighting": "golden desert haze, soft memory diffusion, romantic natural light · sahara desert gold · tuscan olive green · soft cream memory · terracotta warm red · honey amber sunset · dusty golden haze · warm skin tones · literary romantic palette",
+        "framing": "sweeping desert vistas · soft focus memory · romantic close-up · period costume detail · window light portrait · epic landscape framing · slow dissolve transition · mirrored reflections",
+        "grading": "warm honey gold / sand amber · umber brown / olive green",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/060.jpg",
+      "sourceHash": "3c4fe37392794f299ce44308d76eb183d4fdaa83aa892f6cc8c41c737ab1a9ec"
+    },
+    {
+      "id": "builtin-ref-061",
+      "directorId": "061",
+      "nameZh": "塔可夫斯基",
+      "nameEn": "AndreiTarkovsky",
+      "category": "极简冷构与静观长镜",
+      "nationality": "俄罗斯",
+      "era": "1932-1986",
+      "summary": "苔绿、锈褐、水银灰和雾白让时间沉积在水、墙与废墟上。",
+      "palette": [
+        "#4A5D52",
+        "#6B7B6E",
+        "#8B9A8D",
+        "#C4B8A3",
+        "#5A5248",
+        "#2D3A34"
+      ],
+      "style": {
+        "lighting": "漫射天光、火光、水面反射；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "缓慢长镜、前后景层次、物质运动；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低饱和、湿润中间调、轻颗粒；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "鲜艳科幻霓虹",
+          "速切",
+          "干净塑料废墟",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/061.jpg",
+      "sourceHash": "b8ad1c817d0e4eaad3f5b2083cf17475ff6819238d09ee8d988c4c02eb8f0494"
+    },
+    {
+      "id": "builtin-ref-062",
+      "directorId": "062",
+      "nameZh": "罗伯特·布列松",
+      "nameEn": "RobertBresson",
+      "category": "极简冷构与静观长镜",
+      "nationality": "法国",
+      "era": "1901-1999",
+      "summary": "朴素灰、泥土和皮肤让手、物件与行动承担精神重量。",
+      "palette": [
+        "#E8E6E0",
+        "#B8B5AE",
+        "#8A8780",
+        "#5C5A55",
+        "#3A3835",
+        "#C9C2B2"
+      ],
+      "style": {
+        "lighting": "无炫技自然光，方向清楚；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "手部特写、动作片段、克制固定镜；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低饱和低修饰，声音补全画外；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "戏剧红光",
+          "漂亮逆光",
+          "表演夸张",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/062.jpg",
+      "sourceHash": "25768cdfbae7e5d7348cd9c937832e83eb737c637e443de42bde29f38cf978ed"
+    },
+    {
+      "id": "builtin-ref-063",
+      "directorId": "063",
+      "nameZh": "安哲罗普洛斯",
+      "nameEn": "TheoAngelopoulos",
+      "category": "极简冷构与静观长镜",
+      "nationality": "希腊",
+      "era": "1935-2012",
+      "summary": "长镜头雾灰、历史废墟、边境冷调、时间雕塑",
+      "palette": [
+        "#7D8A8F",
+        "#5D6B70",
+        "#9DA8AB",
+        "#B8B09E",
+        "#4A5558",
+        "#C9C4B5"
+      ],
+      "style": {
+        "lighting": "阴散射光 · 雾灰蓝调 · 希腊冷光 · 废墟色调 · 冬季灰白 · 阴天气氛",
+        "framing": "超长镜头 · 横向移动 · 废墟构图 · 边境意象 · 雨雪天气",
+        "grading": "雾气弥漫 · 黄昏微光 · 中高对比 · 冷调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/063.jpg",
+      "sourceHash": "0d750769cc01152a520d1c640e44e36ffb21d9de210c88df27a877d23c4bc856"
+    },
+    {
+      "id": "builtin-ref-064",
+      "directorId": "064",
+      "nameZh": "贝拉·塔尔",
+      "nameEn": "BelaTarr",
+      "category": "极简冷构与静观长镜",
+      "nationality": "匈牙利",
+      "era": "1955-",
+      "summary": "黑白长镜把泥、风、墙和人的疲惫压成末世质地。",
+      "palette": [
+        "#2A2A2A",
+        "#5A5A5A",
+        "#8A8A8A",
+        "#B5B5B5",
+        "#D6D6D6",
+        "#151515"
+      ],
+      "style": {
+        "lighting": "阴天漫射、低冬日光、风中变化；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "极慢长镜、重复路径、深景运动；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "高质感黑白，灰阶分离，适度颗粒；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "彩色点缀",
+          "快切",
+          "纯黑堵死细节",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/064.jpg",
+      "sourceHash": "a3367e08c7e2d0a3dc82b72eeb37e0f73c3c96321f7c8d6f8d436851d10989cd"
+    },
+    {
+      "id": "builtin-ref-065",
+      "directorId": "065",
+      "nameZh": "蔡明亮",
+      "nameEn": "TsaiMing-liang",
+      "category": "极简冷构与静观长镜",
+      "nationality": "马来西亚/中国台湾",
+      "era": "1957-",
+      "summary": "霉绿、积水灰和病态荧光让城市身体处于缓慢腐蚀。",
+      "palette": [
+        "#5B6770",
+        "#8A959E",
+        "#3D474E",
+        "#7A8985",
+        "#B8C0C5",
+        "#2A3238"
+      ],
+      "style": {
+        "lighting": "长时间实景荧光和阴湿自然光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "固定长镜、空空间、人物缓慢进入离开；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "压低亮度和彩度，保留潮湿反光；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "洁净极简",
+          "明快糖果色",
+          "快速蒙太奇",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/065.jpg",
+      "sourceHash": "e942f48f47dbbb741e3290a23d83378a86bd5946ec5382bd315297499b659d83"
+    },
+    {
+      "id": "builtin-ref-066",
+      "directorId": "066",
+      "nameZh": "安东尼奥尼",
+      "nameEn": "MichelangeloAntonioni",
+      "category": "极简冷构与静观长镜",
+      "nationality": "意大利",
+      "era": "1912-2007",
+      "summary": "工业灰与被人工染色的绿红暴露现代空间的情绪污染。",
+      "palette": [
+        "#8A9098",
+        "#B4B0A8",
+        "#5C6672",
+        "#D4CFC4",
+        "#E84A5F",
+        "#3A424C"
+      ],
+      "style": {
+        "lighting": "阴天光、工业雾、孤立色面；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "建筑远景、人物偏置、缓慢横移；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "整体低饱和，单一人工色突显；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "多彩霓虹",
+          "暖黄怀旧",
+          "构图过满",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/066.jpg",
+      "sourceHash": "a1cdd1becd6371b037302855f4d1b2995795b5b069d4e61344d18f32893295db"
+    },
+    {
+      "id": "builtin-ref-067",
+      "directorId": "067",
+      "nameZh": "考里斯马基",
+      "nameEn": "AkiKaurismaki",
+      "category": "极简冷构与静观长镜",
+      "nationality": "芬兰",
+      "era": "1957-",
+      "summary": "工人阶层极简寓言以纯净原色和死板幽默成立",
+      "palette": [
+        "#4A6B8A",
+        "#8B9DAF",
+        "#C4B896",
+        "#6B7D8E",
+        "#D4C8A8",
+        "#2E4A66"
+      ],
+      "style": {
+        "lighting": "硬质侧光、夜间霓虹与室内实用灯，明暗边界清楚",
+        "framing": "固定中景、正面构图和简洁进出画，拒绝解释性覆盖",
+        "grading": "钴蓝、番茄红、芥末黄与煤黑，原色点到为止",
+        "avoid": [
+          "柔美逆光",
+          "复杂运镜",
+          "综合色滤镜"
+        ]
+      },
+      "thumbnail": "references/thumbs/067.jpg",
+      "sourceHash": "e72860366811b99b50372aafabc4db2a4e1ca5c32d9c396c3161b8a9dd4f10f9"
+    },
+    {
+      "id": "builtin-ref-068",
+      "directorId": "068",
+      "nameZh": "布鲁诺·杜蒙",
+      "nameEn": "BrunoDumont",
+      "category": "极简冷构与静观长镜",
+      "nationality": "法国",
+      "era": "1958-",
+      "summary": "荒凉北法景观、身体喜剧与宗教式肃穆并置",
+      "palette": [
+        "#7A8690",
+        "#5A6670",
+        "#9DA5AC",
+        "#8B8378",
+        "#B8B0A4",
+        "#3A424A"
+      ],
+      "style": {
+        "lighting": "阴天冷光、硬日光和室内低照度，肤色不美化",
+        "framing": "固定远景压缩人物，突然切入笨拙近景，地平线承担戏剧",
+        "grading": "灰绿、泥土褐、冷蓝和苍白肤色，压低饱和度",
+        "avoid": [
+          "精致时尚",
+          "顺滑商业运镜",
+          "浪漫化乡野"
+        ]
+      },
+      "thumbnail": "references/thumbs/068.jpg",
+      "sourceHash": "874db4ddefd844f8c1322f01b7e12929e3dd464e34e0c34c098fa93685f9b957"
+    },
+    {
+      "id": "builtin-ref-069",
+      "directorId": "069",
+      "nameZh": "菲利普·加瑞尔",
+      "nameEn": "PhilippeGarrel",
+      "category": "极简冷构与静观长镜",
+      "nationality": "法国",
+      "era": "1948-",
+      "summary": "黑白亲密、60年代余韵、巴黎冷调、爱情哲学",
+      "palette": [
+        "#303030",
+        "#707070",
+        "#A0A0A0",
+        "#D0D0D0",
+        "#505050",
+        "#181818"
+      ],
+      "style": {
+        "lighting": "高反差黑白 · 高反差黑白 · 60年代质感 · 巴黎灰调 · 室内光影 · 颗粒胶片",
+        "framing": "黑白影像 · 室内对话 · 巴黎公寓 · 人物特写 · 镜面反射",
+        "grading": "窗光侧照 · 室内柔光 · 中高对比 · 冷调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/069.jpg",
+      "sourceHash": "aceb4be6d1244706f98e2b26db8a8e58cbcfe30b46412b827f3a0751735ae485"
+    },
+    {
+      "id": "builtin-ref-070",
+      "directorId": "070",
+      "nameZh": "凯莉·雷查德",
+      "nameEn": "KellyReichardt",
+      "category": "极简冷构与静观长镜",
+      "nationality": "美国",
+      "era": "1964-",
+      "summary": "美国西北部劳动、地景与沉默关系以微小动作积累情感",
+      "palette": [
+        "#6B7D6B",
+        "#8B9A8B",
+        "#A89F8A",
+        "#4A5A4A",
+        "#C4BCA8",
+        "#3A4A3A"
+      ],
+      "style": {
+        "lighting": "阴天漫射光、林间自然光和室内低照度",
+        "framing": "稳定中远景、侧面行走和手工劳动细节，节奏耐心",
+        "grading": "苔绿、泥褐、雾蓝与旧布灰，低饱和胶片感",
+        "avoid": [
+          "壮阔西部英雄感",
+          "金色滤镜",
+          "快速情节化"
+        ]
+      },
+      "thumbnail": "references/thumbs/070.jpg",
+      "sourceHash": "c28a858802a523ae30ac84dd9eefb016f724bc7f6423c731e3b0370ef8d7050f"
+    },
+    {
+      "id": "builtin-ref-071",
+      "directorId": "071",
+      "nameZh": "拉夫·迪亚兹",
+      "nameEn": "LavDiaz",
+      "category": "极简冷构与静观长镜",
+      "nationality": "菲律宾",
+      "era": "1958-",
+      "summary": "殖民历史与私人命运被极长时段和黑白地景承载",
+      "palette": [
+        "#1A1A1A",
+        "#4A4A4A",
+        "#7A7A7A",
+        "#AAAAAA",
+        "#D4D4D4",
+        "#0A0A0A"
+      ],
+      "style": {
+        "lighting": "自然光、深黑与高亮天空，允许低照度持续存在",
+        "framing": "固定超长镜、远景群像和极少运动，让时间成为构图",
+        "grading": "黑白银盐层次或极低饱和，保留雾气和湿度",
+        "avoid": [
+          "快节奏摘要",
+          "装饰性慢镜",
+          "商业黑白"
+        ]
+      },
+      "thumbnail": "references/thumbs/071.jpg",
+      "sourceHash": "6c6ded6079924c014620c527f5b04e8d3b0f7b7277f0527104c2929614c47bab"
+    },
+    {
+      "id": "builtin-ref-072",
+      "directorId": "072",
+      "nameZh": "沙鲁纳斯·巴塔斯",
+      "nameEn": "SharunasBartas",
+      "category": "极简冷构与静观长镜",
+      "nationality": "立陶宛",
+      "era": "1964-",
+      "summary": "波罗的海冷灰、荒原孤寂、东欧静默、极简叙事",
+      "palette": [
+        "#7D8A94",
+        "#5D6A74",
+        "#9DA8B0",
+        "#8B8578",
+        "#B8B0A4",
+        "#3A4450"
+      ],
+      "style": {
+        "lighting": "阴散射光 · 波罗的海灰 · 东欧冷调 · 荒原色调 · 冬日灰白 · 雾蒙蒙",
+        "framing": "荒原风景 · 人物渺小 · 波罗的海 · 战争废墟 · 静默对峙",
+        "grading": "波罗的海雾 · 冬日冷光 · 中高对比 · 冷调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/072.jpg",
+      "sourceHash": "36ef7dc96ce2563e7103aa8ded53cff2089b7a714e0e768291a63d76272ddd94"
+    },
+    {
+      "id": "builtin-ref-073",
+      "directorId": "073",
+      "nameZh": "贾樟柯",
+      "nameEn": "JiaZhangke",
+      "category": "极简冷构与静观长镜",
+      "nationality": "中国",
+      "era": "1970-",
+      "summary": "工业灰、江水绿和县城霓虹记录现代化留下的痕迹。",
+      "palette": [
+        "#6B7A8A",
+        "#8B8378",
+        "#B8A99A",
+        "#4A5666",
+        "#D4A058",
+        "#3A4250"
+      ],
+      "style": {
+        "lighting": "阴天漫射光与简陋实景灯；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "固定远观、缓慢横移、人物穿越真实空间；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低饱和、轻雾、保留脏色差；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "精致商业调色",
+          "假复古黄",
+          "过度虚化背景",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/073.jpg",
+      "sourceHash": "c72b0f2870f6efd0bf9062e9cd62e3923558b5d067f650cd47423e7da2b99605"
+    },
+    {
+      "id": "builtin-ref-074",
+      "directorId": "074",
+      "nameZh": "达内兄弟",
+      "nameEn": "DardenneBrothers",
+      "category": "极简冷构与静观长镜",
+      "nationality": "比利时",
+      "era": "1951-/1954-",
+      "summary": "手持跟拍、比利时灰绿、底层纪实、道德困境",
+      "palette": [
+        "#6B7B6B",
+        "#8B8378",
+        "#5A6A5A",
+        "#9DA090",
+        "#B8B0A0",
+        "#3A4A3A"
+      ],
+      "style": {
+        "lighting": "自然光写实 · 比利时灰绿 · 工业色调 · 自然光 · 水泥质感 · 冷调",
+        "framing": "手持跟拍 · 近景特写 · 工业区 · 社会服务 · 自行车",
+        "grading": "室内弱光 · 工业冷光 · 中高对比 · 冷调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/074.jpg",
+      "sourceHash": "dbd4b7c8724b4a85aff4dee0e0c8dd4a58a0f14096cac1d13e0b61d505f16492"
+    },
+    {
+      "id": "builtin-ref-075",
+      "directorId": "075",
+      "nameZh": "拉斯·冯·提尔",
+      "nameEn": "LarsvonTrier",
+      "category": "极简冷构与静观长镜",
+      "nationality": "丹麦",
+      "era": "1956-",
+      "summary": "冷蓝自然、病态绿与突发炽红把情绪推向极端。",
+      "palette": [
+        "#5A7A6A",
+        "#7A8A7A",
+        "#8B7B6B",
+        "#3A5A4A",
+        "#A09A8A",
+        "#2A4A3A"
+      ],
+      "style": {
+        "lighting": "手持自然光与高度风格化慢镜并置；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "贴身手持、极慢升格、冲突性切换；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "冷蓝压低饱和，红色只在创伤节点；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "MV式漂亮慢镜",
+          "美颜",
+          "颜色无情绪因果",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/075.jpg",
+      "sourceHash": "11bcb56326e6a2b912ce02a152620af35cf07bf7d47f55b8f86373b63e23906c"
+    },
+    {
+      "id": "builtin-ref-076",
+      "directorId": "076",
+      "nameZh": "温特伯格",
+      "nameEn": "ThomasVinterberg",
+      "category": "极简冷构与静观长镜",
+      "nationality": "丹麦",
+      "era": "1969-",
+      "summary": "Dogme纪实、丹麦冷灰、手持亲密、群体压力",
+      "palette": [
+        "#7A8A9A",
+        "#9A8A7A",
+        "#5A6A7A",
+        "#B8A898",
+        "#D4C8B8",
+        "#3A4A5A"
+      ],
+      "style": {
+        "lighting": "自然光为主 · 丹麦冷调 · Dogme质感 · 自然光 · 室内暖光 · 真实感",
+        "framing": "手持跟拍 · 室内空间 · 家庭聚会 · 小镇社区 · 群像表演",
+        "grading": "室内暖光 · 手持跟拍 · 中高对比 · 冷调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/076.jpg",
+      "sourceHash": "311fa050c84c92990a4ad7156683a1c2649ebe0dcbd689efef09061f0d4724e7"
+    },
+    {
+      "id": "builtin-ref-077",
+      "directorId": "077",
+      "nameZh": "罗伊·安德森",
+      "nameEn": "RoyAndersson",
+      "category": "极简冷构与静观长镜",
+      "nationality": "瑞典",
+      "era": "1943-",
+      "summary": "苍白静止的社会舞台里，人物以微小荒诞暴露生存困境",
+      "palette": [
+        "#8AA898",
+        "#A8B8A8",
+        "#6A8878",
+        "#C8C0B0",
+        "#B8A898",
+        "#5A7868"
+      ],
+      "style": {
+        "lighting": "无方向柔光覆盖整间布景，阴影极弱",
+        "framing": "正面固定大全景、深焦层次和舞台式群体调度",
+        "grading": "灰米、粉灰、烟绿和病态蓝，整体低饱和低反差",
+        "avoid": [
+          "动态摄影",
+          "艳丽高饱和",
+          "自然主义阳光"
+        ]
+      },
+      "thumbnail": "references/thumbs/077.jpg",
+      "sourceHash": "9a3e962e8679fd3b925b474eca85cd42f774d60370455e4d1bb00c0858991a6d"
+    },
+    {
+      "id": "builtin-ref-078",
+      "directorId": "078",
+      "nameZh": "王兵",
+      "nameEn": "WangBing",
+      "category": "极简冷构与静观长镜",
+      "nationality": "中国",
+      "era": "1967-",
+      "summary": "纪实长镜头、工业废墟灰、时间重量、工人史诗",
+      "palette": [
+        "#6A6A60",
+        "#4A4A42",
+        "#8A8A7A",
+        "#B8A888",
+        "#3A3A32",
+        "#AAA088"
+      ],
+      "style": {
+        "lighting": "自然光纪实 · 工业锈色 · 工厂灰调 · 纪实质感 · 煤黑色 · 水泥色",
+        "framing": "长镜头纪实 · 工业废墟 · 工人空间 · 手持跟拍 · 巨型工厂",
+        "grading": "工厂暗光 · 室外天光 · 中高对比 · 冷调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/078.jpg",
+      "sourceHash": "16d57ae56536afc04d66f40ce0a8a66fd1a7127cd3a9445f56b966efbf3d22f1"
+    },
+    {
+      "id": "builtin-ref-079",
+      "directorId": "079",
+      "nameZh": "卡洛斯·雷加达斯",
+      "nameEn": "CarlosReygadas",
+      "category": "极简冷构与静观长镜",
+      "nationality": "墨西哥",
+      "era": "1971-",
+      "summary": "宗教、欲望与自然秩序以长镜和强烈物质感形成形而上冲击",
+      "palette": [
+        "#7A8A7A",
+        "#9A9080",
+        "#5A6A5A",
+        "#B8A890",
+        "#D4C8A8",
+        "#3A4A3A"
+      ],
+      "style": {
+        "lighting": "极端自然光、黎明暮色和深夜低照度，接受高反差",
+        "framing": "宽银幕静观、缓慢横移和身体完整动作，地景具压迫性",
+        "grading": "土灰、乳白、植物绿和血肉暖色，厚重胶片层次",
+        "avoid": [
+          "唯美灵性滤镜",
+          "快速覆盖",
+          "干净数码感"
+        ]
+      },
+      "thumbnail": "references/thumbs/079.jpg",
+      "sourceHash": "a71e7ccd60831fc52760f494640a7c37cc394d570b4d929e5991ef796ab433aa"
+    },
+    {
+      "id": "builtin-ref-080",
+      "directorId": "080",
+      "nameZh": "格斯·范·桑特",
+      "nameEn": "GusVanSant",
+      "category": "极简冷构与静观长镜",
+      "nationality": "美国",
+      "era": "1952-",
+      "summary": "极简自然光、太平洋西北冷灰、青春疏离、死亡主题",
+      "palette": [
+        "#7A8A8A",
+        "#9A9A8A",
+        "#5A6A6A",
+        "#B8B0A0",
+        "#D4CCBC",
+        "#3A4A4A"
+      ],
+      "style": {
+        "lighting": "自然光柔和 · 太平洋西北灰 · 自然光 · 雨雾质感 · 青春冷调 · 低饱和",
+        "framing": "长镜头静观 · 自然风景 · 青春身体 · 公路旅行 · 学校空间",
+        "grading": "西北雨雾 · 室内弱光 · 中高对比 · 冷调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/080.jpg",
+      "sourceHash": "0779da66a8db34fbe17ed4f6843a4f2fce5b2f2b8a804789514f0ea897b6a38c"
+    },
+    {
+      "id": "builtin-ref-081",
+      "directorId": "081",
+      "nameZh": "彼得·格林纳威",
+      "nameEn": "PeterGreenaway",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "英国",
+      "era": "1942-",
+      "summary": "绘画式红绿金与黑暗室内把人物变成权力和欲望的陈列品。",
+      "palette": [
+        "#C41E3A",
+        "#2E7D32",
+        "#FFFFFF",
+        "#FFD700",
+        "#1A237E",
+        "#4A0E1A"
+      ],
+      "style": {
+        "lighting": "顶光、烛光、画框式侧光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "严格对称、横向 tableaux、重复构图；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "深色华丽，金红绿分层，肤色雕塑化；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "现代清爽白光",
+          "随机手持",
+          "颜色发灰",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/081.jpg",
+      "sourceHash": "3659a804ed9682acd1a4c6a1d5875d1510686e05d3ac3b6a9d2a00428789fa7c"
+    },
+    {
+      "id": "builtin-ref-082",
+      "directorId": "082",
+      "nameZh": "费里尼",
+      "nameEn": "FedericoFellini",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "意大利",
+      "era": "1920-1993",
+      "summary": "马戏红、海滨蓝、奶油白与夜色黑把现实推向华丽梦游。",
+      "palette": [
+        "#E8E0D0",
+        "#D4A058",
+        "#8B0000",
+        "#2F4F4F",
+        "#DAA520",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "舞台光、日光与梦境柔光切换；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "流动群像、广角靠近、盛大调度；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "暖调奶油色，红蓝作戏剧点；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "极简冷灰",
+          "小清新滤镜",
+          "僵硬固定群像",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/082.jpg",
+      "sourceHash": "3dddd16289f713b06e7143bb313796b0118bddca6883875d1cfa0687d4f941ab"
+    },
+    {
+      "id": "builtin-ref-083",
+      "directorId": "083",
+      "nameZh": "维斯康蒂",
+      "nameEn": "LuchinoVisconti",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "意大利",
+      "era": "1906-1976",
+      "summary": "贵族金红、衰败华丽、威尼斯水光、歌剧式构图",
+      "palette": [
+        "#8B0000",
+        "#DAA520",
+        "#2F4F4F",
+        "#D2B48C",
+        "#4A0E1A",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "油画侧光 · 贵族金红 · 油画质感 · 威尼斯水色 · 烛光影调 · 丝绒质感",
+        "framing": "歌剧式构图 · 贵族空间 · 长镜头静观 · 家族群像 · 威尼斯水色",
+        "grading": "烛火暖调 · 宫殿光影 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/083.jpg",
+      "sourceHash": "857742785aa78d4725ba0c7c515de9d653852c4a8bed786770454843a13017af"
+    },
+    {
+      "id": "builtin-ref-084",
+      "directorId": "084",
+      "nameZh": "贝托鲁奇",
+      "nameEn": "BernardoBertolucci",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "意大利",
+      "era": "1941-2018",
+      "summary": "金褐、法西斯冷蓝和斜向阴影组成奢华而危险的历史欲望。",
+      "palette": [
+        "#B8860B",
+        "#8B0000",
+        "#CD853F",
+        "#2F4F4F",
+        "#F4A460",
+        "#3D2B1F"
+      ],
+      "style": {
+        "lighting": "百叶硬光、窗光、浓雾；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "斜线构图、流畅轨道、镜面空间；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "暖金与冷蓝对立，阴影有纹理；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "均匀平光",
+          "现代青橙",
+          "廉价复古黄",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/084.jpg",
+      "sourceHash": "629c32f69c5669d3a17a72b3a6b487a9b0b03253f25c05a29490eb9ee9478e59"
+    },
+    {
+      "id": "builtin-ref-085",
+      "directorId": "085",
+      "nameZh": "科波拉",
+      "nameEn": "FrancisFordCoppola",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "美国",
+      "era": "1939-",
+      "summary": "教父琥珀、木褐与深黑包裹权力，战争段落转向火焰与丛林绿。",
+      "palette": [
+        "#8B4513",
+        "#DAA520",
+        "#2F2F2F",
+        "#800000",
+        "#556B2F",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "低调顶侧光、窗光、火光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "稳定中景、门框权力构图、缓慢推近；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "暖暗中间调，黑位浓厚但保留眼神；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "橙色糊脸",
+          "纯黑无细节",
+          "花哨霓虹",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/085.jpg",
+      "sourceHash": "a9607eb1d122667eaac339915c9b144ac00ad8f7ed364dbc2c7f2f1a8cde190e"
+    },
+    {
+      "id": "builtin-ref-086",
+      "directorId": "086",
+      "nameZh": "张艺谋",
+      "nameEn": "ZhangYimou",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "中国",
+      "era": "1950-",
+      "summary": "一部电影锁定一套象征色，高纯度色块支配空间与人群。",
+      "palette": [
+        "#C41E3A",
+        "#FFD700",
+        "#228B22",
+        "#000000",
+        "#FFFFFF",
+        "#8B4513"
+      ],
+      "style": {
+        "lighting": "方向明确的自然光与仪式性顶光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "对称大全景、舞蹈式群体调度；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "主色纯度高，背景压低，材质丝绸化；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "多主色抢戏",
+          "随机霓虹",
+          "脏灰肤色",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/086.jpg",
+      "sourceHash": "2760e89b24842e2821b44ee911507317f247939208c43c6a6cd3db67b46714f0"
+    },
+    {
+      "id": "builtin-ref-087",
+      "directorId": "087",
+      "nameZh": "巴兹·鲁赫曼",
+      "nameEn": "BazLuhrmann",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "澳大利亚",
+      "era": "1962-",
+      "summary": "宝石红、舞台金、电光蓝与黑色把歌舞推成高速视觉盛宴。",
+      "palette": [
+        "#FF1493",
+        "#FFD700",
+        "#DC143C",
+        "#00CED1",
+        "#9400D3",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "舞台追光、彩灯、烟雾与闪光灯；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "快速推拉、旋转、蒙太奇、正面歌舞；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "高饱和高对比，金红主导，蓝作反差；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "灰暗写实",
+          "颜色混泥",
+          "无节奏慢镜",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/087.jpg",
+      "sourceHash": "a24eb6b29bf5fcfb4328272fd52ed5fdf15f92374cda5c98b9c543cfa07198be"
+    },
+    {
+      "id": "builtin-ref-088",
+      "directorId": "088",
+      "nameZh": "阿莫多瓦",
+      "nameEn": "PedroAlmodovar",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "西班牙",
+      "era": "1949-",
+      "summary": "番茄红、孔雀蓝、柠檬黄与暖肤色让情感直接占领空间。",
+      "palette": [
+        "#E30613",
+        "#FFB347",
+        "#4169E1",
+        "#32CD32",
+        "#FF69B4",
+        "#8B4513"
+      ],
+      "style": {
+        "lighting": "明亮室内光、阳光、彩色墙面反射；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "正面构图、流畅跟随、物件特写；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "饱满暖色，肤色健康，黑位柔和；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "脏灰压色",
+          "青橙大片感",
+          "冷淡极简",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/088.jpg",
+      "sourceHash": "8f2b13410039d9f30d155c1ac7f5a279097aebf81726a89130ccef8699744a45"
+    },
+    {
+      "id": "builtin-ref-089",
+      "directorId": "089",
+      "nameZh": "兰斯莫斯",
+      "nameEn": "YorgosLanthimos",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "希腊",
+      "era": "1973-",
+      "summary": "广角冷静空间、僵硬礼貌和残酷规则制造黑色寓言",
+      "palette": [
+        "#8B4513",
+        "#2F4F4F",
+        "#DAA520",
+        "#556B2F",
+        "#8B0000",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "冷白环境光、平直曝光与局部历史柔光；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "高低位广角、居中走廊和不舒适人物距离",
+        "grading": "医院白、冷灰、暗木、病绿和少量酒红；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/089.jpg",
+      "sourceHash": "68e83556ab3d0289c4c3a6515e19fd265ccb308744e96790141159634377dae3"
+    },
+    {
+      "id": "builtin-ref-090",
+      "directorId": "090",
+      "nameZh": "P·T·安德森",
+      "nameEn": "PaulThomasAnderson",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "美国",
+      "era": "1970-",
+      "summary": "70年代暖棕、胶片颗粒、油画光比、长镜头自由",
+      "palette": [
+        "#8B4513",
+        "#DAA520",
+        "#2F4F4F",
+        "#CD853F",
+        "#556B2F",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "侧光雕刻 · 70年代暖棕 · 胶片颗粒 · 油画光比 · 暖金侧光 · 复古色调",
+        "framing": "长镜头自由 · 群像调度 · 70年代质感 · 父子关系 · 美国梦",
+        "grading": "暖金柔光 · 自然窗光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/090.jpg",
+      "sourceHash": "ea9e311e5ac466dc21400290446736992ad5d5480799c8c0c6ff2eb66fe402f4"
+    },
+    {
+      "id": "builtin-ref-091",
+      "directorId": "091",
+      "nameZh": "保罗·范霍文",
+      "nameEn": "PaulVerhoeven",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "荷兰",
+      "era": "1938-",
+      "summary": "荷兰大胆、饱和欲望、暗红情色、讽刺暴力",
+      "palette": [
+        "#8B0000",
+        "#000080",
+        "#FFD700",
+        "#2F4F4F",
+        "#FF1493",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "高饱和色光 · 荷兰大胆色 · 暗红情色 · 科幻冷色 · 高饱和对比 · 暴力美学",
+        "framing": "大胆构图 · 情色暴力 · 讽刺社会 · 科幻未来 · 女性视角",
+        "grading": "霓虹夜色 · 夸张戏剧光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/091.jpg",
+      "sourceHash": "71f9bd3a7573c8229754893fceeb456f3a182a820c660da2d46700a0c6b14543"
+    },
+    {
+      "id": "builtin-ref-092",
+      "directorId": "092",
+      "nameZh": "德里克·贾曼",
+      "nameEn": "DerekJarman",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "英国",
+      "era": "1942-1994",
+      "summary": "浓烈单色实验、酷儿美学、绘画光影、先锋影像",
+      "palette": [
+        "#0000FF",
+        "#FF0000",
+        "#FFD700",
+        "#228B22",
+        "#FFFFFF",
+        "#000000"
+      ],
+      "style": {
+        "lighting": "单色滤镜 · 单色实验 · 高饱和滤镜 · 绘画光影 · 酷儿色彩 · 蓝白红",
+        "framing": "单色实验 · 投影拼贴 · 绘画质感 · 酷儿身体 · 花园意象",
+        "grading": "投影光线 · 烛光暖调 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/092.jpg",
+      "sourceHash": "ac346b34c77f07e13b1d71d335ff91b73b4eb95b09bbb1ffc448730a24ef2f80"
+    },
+    {
+      "id": "builtin-ref-093",
+      "directorId": "093",
+      "nameZh": "特伦斯·戴维斯",
+      "nameEn": "TerenceDavies",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "英国",
+      "era": "1945-2023",
+      "summary": "记忆柔光、古典油画调、利物浦灰金、诗意缓慢",
+      "palette": [
+        "#8B7355",
+        "#B8860B",
+        "#556B2F",
+        "#CD853F",
+        "#2F4F4F",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "柔光散射 · 油画暖调 · 利物浦灰金 · 记忆柔光 · 古典质感 · 低饱和暖色",
+        "framing": "缓慢长镜 · 记忆碎片 · 室内空间 · 利物浦风景 · 文学改编",
+        "grading": "窗光侧照 · 油画质感 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/093.jpg",
+      "sourceHash": "511a28e87e0a14a4feb432f2e7b6a6dd87e4a8ae18359ad30bf18967c64e1cee"
+    },
+    {
+      "id": "builtin-ref-094",
+      "directorId": "094",
+      "nameZh": "卢克雷西亚·马特尔",
+      "nameEn": "LucreciaMartel",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "阿根廷",
+      "era": "1966-",
+      "summary": "湿热黄绿、皮肤棕与昏暗室内让声音和画外空间持续发酵。",
+      "palette": [
+        "#6B8E23",
+        "#8B4513",
+        "#B8860B",
+        "#2F4F4F",
+        "#D2B48C",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "闷热自然光、昏暗实景灯；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "局部身体、偏置构图、画外声驱动；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "黄绿中间调，肤色保持湿热质感；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "旅游热带绿",
+          "美白",
+          "清爽高亮",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/094.jpg",
+      "sourceHash": "e511869acd1a9e5fb1a04eacba38219a27543ab5406b8ec9a3a3c1307d53d5c5"
+    },
+    {
+      "id": "builtin-ref-095",
+      "directorId": "095",
+      "nameZh": "汤姆·霍珀",
+      "nameEn": "TomHooper",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "英国",
+      "era": "1972-",
+      "summary": "广角畸变、油画柔光、英伦古典、对称构图",
+      "palette": [
+        "#8B4513",
+        "#DAA520",
+        "#4682B4",
+        "#556B2F",
+        "#CD853F",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "油画柔光 · 英伦古典色 · 油画暖调 · 历史质感 · 钢蓝与金 · 维多利亚色",
+        "framing": "广角畸变 · 对称构图 · 历史场景 · 人物特写 · 英伦古典",
+        "grading": "窗光侧照 · 蜡烛暖光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/095.jpg",
+      "sourceHash": "2dab0e81b01db2fdbe056c172af2e88b6c622857154f852e14428b682832140f"
+    },
+    {
+      "id": "builtin-ref-096",
+      "directorId": "096",
+      "nameZh": "陈凯歌",
+      "nameEn": "ChenKaige",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "中国",
+      "era": "1952-",
+      "summary": "土黄历史空间中以戏服红蓝和舞台金连接个人命运与时代。",
+      "palette": [
+        "#C41E3A",
+        "#FFD700",
+        "#191970",
+        "#228B22",
+        "#FFFFFF",
+        "#2F2F2F"
+      ],
+      "style": {
+        "lighting": "尘雾自然光与舞台暖光对照；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "纵深群像、舞台正面构图、克制推进；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "暖土中间调，红蓝局部浓烈；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "现代 LED 色",
+          "塑料古装",
+          "无层次暖黄",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/096.jpg",
+      "sourceHash": "26c3b98b8cd7bd04ae0d101667bcf72f61f32ee048c016752ad79b6c4faccd75"
+    },
+    {
+      "id": "builtin-ref-097",
+      "directorId": "097",
+      "nameZh": "张叔平",
+      "nameEn": "ZhangShuping",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "中国香港",
+      "era": "1953-",
+      "summary": "色彩叙事大师、浓饱和情绪、织物色彩、东方美学",
+      "palette": [
+        "#8B0000",
+        "#2E4A3E",
+        "#DAA520",
+        "#4A2C5A",
+        "#CD853F",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "柔光漫射 · 丝绒质感色 · 旗袍色彩 · 织物光泽 · 浓饱和情绪 · 60年代色",
+        "framing": "色彩即叙事 · 织物肌理 · 旗袍美学 · 空间色彩 · 香港记忆",
+        "grading": "色彩分层 · 织物光泽 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/097.jpg",
+      "sourceHash": "7bd8396924cc3dc282a9026ac0c109982196e76d1725f434138d4ae85bf10a86"
+    },
+    {
+      "id": "builtin-ref-098",
+      "directorId": "098",
+      "nameZh": "塞尔乔·莱昂内",
+      "nameEn": "SergioLeone",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "意大利",
+      "era": "1929-1989",
+      "summary": "西部金黄、极端特写、宽银幕史诗、时间凝固",
+      "palette": [
+        "#DAA520",
+        "#8B4513",
+        "#CD853F",
+        "#8B7355",
+        "#556B2F",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "烈日硬光 · 沙漠金黄 · 西部棕色 · 烈日色调 · 宽银幕色 · 尘土色",
+        "framing": "宽银幕史诗 · 极端特写 · 决斗构图 · 西部荒原 · 时间凝固",
+        "grading": "黄昏金光 · 侧光雕刻 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/098.jpg",
+      "sourceHash": "13837c31e415008ccda2b112658925ef3475dd0b712a1e7dd0654d25b769f21e"
+    },
+    {
+      "id": "builtin-ref-099",
+      "directorId": "099",
+      "nameZh": "侯孝贤",
+      "nameEn": "HouHsiao-hsien",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "中国台湾",
+      "era": "1947-",
+      "summary": "室内暗金、丝绸花色和远景自然色形成历史的静谧层次。",
+      "palette": [
+        "#5F7D6B",
+        "#8B7355",
+        "#A89F8A",
+        "#4A5D52",
+        "#CD853F",
+        "#2C3A32"
+      ],
+      "style": {
+        "lighting": "油灯、窗光与林间漫射光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "固定或极缓移动，深景多层调度；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低亮度暖金，彩色压在织物中；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "鲜亮宫斗色",
+          "快速推拉",
+          "扁平棚光",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/099.jpg",
+      "sourceHash": "1ddb3fa08ab7ba63c58f87eff951c1dc2dc7d512ba34912a57d5a53fd56c3c26"
+    },
+    {
+      "id": "builtin-ref-100",
+      "directorId": "100",
+      "nameZh": "萨姆·门德斯",
+      "nameEn": "SamMendes",
+      "category": "巴洛克华丽与浓墨重彩",
+      "nationality": "英国",
+      "era": "1965-",
+      "summary": "长镜头舞台、暗蓝郊区、英伦冷美、精密调度",
+      "palette": [
+        "#2C3E50",
+        "#8B4513",
+        "#7F8C8D",
+        "#DAA520",
+        "#556B2F",
+        "#1C1C1C"
+      ],
+      "style": {
+        "lighting": "舞台式布光 · 英伦冷蓝 · 舞台暖棕 · 战争灰调 · 郊区暗色 · 精确色彩",
+        "framing": "长镜头一镜到底 · 舞台空间感 · 家庭戏剧 · 战争史诗 · 英伦冷调",
+        "grading": "侧光雕刻 · 冷调自然光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/100.jpg",
+      "sourceHash": "b8da8840a1fc0e27188f3dc24e7fabf88e0a19d9a5d347f3951a8581cb83048f"
+    },
+    {
+      "id": "builtin-ref-101",
+      "directorId": "101",
+      "nameZh": "库布里克",
+      "nameEn": "StanleyKubrick",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国/英国",
+      "era": "1928-1999",
+      "summary": "精密对称与单一场景色逻辑把人置于冷静而宏大的系统。",
+      "palette": [
+        "#1A237E",
+        "#B71C1C",
+        "#212121",
+        "#FFD54F",
+        "#006064",
+        "#FFFFFF"
+      ],
+      "style": {
+        "lighting": "动机光严格，烛光或人工光源可见；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "中央透视、对称推进、稳定广角；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "高光受控、黑位干净、每场一套主色；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "泛用青橙",
+          "无意义浅景深",
+          "随意曝光",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/101.jpg",
+      "sourceHash": "88bbd9df2754db05d2827032542adff73c064657d8e7169c9156b87eca909732"
+    },
+    {
+      "id": "builtin-ref-102",
+      "directorId": "102",
+      "nameZh": "特瑞·吉列姆",
+      "nameEn": "TerryGilliam",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国/英国",
+      "era": "1940-",
+      "summary": "反乌托邦荒诞、广角畸变、拼贴超现实、脏乱诗意",
+      "palette": [
+        "#5D4037",
+        "#37474F",
+        "#FF6F00",
+        "#4A148C",
+        "#827717",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "低照度暖光 · 蒸汽朋克色 · 脏乱质感 · 高饱和点缀 · 拼贴色彩 · 橙紫对比",
+        "framing": "广角畸变 · 拼贴美学 · 脏乱空间 · 童话黑暗 · 机械装置",
+        "grading": "蒸汽朋克光 · 彩色色光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/102.jpg",
+      "sourceHash": "db341859f477b242932ac09a79bddc1f71eacd1395213b787cd61c1582abef58"
+    },
+    {
+      "id": "builtin-ref-103",
+      "directorId": "103",
+      "nameZh": "让-皮埃尔·热内",
+      "nameEn": "Jean-PierreJeunet",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "法国",
+      "era": "1953-",
+      "summary": "绿黄暖调、广角奇想、法式童话、物件迷恋",
+      "palette": [
+        "#33691E",
+        "#FF8F00",
+        "#8D6E63",
+        "#F57F17",
+        "#1B5E20",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "暖黄侧光 · 绿黄暖调 · 法式童话色 · 高饱和 · 暖金光线 · 绿色环境",
+        "framing": "广角奇想 · 物件特写 · 蒙太奇拼贴 · 法式街景 · 人物怪诞",
+        "grading": "绿色补光 · 柔光散射 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/103.jpg",
+      "sourceHash": "f3679d382e412cab116beb8c8eff5212b330279951319415fb06908c9222f627"
+    },
+    {
+      "id": "builtin-ref-104",
+      "directorId": "104",
+      "nameZh": "米歇尔·冈瑞",
+      "nameEn": "MichelGondry",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "法国",
+      "era": "1963-",
+      "summary": "手工特效、微缩梦幻、DIY超现实、情感纯真",
+      "palette": [
+        "#64B5F6",
+        "#FFCC80",
+        "#A1887F",
+        "#81C784",
+        "#F48FB1",
+        "#5C6BC0"
+      ],
+      "style": {
+        "lighting": "柔光漫射 · 粉彩梦境 · 低饱和柔光 · 手工质感 · 彩色分割 · 蓝绿暖调",
+        "framing": "微缩模型 · 分屏画面 · 手工特效 · 梦的视觉化 · 循环结构",
+        "grading": "彩色灯光 · 自然光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/104.jpg",
+      "sourceHash": "b382cad6c57da51f6f848859e12519791e205acc3348cf0b430116c702c8399f"
+    },
+    {
+      "id": "builtin-ref-105",
+      "directorId": "105",
+      "nameZh": "佐杜洛夫斯基",
+      "nameEn": "AlejandroJodorowsky",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "智利",
+      "era": "1929-",
+      "summary": "炼金金、血红、沙漠白和宗教黑组成超现实仪式图谱。",
+      "palette": [
+        "#D50000",
+        "#FFD600",
+        "#1B5E20",
+        "#4A148C",
+        "#01579B",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "正面烈日、舞台色光、仪式火光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "固定圣像、广角畸变、队列仪式；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "高纯度象征色分块，质感粗粝；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "柔和自然主义",
+          "随机迷幻渐变",
+          "精致广告感",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/105.jpg",
+      "sourceHash": "b09d5cb9e9a740edf52e1df8862a5534057ae30189f842c229c059c0b4e85a80"
+    },
+    {
+      "id": "builtin-ref-106",
+      "directorId": "106",
+      "nameZh": "杨凡",
+      "nameEn": "Yonfan",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "中国香港",
+      "era": "1947-",
+      "summary": "东方耽美、丝绸柔光、颓废美学、游园惊梦",
+      "palette": [
+        "#880E4F",
+        "#FFCCBC",
+        "#1A237E",
+        "#FFD54F",
+        "#4A148C",
+        "#FCE4EC"
+      ],
+      "style": {
+        "lighting": "柔光漫射 · 东方耽美色 · 丝绸柔光 · 胭脂水粉 · 暖金回忆 · 藏青压抑",
+        "framing": "丝绸质感 · 镜面反射 · 园林意境 · 耽美身体 · 戏曲元素",
+        "grading": "丝绸反光 · 烛光暖调 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/106.jpg",
+      "sourceHash": "c55894ffb344116bbf873c8ab66c3387b2f50f79b8900010cefdd6c5f827478c"
+    },
+    {
+      "id": "builtin-ref-107",
+      "directorId": "107",
+      "nameZh": "科斯马托斯",
+      "nameEn": "PanosCosmatos",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "希腊",
+      "era": "1974-",
+      "summary": "霓虹噩梦、合成器紫红、迷幻恐怖、慢镜暴力",
+      "palette": [
+        "#7B1FA2",
+        "#C2185B",
+        "#0D47A1",
+        "#FF6F00",
+        "#1A1A2E",
+        "#880E4F"
+      ],
+      "style": {
+        "lighting": "霓虹色光 · 合成器紫 · 霓虹粉蓝 · 迷幻恐怖色 · 80年代复古色 · 高饱和霓虹",
+        "framing": "合成器波美学 · 慢镜暴力 · 对称构图 · 霓虹色光 · 80年代复古",
+        "grading": "合成器光感 · 红色点缀 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/107.jpg",
+      "sourceHash": "20118645fed567dbb95a336e07fc10fb81c69c8fa47164bbac66bb03dc59659d"
+    },
+    {
+      "id": "builtin-ref-108",
+      "directorId": "108",
+      "nameZh": "阿里·艾斯特",
+      "nameEn": "AriAster",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国",
+      "era": "1986-",
+      "summary": "完全可见的明亮空间、对称共同体与缓慢仪式制造恐怖",
+      "palette": [
+        "#FFB300",
+        "#8D6E63",
+        "#33691E",
+        "#B71C1C",
+        "#FFF9C4",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "长日照高调自然光与住宅低照度形成反差；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "宽幅对称、深景群像、俯视图案和延长反应",
+        "grading": "草绿、花白、天空蓝、木棕和仪式血红；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/108.jpg",
+      "sourceHash": "a40b9e4335820f528cb9f8c4864a9742f42aa72f83f4ed69b8390b65c359792c"
+    },
+    {
+      "id": "builtin-ref-109",
+      "directorId": "109",
+      "nameZh": "查理·考夫曼",
+      "nameEn": "CharlieKaufman",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国",
+      "era": "1958-",
+      "summary": "元叙事迷宫、心理空间、意识流视觉、存在焦虑",
+      "palette": [
+        "#546E7A",
+        "#78909C",
+        "#8D6E63",
+        "#B0BEC5",
+        "#FFCC80",
+        "#37474F"
+      ],
+      "style": {
+        "lighting": "冷调自然光 · 心理冷调 · 纽约灰蓝 · 意识流色彩 · 低饱和 · 雨雾色调",
+        "framing": "元叙事 · 心理空间 · 身份解构 · 纽约街景 · 文字与影像",
+        "grading": "室内荧光 · 心理色光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/109.jpg",
+      "sourceHash": "4bf92410b75fcbeb1b40128700a9adfdc1e5319e04294e71f2af405c29d786c4"
+    },
+    {
+      "id": "builtin-ref-110",
+      "directorId": "110",
+      "nameZh": "杨·史云梅耶",
+      "nameEn": "JanSvankmajer",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "捷克",
+      "era": "1934-",
+      "summary": "定格超现实、暗黑童话、物质变形、触感电影",
+      "palette": [
+        "#6D4C41",
+        "#827717",
+        "#37474F",
+        "#BF360C",
+        "#A1887F",
+        "#1B1B1B"
+      ],
+      "style": {
+        "lighting": "柔光写实 · 旧物棕黄 · 暗黑童话色 · 物质色彩 · 泥土色调 · 低饱和",
+        "framing": "定格动画 · 物件拟人 · 食物变形 · 身体恐怖 · 捷克超现实",
+        "grading": "静物侧光 · 自然天光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/110.jpg",
+      "sourceHash": "c6c03260129616d6f704e045bd769aae454687d0eafe1f7b4d3a981c0e2d2732"
+    },
+    {
+      "id": "builtin-ref-111",
+      "directorId": "111",
+      "nameZh": "库斯图里卡",
+      "nameEn": "EmirKusturica",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "塞尔维亚",
+      "era": "1954-",
+      "summary": "吉普赛狂欢、铜管暖色、巴尔干热烈、魔幻现实",
+      "palette": [
+        "#E65100",
+        "#FFB300",
+        "#5D4037",
+        "#2E7D32",
+        "#B71C1C",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "暖金火光 · 巴尔干暖色 · 吉普赛色彩 · 火焰橙黄 · 泥土棕调 · 节日彩灯",
+        "framing": "狂欢场面 · 铜管乐队 · 动物意象 · 漂浮叙事 · 巴尔干风景",
+        "grading": "节日灯彩 · 自然阳光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/111.jpg",
+      "sourceHash": "17ca36439dfa9a06d99a4269b63f5c58e688afbe6c345c74600ccc647a10e42a"
+    },
+    {
+      "id": "builtin-ref-112",
+      "directorId": "112",
+      "nameZh": "肯尼斯·安格",
+      "nameEn": "KennethAnger",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国",
+      "era": "1927-2023",
+      "summary": "地下电影、霓虹迷幻、8mm颗粒、酷儿神话",
+      "palette": [
+        "#FF1744",
+        "#00B0FF",
+        "#EA80FC",
+        "#FFEA00",
+        "#000000",
+        "#FF9100"
+      ],
+      "style": {
+        "lighting": "霓虹色光 · 霓虹迷幻色 · 8mm颗粒感 · 酷儿霓虹 · 火焰光色 · 彩色色片",
+        "framing": "地下电影 · 8mm颗粒 · 酷儿身体 · 神秘仪式 · 摩托车",
+        "grading": "火焰光 · 月光冷蓝 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/112.jpg",
+      "sourceHash": "4b43ece7823cdf367c98e12d8c83237a015aaebe4a797b22666a3782ca95666d"
+    },
+    {
+      "id": "builtin-ref-113",
+      "directorId": "113",
+      "nameZh": "玛雅·德伦",
+      "nameEn": "MayaDeren",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国",
+      "era": "1917-1961",
+      "summary": "实验黑白、仪式舞蹈、诗意蒙太奇、梦的逻辑",
+      "palette": [
+        "#FFFFFF",
+        "#000000",
+        "#808080",
+        "#C0C0C0",
+        "#404040",
+        "#E0E0E0"
+      ],
+      "style": {
+        "lighting": "高反差黑白 · 高反差黑白 · 实验电影色 · 16mm颗粒 · 舞蹈光影 · 梦境灰阶",
+        "framing": "舞蹈身体 · 多重曝光 · 慢动作 · 空间折叠 · 仪式动作",
+        "grading": "侧光雕刻 · 自然光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/113.jpg",
+      "sourceHash": "9f4015f7abd8685b62e955f45e713ce27985186b95dda7626c60d0c7cb1f9a40"
+    },
+    {
+      "id": "builtin-ref-114",
+      "directorId": "114",
+      "nameZh": "马修·巴尼",
+      "nameEn": "MatthewBarney",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国",
+      "era": "1967-",
+      "summary": "行为艺术影像、身体雕塑、极端美学、悬丝系列",
+      "palette": [
+        "#E91E63",
+        "#00BCD4",
+        "#FFD600",
+        "#795548",
+        "#9C27B0",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "工作室布光 · 肉体粉色 · 医学蓝白 · 生物形态色 · 雕塑式光影 · 金铂点缀",
+        "framing": "身体雕塑 · 装置影像 · 行为艺术 · 神话叙事 · 工业空间",
+        "grading": "雕塑式照明 · 冷色工业光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/114.jpg",
+      "sourceHash": "a8b156f1f03917088c06a00baba993feee61a98cd00612558ee9a0d24454c462"
+    },
+    {
+      "id": "builtin-ref-115",
+      "directorId": "115",
+      "nameZh": "蒂姆·伯顿",
+      "nameEn": "TimBurton",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国",
+      "era": "1958-",
+      "summary": "哥特童话、暗紫怪诞、万圣节美学、孤独怪才",
+      "palette": [
+        "#4A148C",
+        "#E65100",
+        "#1A237E",
+        "#1B5E20",
+        "#B71C1C",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "高对比阴影 · 哥特紫黑 · 南瓜橙 · 万圣节色 · 暗童话色 · 紫绿撞色",
+        "framing": "哥特建筑 · 歪扭世界 · 孤独主角 · 万圣节意象 · 条纹螺旋",
+        "grading": "彩色色光 · 月光冷蓝 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/115.jpg",
+      "sourceHash": "db01bfe3f158f4e497870bdcb0d56d3c988287bab919b62ec969a8822464a725"
+    },
+    {
+      "id": "builtin-ref-116",
+      "directorId": "116",
+      "nameZh": "布兰登·柯南伯格",
+      "nameEn": "BrandonCronenberg",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "加拿大",
+      "era": "1980-",
+      "summary": "科幻肉体、数码畸变、冷色恐怖、身体政治",
+      "palette": [
+        "#00BCD4",
+        "#E91E63",
+        "#37474F",
+        "#B71C1C",
+        "#ECEFF1",
+        "#263238"
+      ],
+      "style": {
+        "lighting": "冷白荧光 · 临床冷白 · 肉体粉红 · 科幻恐怖色 · 数码蓝绿 · 未来冷色",
+        "framing": "身体变形 · 临床空间 · 数码界面 · 未来冷色 · 针管仪器",
+        "grading": "肉色暖光 · 数码色光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/116.jpg",
+      "sourceHash": "dcd7e7853bed12649d200651aa6f6ce360ae3fa47604a8cd98055e90530feefd"
+    },
+    {
+      "id": "builtin-ref-117",
+      "directorId": "117",
+      "nameZh": "毕赣",
+      "nameEn": "BiGan",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "中国",
+      "era": "1989-",
+      "summary": "潮湿青绿、夜蓝和暖红在长镜中把现实滑入梦境。",
+      "palette": [
+        "#00BCD4",
+        "#E91E63",
+        "#37474F",
+        "#FFD54F",
+        "#1B5E20",
+        "#263238"
+      ],
+      "style": {
+        "lighting": "潮湿夜光、局部钨丝、雾中散射；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "长镜头环绕与空间折叠，运动缓慢；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "阴影青蓝，高光暖金，红色作记忆钉点；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "无目的长镜",
+          "赛博高亮",
+          "过曝雨夜",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/117.jpg",
+      "sourceHash": "3e64e148ec339ff5656c558b47601c8f3d3f235604cf74dabdae426414b4004a"
+    },
+    {
+      "id": "builtin-ref-118",
+      "directorId": "118",
+      "nameZh": "大岛渚",
+      "nameEn": "NagisaOshima",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "日本",
+      "era": "1932-2013",
+      "summary": "禁忌色彩、东方肉体、极端美学、政治情欲",
+      "palette": [
+        "#B71C1C",
+        "#0D47A1",
+        "#5D4037",
+        "#FFD54F",
+        "#1B5E20",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "高对比暖光 · 血樱红 · 日式纸窗光 · 禁忌色 · 木棕暖调 · 日本蓝",
+        "framing": "日式空间 · 身体特写 · 仪式构图 · 政治隐喻 · 自然风景",
+        "grading": "红色重点光 · 日式纸窗光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/118.jpg",
+      "sourceHash": "e61e08686fef377f188ffddb5aeb4e703d71c087697058f9f14d8a7227433484"
+    },
+    {
+      "id": "builtin-ref-119",
+      "directorId": "119",
+      "nameZh": "哈蒙尼·科林",
+      "nameEn": "HarmonyKorine",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "美国",
+      "era": "1973-",
+      "summary": "迷幻青春、VHS美学、霓虹垃圾、边缘狂欢",
+      "palette": [
+        "#FF1744",
+        "#00E5FF",
+        "#FF9100",
+        "#EA80FC",
+        "#76FF03",
+        "#121212"
+      ],
+      "style": {
+        "lighting": "霓虹色光 · VHS迷幻色 · 霓虹粉青 · 青春堕落色 · 日光毒绿 · 垃圾美学色",
+        "framing": "VHS质感 · 手持混乱 · 青少年群像 · 霓虹夜景 · 垃圾美学",
+        "grading": "VHS噪点 · 日光直射 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/119.jpg",
+      "sourceHash": "2ef40056b20ffd2958364ea2fe8ae03cee9dd3e5753bc1ef6e1dda18c5df2c78"
+    },
+    {
+      "id": "builtin-ref-120",
+      "directorId": "120",
+      "nameZh": "里芬施塔尔",
+      "nameEn": "LeniRiefenstahl",
+      "category": "超现实梦幻与心理畸变",
+      "nationality": "德国",
+      "era": "1902-2003",
+      "summary": "壮美构图、人体雕塑光、史诗光影、山岳美学",
+      "palette": [
+        "#D4AF37",
+        "#0D47A1",
+        "#FFFFFF",
+        "#5D4037",
+        "#1A237E",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "侧光雕刻 · 壮美金色 · 山岳蓝白 · 雕塑光感 · 史诗色调 · 人体古铜色",
+        "framing": "对称壮美 · 人体雕塑 · 山岳仰拍 · 群众场面 · 动态剪辑",
+        "grading": "阳光塑形 · 云雾光束 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/120.jpg",
+      "sourceHash": "5258bb765accf5ce2a73f49d404ca5a218ed002b7d9fc2ddd29afe9cef261e60"
+    },
+    {
+      "id": "builtin-ref-121",
+      "directorId": "121",
+      "nameZh": "罗兰·艾默里奇",
+      "nameEn": "RolandEmmerich",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "德国/美国",
+      "era": "1955-",
+      "summary": "灾难史诗、爆炸橙蓝、大破坏美学、全球尺度",
+      "palette": [
+        "#FF6D00",
+        "#0D47A1",
+        "#B71C1C",
+        "#37474F",
+        "#FFD54F",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "爆炸火光 · 爆炸橙蓝 · 末日色调 · 高饱和灾难色 · 火光冲天 · 冷蓝暖橙对比",
+        "framing": "大破坏场面 · 全球地标 · 群众逃亡 · 爆炸慢镜 · 总统白宫",
+        "grading": "末日天光 · 高对比冷暖 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/121.jpg",
+      "sourceHash": "271a0c74f30c72aaf9281caaf09d833b565d54091f43aaa534641e3dc21e05ed"
+    },
+    {
+      "id": "builtin-ref-122",
+      "directorId": "122",
+      "nameZh": "吴宇森",
+      "nameEn": "JohnWoo",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "中国香港/美国",
+      "era": "1946-",
+      "summary": "冷蓝夜景与爆裂暖火形成英雄动作的浪漫二极。",
+      "palette": [
+        "#B71C1C",
+        "#0D47A1",
+        "#FFD54F",
+        "#FFFFFF",
+        "#4A148C",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "强逆光、烟雾体积光、暖火点光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "慢动作横移、双人对峙、清晰动作轴线；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "冷暖分离，火光不过曝，黑位保留轮廓；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "花哨霓虹",
+          "动作轴线混乱",
+          "全程慢动作",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/122.jpg",
+      "sourceHash": "d255b96b4736d0577ca3aa4d1ac22a4e4966759be5c7abe2549473dd3475320a"
+    },
+    {
+      "id": "builtin-ref-123",
+      "directorId": "123",
+      "nameZh": "姜文",
+      "nameEn": "JiangWen",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "中国",
+      "era": "1963-",
+      "summary": "雄性荷尔蒙、高饱和暖红、黄土大地、荒诞史诗",
+      "palette": [
+        "#C62828",
+        "#FF8F00",
+        "#5D4037",
+        "#FFD54F",
+        "#2E7D32",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "强烈侧光 · 中国红 · 黄土高原色 · 高饱和暖调 · 雄性荷尔蒙色 · 阳光金",
+        "framing": "雄性群像 · 黄土大地 · 荒诞叙事 · 红色意象 · 民国/建国初期",
+        "grading": "暖红顶光 · 黄土漫反射 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/123.jpg",
+      "sourceHash": "45c92f6c351fcfa377e9307ee47511413d210464a753a0f3e4a770d048587127"
+    },
+    {
+      "id": "builtin-ref-124",
+      "directorId": "124",
+      "nameZh": "黑泽明",
+      "nameEn": "AkiraKurosawa",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "日本",
+      "era": "1910-1998",
+      "summary": "大地低饱和承托红黄蓝军团色，天气把秩序推向崩塌。",
+      "palette": [
+        "#000000",
+        "#FFFFFF",
+        "#808080",
+        "#C0C0C0",
+        "#404040",
+        "#E0E0E0"
+      ],
+      "style": {
+        "lighting": "自然天气光，暮色冷暖分离；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "宽画幅中远景，横向群体调度；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "阴影中性偏冷，阵营色局部高纯度；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "全局高饱和",
+          "霓虹青橙",
+          "塑料铠甲",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/124.jpg",
+      "sourceHash": "e339c8ff7ae9019af2a165bd450cca2ee71282ef2641c8c6321b7ff2c8fa83d8"
+    },
+    {
+      "id": "builtin-ref-125",
+      "directorId": "125",
+      "nameZh": "约翰·布尔曼",
+      "nameEn": "JohnBoorman",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "英国",
+      "era": "1933-2024",
+      "summary": "丛林神话、绿色饱和、自然原力、亚瑟王传说",
+      "palette": [
+        "#1B5E20",
+        "#FFD54F",
+        "#0D47A1",
+        "#6D4C41",
+        "#B71C1C",
+        "#1A237E"
+      ],
+      "style": {
+        "lighting": "森林光斑 · 丛林翠绿 · 圣剑金光 · 湖水深蓝 · 自然原色 · 神话色彩",
+        "framing": "丛林穿越 · 亚瑟王传奇 · 镜面反射 · 自然神秘 · 剑光闪烁",
+        "grading": "水光反射 · 黄金时刻 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/125.jpg",
+      "sourceHash": "fd3a1dd83175cb542ad1fa9b6bccabc7f7e905bc52e858bbafd46d4e036c4417"
+    },
+    {
+      "id": "builtin-ref-126",
+      "directorId": "126",
+      "nameZh": "宫崎骏",
+      "nameEn": "HayaoMiyazaki",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "日本",
+      "era": "1941-",
+      "summary": "天空蓝、森林绿和温暖土色构成可呼吸的生态奇幻。",
+      "palette": [
+        "#4FC3F7",
+        "#66BB6A",
+        "#FFCC80",
+        "#FFAB91",
+        "#CE93D8",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "清澈漫射日光，云影可见；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "流畅飞行与横向运动，保持空间因果；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "明亮但不过曝，阴影保留蓝绿空气感；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "灰暗末世滤镜",
+          "荧光霓虹",
+          "过度景深虚化",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/126.jpg",
+      "sourceHash": "2a3e4da8fed2a39ef77545b61815204fc98c4e55e46b8fbf6391e5bc4210d74f"
+    },
+    {
+      "id": "builtin-ref-127",
+      "directorId": "127",
+      "nameZh": "彼得·杰克逊",
+      "nameEn": "PeterJackson",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "新西兰",
+      "era": "1961-",
+      "summary": "中土史诗、新西兰地貌、魔幻金色、战争大场面",
+      "palette": [
+        "#FFD54F",
+        "#2E7D32",
+        "#5D4037",
+        "#B71C1C",
+        "#0D47A1",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "魔幻金光 · 魔戒金色 · 中土大地色 · 精灵绿色 · 魔幻色调 · 新西兰风光",
+        "framing": "新西兰地貌 · 大场面战争 · 霍比特人 · 魔幻生物 · 指环王",
+        "grading": "战场火光 · 洞穴暗影 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/127.jpg",
+      "sourceHash": "71c57c2baca12d483c98bf54e606e54d3541dd96c17f4f5058cedc9940408ec6"
+    },
+    {
+      "id": "builtin-ref-128",
+      "directorId": "128",
+      "nameZh": "泽米吉斯",
+      "nameEn": "RobertZemeckis",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1951-",
+      "summary": "时空穿越、美式怀旧、技术先锋、温情奇幻",
+      "palette": [
+        "#FF8F00",
+        "#1565C0",
+        "#FFD54F",
+        "#5D4037",
+        "#E91E63",
+        "#2E7D32"
+      ],
+      "style": {
+        "lighting": "暖金怀旧光 · 时光橙金 · 科技蓝 · 美式怀旧色 · 80年代色彩 · 童话暖调",
+        "framing": "时空穿越 · 美式小镇 · 技术奇观 · 奔跑镜头 · 历史时刻",
+        "grading": "科技蓝光 · 自然光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/128.jpg",
+      "sourceHash": "28e8d0b6087749d1913d95aa4b752fa2442c9628a7867873dc27a97158b032fb"
+    },
+    {
+      "id": "builtin-ref-129",
+      "directorId": "129",
+      "nameZh": "伦·怀斯曼",
+      "nameEn": "LenWiseman",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1973-",
+      "summary": "蓝冷动作、地下世界、吸血鬼狼人、高饱和对比",
+      "palette": [
+        "#0D47A1",
+        "#C62828",
+        "#37474F",
+        "#1A237E",
+        "#000000",
+        "#78909C"
+      ],
+      "style": {
+        "lighting": "冷蓝月光 · 暗夜蓝调 · 血红点缀 · 地下冷色 · 吸血鬼夜色 · 钢铁灰蓝",
+        "framing": "地下世界 · 吸血鬼狼人 · 皮衣紧身 · 慢镜动作 · 雨夜景",
+        "grading": "血色暖光 · 地下荧光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/129.jpg",
+      "sourceHash": "3407eddfd252383b70d2649fd41c0b52d982bf4741c069f32e3749936d41e63b"
+    },
+    {
+      "id": "builtin-ref-130",
+      "directorId": "130",
+      "nameZh": "查德·斯塔赫斯基",
+      "nameEn": "ChadStahelski",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1968-",
+      "summary": "霓虹动作、杀手美学、长镜头格斗、彩色高饱和",
+      "palette": [
+        "#D500F9",
+        "#00E5FF",
+        "#FF1744",
+        "#FFD600",
+        "#1A1A2E",
+        "#76FF03"
+      ],
+      "style": {
+        "lighting": "霓虹色光 · 疾速追杀霓虹色 · 紫青对比 · 高饱和动作色 · 杀手酒店金色 · 雨夜反光",
+        "framing": "长镜头格斗 · 霓虹夜景 · 杀手酒店 · 西装革履 · 雨景动作",
+        "grading": "雨夜反光 · 俱乐部彩光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/130.jpg",
+      "sourceHash": "a105101833fdca1fbcc960ad95aaa7a839a9f93a242615458ff6e51ced00d366"
+    },
+    {
+      "id": "builtin-ref-131",
+      "directorId": "131",
+      "nameZh": "大卫·雷奇",
+      "nameEn": "DavidLeitch",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1975-",
+      "summary": "高饱和动作、色彩分区、格斗美学、冷幽默",
+      "palette": [
+        "#FF6D00",
+        "#00B0FF",
+        "#00E676",
+        "#D500F9",
+        "#FF1744",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "霓虹色光 · 高饱和动作色 · 色彩分区美学 · 霓虹色光 · 动作喜剧色 · 毒绿霓虹",
+        "framing": "色彩分区 · 格斗特写 · 冷幽默 · 动作喜剧 · 间谍世界",
+        "grading": "分区色光 · 动作补光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/131.jpg",
+      "sourceHash": "5dba5781edf7ddf62ad983cabb907b1f1bfc588e525facbddc3d7de98fa6efdc"
+    },
+    {
+      "id": "builtin-ref-132",
+      "directorId": "132",
+      "nameZh": "安东尼·福奎阿",
+      "nameEn": "AntoineFuqua",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1965-",
+      "summary": "硬汉动作、蓝灰冷调、训练日美学、黑帮真实",
+      "palette": [
+        "#1565C0",
+        "#C62828",
+        "#FF8F00",
+        "#455A64",
+        "#5D4037",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "硬光侧光 · 训练日蓝调 · 街头真实色 · 硬汉冷调 · 蓝灰对比 · 日落橙金",
+        "framing": "硬汉主角 · 街头真实 · 训练日式 · 黑帮犯罪 · 军事行动",
+        "grading": "冷蓝夜色 · 暖黄室内 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/132.jpg",
+      "sourceHash": "759a6bb95ef67b93944fd89f0649325ee0111afcbb506a8ac80c11acfefc0447"
+    },
+    {
+      "id": "builtin-ref-133",
+      "directorId": "133",
+      "nameZh": "迈克尔·贝",
+      "nameEn": "MichaelBay",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1965-",
+      "summary": "爆炸美学、360°环绕、橙蓝高饱和、慢动作爆炸",
+      "palette": [
+        "#FF6D00",
+        "#1565C0",
+        "#FFD54F",
+        "#B71C1C",
+        "#78909C",
+        "#FFFFFF"
+      ],
+      "style": {
+        "lighting": "爆炸逆光 · 贝式橙蓝 · 爆炸高饱和 · 黄金时刻光 · 高对比色调 · 美军金属色",
+        "framing": "360°环绕 · 慢动作爆炸 · 低角度仰拍 · 汽车追逐 · 军事装备",
+        "grading": "黄金时刻 · 高对比暖光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/133.jpg",
+      "sourceHash": "3f6b3acb4d15224edaa3573225a1b9bf2dea6fd1f2ff05469e638ea3cf3d580b"
+    },
+    {
+      "id": "builtin-ref-134",
+      "directorId": "134",
+      "nameZh": "加雷斯·埃文斯",
+      "nameEn": "GarethEvans",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "威尔士/印尼",
+      "era": "1980-",
+      "summary": "印尼武术、窄空间格斗、血腥暴力、手持长镜",
+      "palette": [
+        "#C62828",
+        "#37474F",
+        "#FF8F00",
+        "#455A64",
+        "#5D4037",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "荧光冷光 · 血红色 · 贫民窟灰调 · 印尼巷战色 · 冷荧光色 · 水泥质感",
+        "framing": "窄空间格斗 · 长镜头动作 · 印尼武术 · 贫民窟高楼 · 手持镜头",
+        "grading": "巷战暖光 · 贫民窟光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/134.jpg",
+      "sourceHash": "8d437c51543eb2653e40fea34e38fee6afe44145dd82e821c9a898820e15c987"
+    },
+    {
+      "id": "builtin-ref-135",
+      "directorId": "135",
+      "nameZh": "里安·约翰逊",
+      "nameEn": "RianJohnson",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1973-",
+      "summary": "复古暖调、推理构图、高饱和美学、类型解构",
+      "palette": [
+        "#FF8F00",
+        "#6A1B9A",
+        "#C62828",
+        "#2E7D32",
+        "#FFD54F",
+        "#5D4037"
+      ],
+      "style": {
+        "lighting": "复古暖光 · 复古暖橙 · 推理色调 · 庄园色彩 · 高饱和暖调 · 悬疑紫",
+        "framing": "推理构图 · 庄园密室 · 复古美学 · 类型解构 · 玻璃洋葱",
+        "grading": "推理阴影 · 彩色玻璃光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/135.jpg",
+      "sourceHash": "5ef35f50aa8fa620278e58e53378cc319039267d101c2f929d610d48d46dac5e"
+    },
+    {
+      "id": "builtin-ref-136",
+      "directorId": "136",
+      "nameZh": "马修·沃恩",
+      "nameEn": "MatthewVaughn",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "英国",
+      "era": "1971-",
+      "summary": "英式酷感、高饱和漫画风、暴力美学、 Kingsman西装",
+      "palette": [
+        "#0D47A1",
+        "#C62828",
+        "#FFD600",
+        "#4A148C",
+        "#000000",
+        "#78909C"
+      ],
+      "style": {
+        "lighting": "漫画色光 · 金士曼蓝金 · 西装色调 · 漫画风高饱和 · 英式酷感色 · 暴力美学色",
+        "framing": "漫画分镜 · 西装动作 · 英式幽默 · 慢镜爆头 · 绅士特工",
+        "grading": "西装冷光 · 动作补光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/136.jpg",
+      "sourceHash": "528278d3bacac838916678ad6e104baa57c5237968df28d04023e062230bd145"
+    },
+    {
+      "id": "builtin-ref-137",
+      "directorId": "137",
+      "nameZh": "塔森·辛格",
+      "nameEn": "TarsemSingh",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "印度/美国",
+      "era": "1961-",
+      "summary": "画框构图、极致美术、异域色彩、每一帧都是画",
+      "palette": [
+        "#FF6D00",
+        "#6A1B9A",
+        "#00695C",
+        "#FFD600",
+        "#C62828",
+        "#1A237E"
+      ],
+      "style": {
+        "lighting": "画框式布光 · 印度异域色 · 极致美术色彩 · 画框式配色 · 沙漠橙紫 · 松石绿金",
+        "framing": "画框构图 · 极致美术 · 异域风景 · 童话叙事 · 色彩构图",
+        "grading": "彩色色光 · 自然天光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/137.jpg",
+      "sourceHash": "ec6b0e24bae69e02533ef8d4d88563db12c66ec7c5f698df3a5f8a72bc66b48f"
+    },
+    {
+      "id": "builtin-ref-138",
+      "directorId": "138",
+      "nameZh": "山姆·雷米",
+      "nameEn": "SamRaimi",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "美国",
+      "era": "1959-",
+      "summary": "邪典恐怖、动感镜头、鬼玩人美学、漫画英雄",
+      "palette": [
+        "#1B5E20",
+        "#B71C1C",
+        "#0D47A1",
+        "#5D4037",
+        "#FFD54F",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "恐怖色光 · 鬼玩人绿红 · 血浆恐怖色 · 地窖蓝暗 · 木屋棕调 · 邪典色彩",
+        "framing": "动感镜头 · POV视角 · 血浆恐怖 · 木屋地窖 · 漫画英雄",
+        "grading": "动感补光 · 地窖暗光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/138.jpg",
+      "sourceHash": "1aff555d71300cad9a616c362bc5cd2b24f9311c16909642cce248ef52e868f3"
+    },
+    {
+      "id": "builtin-ref-139",
+      "directorId": "139",
+      "nameZh": "奉俊昊",
+      "nameEn": "BongJoon-ho",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "韩国",
+      "era": "1969-",
+      "summary": "看似自然的家居色逐步被冷绿、地下灰和危险红污染。",
+      "palette": [
+        "#2E7D32",
+        "#5D4037",
+        "#78909C",
+        "#C62828",
+        "#FFD54F",
+        "#263238"
+      ],
+      "style": {
+        "lighting": "阶级空间采用不同曝光和色温；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "垂直层级构图、平滑跟移、突然类型转折；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "自然起步，危机时压黑并偏绿；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "全程阴冷",
+          "夸张漫画色",
+          "阶层空间同质化",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/139.jpg",
+      "sourceHash": "926644f16597c1fff91c643ef86feaac23160b2e06cd48720b0217447b0959c3"
+    },
+    {
+      "id": "builtin-ref-140",
+      "directorId": "140",
+      "nameZh": "李沧东",
+      "nameEn": "LeeChang-dong",
+      "category": "动作史诗与高饱和色彩",
+      "nationality": "韩国",
+      "era": "1954-",
+      "summary": "灰绿现实和微弱琥珀保存沉默，危险只以远处暖色慢慢靠近。",
+      "palette": [
+        "#2E7D32",
+        "#FFCC80",
+        "#78909C",
+        "#8D6E63",
+        "#FFF9C4",
+        "#C62828"
+      ],
+      "style": {
+        "lighting": "自然逆光、暮色、低照度室内；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "长焦观察、缓慢靠近、留出空白；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低饱和、柔反差、暖色稀少；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "艳丽悬疑色",
+          "过度黑场",
+          "煽情柔光",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/140.jpg",
+      "sourceHash": "dda6914024cf5208baa5baaac1519583e2365c564887768de77acbf53d3772c6"
+    },
+    {
+      "id": "builtin-ref-141",
+      "directorId": "141",
+      "nameZh": "今敏",
+      "nameEn": "SatoshiKon",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "日本",
+      "era": "1963-2010",
+      "summary": "现实与幻觉用红蓝紫互穿，颜色在剪辑中承担身份错位。",
+      "palette": [
+        "#E91E63",
+        "#00BCD4",
+        "#FFC107",
+        "#7B1FA2",
+        "#455A64",
+        "#FCE4EC"
+      ],
+      "style": {
+        "lighting": "舞台光、屏幕光与现实中性光切换；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "主观视点、匹配剪辑、空间突然变形；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "保持红紫纯度，现实段落偏冷中性；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "随机赛博色",
+          "无因果闪烁",
+          "全程梦幻柔焦",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/141.jpg",
+      "sourceHash": "14fbb10b988848de8b4af101436ea9aee38327c43b67f866626b78ff711e87c2"
+    },
+    {
+      "id": "builtin-ref-142",
+      "directorId": "142",
+      "nameZh": "韦斯·安德森",
+      "nameEn": "WesAnderson",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1969-",
+      "summary": "对称空间以粉、蓝、黄和红构成精确的童话式秩序。",
+      "palette": [
+        "#F48FB1",
+        "#FFCC80",
+        "#81C784",
+        "#64B5F6",
+        "#BA68C8",
+        "#FFAB91"
+      ],
+      "style": {
+        "lighting": "柔和均匀光、平面色块；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "严格对称、横向平移、俯拍物件；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "粉彩中等饱和，阴影柔和，色块边界清楚；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "随意手持",
+          "青橙大片感",
+          "杂乱背景",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/142.jpg",
+      "sourceHash": "eb7a83aa6576a693b8c938a3d8932f33e7a5493ea19281b4fa92f4311b07bc7b"
+    },
+    {
+      "id": "builtin-ref-143",
+      "directorId": "143",
+      "nameZh": "高畑勋",
+      "nameEn": "IsaoTakahata",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "日本",
+      "era": "1935-2018",
+      "summary": "水彩留白、泥土暖色与季节光线让悲伤保持人性温度。",
+      "palette": [
+        "#8D6E63",
+        "#A5D6A7",
+        "#FFCC80",
+        "#90CAF9",
+        "#BCAAA4",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "柔漫射自然光，避免亮面反射，保留纸张和手绘颜料的呼吸感。",
+        "framing": "观察式中景，让动作完整发生，先交代环境再进入人物。",
+        "grading": "低对比、轻纸感、颜色边缘柔和，强调色只在情绪转折出现。",
+        "avoid": [
+          "高饱和动漫光",
+          "金属锐化",
+          "霓虹描边",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/143.jpg",
+      "sourceHash": "2505fa19db6e5996f6ad19e349dd935060903d34960434d5bc3b5eafb4de2ec3"
+    },
+    {
+      "id": "builtin-ref-144",
+      "directorId": "144",
+      "nameZh": "新海诚",
+      "nameEn": "MakotoShinkai",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "日本",
+      "era": "1973-",
+      "summary": "天气、城市光与跨时空身体经验构成精密青春视觉节奏",
+      "palette": [
+        "#4FC3F7",
+        "#FF8A65",
+        "#BA68C8",
+        "#FFF9C4",
+        "#7986CB",
+        "#81C784"
+      ],
+      "style": {
+        "lighting": "高动态天空光、黄昏渐变和真实城市实景光；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "天空城市大全景、人物近景、反射与电车空间",
+        "grading": "天空青、云白、黄昏橙紫、制服蓝和信号色；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/144.jpg",
+      "sourceHash": "f6b50624988a67cae3d1481c2ab4a0a3f532078777fea0a7b8e47a7631908917"
+    },
+    {
+      "id": "builtin-ref-145",
+      "directorId": "145",
+      "nameZh": "汤浅政明",
+      "nameEn": "MasaakiYuasa",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "日本",
+      "era": "1965-",
+      "summary": "变形狂想、手绘能量、色彩爆炸、心理流动",
+      "palette": [
+        "#FF1744",
+        "#00E5FF",
+        "#FFEA00",
+        "#D500F9",
+        "#76FF03",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "流动色光 · 汤浅政明高饱和 · 流动色彩 · 手绘能量色 · 变形狂想色 · 心理流动彩",
+        "framing": "变形动画 · 手绘线条 · 色彩爆炸 · 心理流动 · 运动轨迹",
+        "grading": "变形光影 · 高饱和色 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/145.jpg",
+      "sourceHash": "36bc83b5def3b48356e15e9102e734de54b493011c56acb17bb9612058dc6346"
+    },
+    {
+      "id": "builtin-ref-146",
+      "directorId": "146",
+      "nameZh": "亨利·塞利克",
+      "nameEn": "HenrySelick",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1952-",
+      "summary": "定格暗黑童话、万圣节美学、哥特奇幻、蒂姆伯顿搭档",
+      "palette": [
+        "#FF6D00",
+        "#4A148C",
+        "#1B5E20",
+        "#B71C1C",
+        "#FFD600",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "月光冷光 · 万圣节橙紫 · 定格暗黑色 · 哥特童话色 · 南瓜灯暖光 · 毒物绿",
+        "framing": "定格动画 · 万圣节镇 · 哥特建筑 · 黑暗童话 · 角色设计",
+        "grading": "南瓜暖光 · 哥特暗影 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/146.jpg",
+      "sourceHash": "69394427fd8c93c2fb03b16b82d6418675200296a01fa3be1f07d83a27c6472f"
+    },
+    {
+      "id": "builtin-ref-147",
+      "directorId": "147",
+      "nameZh": "希尔万·肖梅",
+      "nameEn": "SylvainChomet",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "法国",
+      "era": "1963-",
+      "summary": "法式怀旧、水彩插画、音乐叙事、温情默片",
+      "palette": [
+        "#FFCC80",
+        "#8D6E63",
+        "#90CAF9",
+        "#EF9A9A",
+        "#A5D6A7",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "暖黄街灯 · 法式怀旧色 · 水彩插画色 · 暖黄街灯色 · 雨空蓝调 · 老城棕调",
+        "framing": "法式街景 · 水彩插画 · 音乐叙事 · 默片风格 · 夸张造型",
+        "grading": "雨天柔光 · 室内暖光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/147.jpg",
+      "sourceHash": "329747266e89f3181b4b42b7a23a7f153ad6e1bb94cc7b888b84423c34a26bc3"
+    },
+    {
+      "id": "builtin-ref-148",
+      "directorId": "148",
+      "nameZh": "汤姆·摩尔",
+      "nameEn": "TommMoore",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "爱尔兰",
+      "era": "1977-",
+      "summary": "凯尔经风格、凯尔特神话、平面装饰、手绘灵魂",
+      "palette": [
+        "#1B5E20",
+        "#FFD54F",
+        "#0D47A1",
+        "#C62828",
+        "#6A1B9A",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "教堂彩光 · 凯尔经色彩 · 爱尔兰绿金 · 凯尔特装饰色 · 森林神秘色 · 海洋深蓝",
+        "framing": "平面装饰 · 凯尔特图案 · 对称构图 · 神话叙事 · 森林海洋",
+        "grading": "森林柔光 · 黄金时刻 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/148.jpg",
+      "sourceHash": "8700f87be8af52f8c7de0df65b9eaa33b4da8db52f4febb5587f2f4eb2de37b0"
+    },
+    {
+      "id": "builtin-ref-149",
+      "directorId": "149",
+      "nameZh": "米歇尔·欧斯洛",
+      "nameEn": "MichelOcelot",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "法国",
+      "era": "1943-",
+      "summary": "剪影动画、全球童话、平面美学、民族色彩",
+      "palette": [
+        "#FF6D00",
+        "#1B5E20",
+        "#7B1FA2",
+        "#FFD54F",
+        "#00695C",
+        "#000000"
+      ],
+      "style": {
+        "lighting": "剪影背光 · 剪影对比色 · 全球民族色 · 非洲橙绿 · 东方紫韵 · 装饰艺术色",
+        "framing": "剪影造型 · 平面装饰 · 全球童话 · 民族图案 · 对称构图",
+        "grading": "民族色光 · 装饰光影 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/149.jpg",
+      "sourceHash": "2fac104a85edd7b96483943d51509992122728ca1d83e85ed23d45963b4ac185"
+    },
+    {
+      "id": "builtin-ref-150",
+      "directorId": "150",
+      "nameZh": "塔塔科夫斯基",
+      "nameEn": "GenndyTartakovsky",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "俄罗斯/美国",
+      "era": "1970-",
+      "summary": "极简造型、动作流畅、剪影美学、卡通网络黄金时代",
+      "palette": [
+        "#1A237E",
+        "#BF360C",
+        "#212121",
+        "#FFD54F",
+        "#2E7D32",
+        "#78909C"
+      ],
+      "style": {
+        "lighting": "高对比光 · 武士杰克蓝黑 · 极简动画色 · 剪影高对比 · 动作色彩 · 未来科技色",
+        "framing": "极简造型 · 动作流畅 · 剪影构图 · 广角镜头 · 时间压缩",
+        "grading": "剪影背光 · 动作补光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/150.jpg",
+      "sourceHash": "5194e2a9b3706fb33789229f8cca68ebd507acf258d49d530916e823b31a35df"
+    },
+    {
+      "id": "builtin-ref-151",
+      "directorId": "151",
+      "nameZh": "特拉维斯·奈特",
+      "nameEn": "TravisKnight",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1973-",
+      "summary": "莱卡定格、暗黑童话、手工质感、哥特美学",
+      "palette": [
+        "#4A148C",
+        "#2E7D32",
+        "#5D4037",
+        "#FFD54F",
+        "#B71C1C",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "哥特色光 · 莱卡定格色 · 暗黑童话紫绿 · 手工质感色 · 哥特森林色 · 魔法金光",
+        "framing": "定格动画 · 莱卡质感 · 暗黑童话 · 自然森林 · 日本武士",
+        "grading": "森林暗光 · 暖光点缀 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/151.jpg",
+      "sourceHash": "740d3578a1ef16e35c4fc558a364935be8acadf9684f26f34f6034b8eb52c8df"
+    },
+    {
+      "id": "builtin-ref-152",
+      "directorId": "152",
+      "nameZh": "彼特·道格特",
+      "nameEn": "PeteDocter",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1968-",
+      "summary": "皮克斯情感、抽象概念可视化、温暖治愈、灵魂色彩",
+      "palette": [
+        "#4FC3F7",
+        "#FFCC80",
+        "#CE93D8",
+        "#81C784",
+        "#F48FB1",
+        "#90CAF9"
+      ],
+      "style": {
+        "lighting": "柔光暖光 · 皮克斯暖调 · 灵魂色彩 · 情感粉彩 · 梦幻蓝紫 · 治愈色彩",
+        "framing": "抽象概念 · 情感拟人 · 灵魂世界 · 成长旅程 · 家庭温情",
+        "grading": "灵魂彩光 · 梦幻光感 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/152.jpg",
+      "sourceHash": "ffce415ba82d791a031ca9c000fcadb5c31ebf5b0b730b46fe12c234dd433d6d"
+    },
+    {
+      "id": "builtin-ref-153",
+      "directorId": "153",
+      "nameZh": "安德鲁·斯坦顿",
+      "nameEn": "AndrewStanton",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1965-",
+      "summary": "皮克斯史诗、海洋深邃、科幻冒险、情感深度",
+      "palette": [
+        "#006064",
+        "#FF8F00",
+        "#FFD54F",
+        "#78909C",
+        "#2E7D32",
+        "#1A237E"
+      ],
+      "style": {
+        "lighting": "海底柔光 · 海底蓝绿 · 瓦力橙蓝 · 皮克斯史诗色 · 沙漠暖调 · 太空冷色",
+        "framing": "海底世界 · 太空史诗 · 机器人爱情 · 父子寻找 · 沙漠废土",
+        "grading": "太空冷光 · 沙漠暖光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/153.jpg",
+      "sourceHash": "fb38ef804a13ebae989769715b0f2ba736687b92b22e603161f83d1a1e1e04ce"
+    },
+    {
+      "id": "builtin-ref-154",
+      "directorId": "154",
+      "nameZh": "布拉德·伯德",
+      "nameEn": "BradBird",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1957-",
+      "summary": "复古未来主义、超人家庭、黄金时代动画、动作流畅",
+      "palette": [
+        "#E53935",
+        "#1565C0",
+        "#FFA000",
+        "#78909C",
+        "#2E7D32",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "复古暖光 · 超人红蓝 · 复古未来色 · 50年代暖调 · 金属英雄色 · 动作片色彩",
+        "framing": "复古未来 · 超人家庭 · 黄金时代 · 动作流畅 · 城市英雄",
+        "grading": "金属冷光 · 50年代色 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/154.jpg",
+      "sourceHash": "6a5c67dbb68decf1400708726a1e6d50423d0a41efa2214e3910f12fa96b04db"
+    },
+    {
+      "id": "builtin-ref-155",
+      "directorId": "155",
+      "nameZh": "石之予",
+      "nameEn": "DomeeShi",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "加拿大/中国",
+      "era": "1989-",
+      "summary": "少女成长、红色熊猫、亚裔家庭、粉红可爱",
+      "palette": [
+        "#E91E63",
+        "#F8BBD0",
+        "#FFCC80",
+        "#81C784",
+        "#BA68C8",
+        "#FFFFFF"
+      ],
+      "style": {
+        "lighting": "暖粉柔光 · 青春红粉 · 少女色彩 · 熊猫红白色 · 亚裔家庭暖调 · 多伦多秋色",
+        "framing": "红熊猫 · 亚裔家庭 · 少女成长 · 多伦多城 · 2000年代",
+        "grading": "少女彩光 · 多伦多阳光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/155.jpg",
+      "sourceHash": "b72089d4ae9038625de05b8343dc8beefab40635596963f309696faaabd5bd88"
+    },
+    {
+      "id": "builtin-ref-156",
+      "directorId": "156",
+      "nameZh": "鲍勃·佩尔西凯蒂 等",
+      "nameEn": "BobPersichetti",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1970-",
+      "summary": "漫画美学、多元宇宙、赛博朋克、霓虹蛛网",
+      "palette": [
+        "#E91E63",
+        "#00BCD4",
+        "#FFD600",
+        "#7C4DFF",
+        "#00E676",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "霓虹色光 · 平行宇宙色彩 · 漫画美学色 · 赛博霓虹色 · 蜘蛛红蓝 · 涂鸦撞色",
+        "framing": "漫画分镜 · 多元宇宙 · 纽约布鲁克林 · 少年成长 · 蛛网图案",
+        "grading": "漫画网点 · 赛博朋克光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/156.jpg",
+      "sourceHash": "45aaeb21d6d85d7bd95f8c9447525af49bf74dd9a0c80e5283aafa896dde4aaa"
+    },
+    {
+      "id": "builtin-ref-157",
+      "directorId": "157",
+      "nameZh": "唐·布鲁斯",
+      "nameEn": "DonBluth",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "美国",
+      "era": "1937-",
+      "summary": "迪士尼叛将、80年代动画黄金、黑暗童话、手绘质感",
+      "palette": [
+        "#7B1FA2",
+        "#2E7D32",
+        "#FFA000",
+        "#00695C",
+        "#E57373",
+        "#FFD54F"
+      ],
+      "style": {
+        "lighting": "童话柔光 · 80年代动画色 · 黑暗童话紫绿 · 迪士尼叛将色 · 手绘暖调 · 奇幻粉彩",
+        "framing": "迪士尼风格 · 黑暗童话 · 动物主角 · 奇幻冒险 · 80年代动画",
+        "grading": "森林色光 · 80年代粉彩 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/157.jpg",
+      "sourceHash": "e43d64b49dd6db4a44bc402d722a58480414eece9a1cb01b115a4eaa89007885"
+    },
+    {
+      "id": "builtin-ref-158",
+      "directorId": "158",
+      "nameZh": "伊日·特尔恩卡",
+      "nameEn": "JiriTrnka",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "捷克",
+      "era": "1912-1969",
+      "summary": "木偶动画之父、东欧诗意、捷克制图、童话暗黑",
+      "palette": [
+        "#5D4037",
+        "#78909C",
+        "#FFD54F",
+        "#2E7D32",
+        "#B71C1C",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "舞台式布光 · 木偶棕褐色 · 捷克灰调 · 舞台金光 · 暗黑童话色 · 东欧诗意色",
+        "framing": "木偶造型 · 舞台构图 · 捷克民间 · 童话暗黑 · 宗教题材",
+        "grading": "木偶侧光 · 木质感光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/158.jpg",
+      "sourceHash": "92c4a352e9e5284bae020bc8064692a84e82068b8e638990f77af2d63b8b7308"
+    },
+    {
+      "id": "builtin-ref-159",
+      "directorId": "159",
+      "nameZh": "米林宏昌",
+      "nameEn": "HiromasaYonebayashi",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "日本",
+      "era": "1973-",
+      "summary": "吉卜力传承、小人视角、细腻手绘、温暖奇幻",
+      "palette": [
+        "#66BB6A",
+        "#FFCC80",
+        "#81D4FA",
+        "#A1887F",
+        "#CE93D8",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "森林柔光 · 吉卜力绿 · 小人视角色彩 · 森林暖调 · 家庭温情色 · 手绘细腻色",
+        "framing": "小人视角 · 微观世界 · 家庭温情 · 森林花园 · 吉卜力传承",
+        "grading": "室内暖光 · 自然天光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/159.jpg",
+      "sourceHash": "bf865de6bec70174f64502c8597ad616308312ad2e4688dd9c344fa31dd72fd5"
+    },
+    {
+      "id": "builtin-ref-160",
+      "directorId": "160",
+      "nameZh": "细田守",
+      "nameEn": "MamoruHosoda",
+      "category": "动画奇幻与异想视觉",
+      "nationality": "日本",
+      "era": "1967-",
+      "summary": "家庭群像现实空间与扁平数字世界以清楚规则互相碰撞",
+      "palette": [
+        "#00B0FF",
+        "#FFA726",
+        "#66BB6A",
+        "#AB47BC",
+        "#EF5350",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "现实夏日自然光与数字世界高亮白底；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "现实深景群像和房间轴线，对照数字空间中心图形",
+        "grading": "榻榻米黄、夏叶绿、白色数字空间和头像原色；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/160.jpg",
+      "sourceHash": "eb4d6379df2618681c80beb5d3d5086fb3f7c19070183a9e1c2e59d58ccd60a3"
+    },
+    {
+      "id": "builtin-ref-161",
+      "directorId": "161",
+      "nameZh": "埃里克·侯麦",
+      "nameEn": "EricRohmer",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "法国",
+      "era": "1920-2010",
+      "summary": "自然光、对话哲学、四季色彩、道德故事",
+      "palette": [
+        "#81C784",
+        "#FFCC80",
+        "#90CAF9",
+        "#BCAAA4",
+        "#EF9A9A",
+        "#A5D6A7"
+      ],
+      "style": {
+        "lighting": "自然柔光 · 侯麦四季色 · 自然光效 · 法国乡村色 · 巴黎米色 · 对话暖调",
+        "framing": "对话场景 · 四季自然 · 巴黎街景 · 海滨度假 · 道德抉择",
+        "grading": "窗光漫射 · 阳光斑驳 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/161.jpg",
+      "sourceHash": "d9663755083f0b7b0f802cd4cb8ea01663e1d99795a87d8fc45496ded8e7b3b4"
+    },
+    {
+      "id": "builtin-ref-162",
+      "directorId": "162",
+      "nameZh": "弗朗索瓦·特吕弗",
+      "nameEn": "FrancoisTruffaut",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "法国",
+      "era": "1932-1984",
+      "summary": "新浪潮旗手、四百击少年、安托万系列、浪漫怀旧",
+      "palette": [
+        "#000000",
+        "#8D6E63",
+        "#FFCC80",
+        "#78909C",
+        "#C62828",
+        "#FFFFFF"
+      ],
+      "style": {
+        "lighting": "黑白高对比 · 新浪潮黑白 · 特吕弗暖调 · 巴黎棕黄 · 四百击灰 · 法国电影色",
+        "framing": "四百击定格 · 安托万系列 · 新浪潮镜头 · 巴黎街景 · 爱情三角",
+        "grading": "彩色暖调 · 巴黎街光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/162.jpg",
+      "sourceHash": "b6c34ebab0353f7b48b43544c5e9150d9cfbf35dffb00fd150abfd6f395298ee"
+    },
+    {
+      "id": "builtin-ref-163",
+      "directorId": "163",
+      "nameZh": "让-吕克·戈达尔",
+      "nameEn": "Jean-LucGodard",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "法国/瑞士",
+      "era": "1930-2022",
+      "summary": "红蓝黄原色、海报字色和自然日光共同制造观念性的跳跃。",
+      "palette": [
+        "#0D47A1",
+        "#C62828",
+        "#FFD600",
+        "#000000",
+        "#FFFFFF",
+        "#2E7D32"
+      ],
+      "style": {
+        "lighting": "直接日光、实景光、偶尔平面色光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "手持、跳切、正面凝视、图文插入；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "原色干净，整体不过度电影化；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "精致商业LUT",
+          "连续性过分顺滑",
+          "柔焦怀旧",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/163.jpg",
+      "sourceHash": "fceabce0571a1e0c2e023a7987cdb4c985e6ec3f0cd3a43e3adaba5e98636512"
+    },
+    {
+      "id": "builtin-ref-164",
+      "directorId": "164",
+      "nameZh": "岩井俊二",
+      "nameEn": "ShunjiIwai",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "日本",
+      "era": "1963-",
+      "summary": "在日常现实中保存记忆、距离与未说出口的情感；以季节、天气、书信和微小动作承担叙事。",
+      "palette": [
+        "#F8BBD0",
+        "#FFCC80",
+        "#90CAF9",
+        "#A5D6A7",
+        "#FFFFFF",
+        "#D7CCC8"
+      ],
+      "style": {
+        "lighting": "自然散射光为主，雪地与阴天冷光、室内暖光、春日柔光形成分支对照。",
+        "framing": "人物与环境并置，留白、遮挡、凝视与动作后的停顿比炫技运镜更重要。",
+        "grading": "低到中等饱和度，自然肤色，允许雪白、雾蓝、草绿、酒红和暖棕按影片分支出现。",
+        "avoid": [
+          "把所有影片统一成粉蓝滤镜",
+          "高饱和糖果色",
+          "死黑爆白",
+          "霓虹青橙大片感"
+        ]
+      },
+      "thumbnail": "references/thumbs/164.jpg",
+      "sourceHash": "b4a4d4abdac43c4e1630a872efbfbfcec6db29186762a7099b562cea3831dffd"
+    },
+    {
+      "id": "builtin-ref-165",
+      "directorId": "165",
+      "nameZh": "关锦鹏",
+      "nameEn": "StanleyKwan",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "中国香港",
+      "era": "1957-",
+      "summary": "女性记忆、表演与历史影像在镜面、舞台和档案之间互相观看",
+      "palette": [
+        "#C62828",
+        "#FFCC80",
+        "#5D4037",
+        "#8D6E63",
+        "#FFAB91",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "柔暖棚灯、窗光与保留肤色层次的低照度；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "镜框、镜面、幕布与侧面中景组织观看关系",
+        "grading": "烟灰、丝绸米白、酒红、墨绿与旧金；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/165.jpg",
+      "sourceHash": "df16534e9ad69a3fc92134bf71ccfa6fc1936c8c2fa1445bfc8f144313e2510f"
+    },
+    {
+      "id": "builtin-ref-166",
+      "directorId": "166",
+      "nameZh": "托德·海恩斯",
+      "nameEn": "ToddHaynes",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "美国",
+      "era": "1961-",
+      "summary": "道格拉斯色、酷儿美学、70年代复古、身份政治",
+      "palette": [
+        "#E65100",
+        "#4A148C",
+        "#FFD54F",
+        "#0D47A1",
+        "#8D6E63",
+        "#F48FB1"
+      ],
+      "style": {
+        "lighting": "70年代暖光 · 道格拉斯色 · 70年代复古色 · 酷儿紫粉 · 卡罗尔暖调 · 摇滚色彩",
+        "framing": "道格拉斯色系 · 70年代复古 · 酷儿身份 · 女同爱情 · 摇滚传记",
+        "grading": "道格拉斯色光 · 柔光镜头 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/166.jpg",
+      "sourceHash": "659a938afaeaee7bd5559340fd1ccd2cb5b93d0328bc8cda2ed9442360600f43"
+    },
+    {
+      "id": "builtin-ref-167",
+      "directorId": "167",
+      "nameZh": "大卫·洛韦里",
+      "nameEn": "DavidLowery",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "美国",
+      "era": "1980-",
+      "summary": "诗意慢节奏、复古暖调、幽灵浪漫、德州光",
+      "palette": [
+        "#FF8F00",
+        "#5D4037",
+        "#78909C",
+        "#2E7D32",
+        "#FFD54F",
+        "#3E2723"
+      ],
+      "style": {
+        "lighting": "黄金时刻 · 大卫洛韦里暖金 · 德州大地色 · 幽灵灰调 · 诗意电影色 · 复古暖调",
+        "framing": "幽灵视角 · 德州风光 · 慢长镜头 · 诗意叙事 · 儿童视角",
+        "grading": "暖金柔光 · 烛光室内 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/167.jpg",
+      "sourceHash": "9dca58a7f2c3c5bca887de2eb38d4108b8127755984857a356b51cc426affbca"
+    },
+    {
+      "id": "builtin-ref-168",
+      "directorId": "168",
+      "nameZh": "塔伊加·维迪提",
+      "nameEn": "TaikaWaititi",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "新西兰",
+      "era": "1975-",
+      "summary": "粉彩制服、森林绿和温暖黄把悲剧包进手工感喜剧外壳。",
+      "palette": [
+        "#FF8F00",
+        "#2E7D32",
+        "#FFD54F",
+        "#E91E63",
+        "#00BCD4",
+        "#6A1B9A"
+      ],
+      "style": {
+        "lighting": "柔和自然光、平面喜剧光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "正面构图、突然静止、儿童视角；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "粉彩中等饱和，肤色温暖，阴影轻；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "糖果过饱和",
+          "廉价复古滤镜",
+          "喜剧乱晃",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/168.jpg",
+      "sourceHash": "2ec36973f20219ad49cc1c95a41c862c7ef91c3acb78da8057182def3b518644"
+    },
+    {
+      "id": "builtin-ref-169",
+      "directorId": "169",
+      "nameZh": "埃德加·赖特",
+      "nameEn": "EdgarWright",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "英国",
+      "era": "1974-",
+      "summary": "快速剪辑、英式幽默、色彩分区、类型解构",
+      "palette": [
+        "#E53935",
+        "#0D47A1",
+        "#FFD600",
+        "#2E7D32",
+        "#6A1B9A",
+        "#FF6D00"
+      ],
+      "style": {
+        "lighting": "高饱和色光 · 埃德加赖特高饱和 · 类型片色彩 · 英式喜剧色 · 血与冰淇淋三色 · 快速转场色",
+        "framing": "快速剪辑 · 类型解构 · 英式幽默 · 血与冰淇淋三部曲 · 转场神技",
+        "grading": "类型片布光 · 快速切换光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/169.jpg",
+      "sourceHash": "da650f35458f59216aca42b95aac761eb5aff0b2876e56bb74c8ea3624602b97"
+    },
+    {
+      "id": "builtin-ref-170",
+      "directorId": "170",
+      "nameZh": "诺亚·鲍姆巴赫",
+      "nameEn": "NoahBaumbach",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "美国",
+      "era": "1969-",
+      "summary": "纽约知识分子、家庭对话、黑白彩色、散文电影",
+      "palette": [
+        "#5D4037",
+        "#78909C",
+        "#FFCC80",
+        "#000000",
+        "#FFFFFF",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "纽约自然光 · 鲍姆巴赫暖调 · 纽约知识分子色 · 家庭对话色 · 黑白散文色 · 布鲁克林棕灰",
+        "framing": "纽约公寓 · 家庭对话 · 离婚故事 · 知识分子 · 兄弟情谊",
+        "grading": "室内暖光 · 黑白高对比 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/170.jpg",
+      "sourceHash": "1a8dee87e7deeb3e90b4e31f12ea1cd0ae2ffcd3937d961dc50f5d6238b5ba98"
+    },
+    {
+      "id": "builtin-ref-171",
+      "directorId": "171",
+      "nameZh": "鲁本·奥斯特伦德",
+      "nameEn": "RubenOstlund",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "瑞典",
+      "era": "1974-",
+      "summary": "北欧冷色、阶级讽刺、长镜头观察、尴尬美学",
+      "palette": [
+        "#78909C",
+        "#FFFFFF",
+        "#0288D1",
+        "#8D6E63",
+        "#2E7D32",
+        "#546E7A"
+      ],
+      "style": {
+        "lighting": "北欧冷光 · 北欧冷灰 · 雪国白色 · 奥斯特伦德冷调 · 阶级讽刺色 · 博物馆光色",
+        "framing": "长镜头观察 · 阶级讽刺 · 北欧风光 · 博物馆空间 · 群体行为",
+        "grading": "自然散射光 · 雪国白光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/171.jpg",
+      "sourceHash": "6515dd9de1efd213d3b68327f29276c0fff03c9e463e71d03e195bc2bad085fe"
+    },
+    {
+      "id": "builtin-ref-172",
+      "directorId": "172",
+      "nameZh": "乔安娜·霍格",
+      "nameEn": "JoannaHogg",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "英国",
+      "era": "1960-",
+      "summary": "上层生活空间以建筑秩序和情感裂缝互相映照",
+      "palette": [
+        "#8D6E63",
+        "#90A4AE",
+        "#FFCC80",
+        "#6D4C41",
+        "#78909C",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "自然窗光、阴天海光和室内实用灯，曝光克制",
+        "framing": "固定或缓慢机位观察房间、门框和人物疏离关系",
+        "grading": "米灰、海军蓝、木质褐和低饱和肤色，保留数码冷静感",
+        "avoid": [
+          "豪宅宣传片",
+          "浅景深滥用",
+          "过分温馨"
+        ]
+      },
+      "thumbnail": "references/thumbs/172.jpg",
+      "sourceHash": "412ec12a4f49f5734bf7489592c91674ef5c6be096dfdb5cc1550d9ed9628e92"
+    },
+    {
+      "id": "builtin-ref-173",
+      "directorId": "173",
+      "nameZh": "米娅·汉森-洛夫",
+      "nameEn": "MiaHansen-Love",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "法国",
+      "era": "1981-",
+      "summary": "日常时间流逝与情感迁徙被清淡自然色包裹",
+      "palette": [
+        "#90CAF9",
+        "#A5D6A7",
+        "#FFCC80",
+        "#BCAAA4",
+        "#EF9A9A",
+        "#78909C"
+      ],
+      "style": {
+        "lighting": "可用光与季节天光，室内保持真实色温混合",
+        "framing": "轻盈手持与平静中远景，留出生活空间和偶然停顿",
+        "grading": "低饱和米白、灰蓝、植物绿与柔和暖色，轻胶片感",
+        "avoid": [
+          "广告感精修",
+          "强情节打光",
+          "重口味调色"
+        ]
+      },
+      "thumbnail": "references/thumbs/173.jpg",
+      "sourceHash": "36267e4cb89d2ab432eba2df1fadb37d07c6cd6ee0757cf63f90e8bace998a96"
+    },
+    {
+      "id": "builtin-ref-174",
+      "directorId": "174",
+      "nameZh": "索菲亚·科波拉",
+      "nameEn": "SofiaCoppola",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "美国",
+      "era": "1971-",
+      "summary": "雾粉、奶油白和城市淡蓝把青春孤独处理成轻盈空气。",
+      "palette": [
+        "#F48FB1",
+        "#78909C",
+        "#FFCC80",
+        "#90CAF9",
+        "#BA68C8",
+        "#FFFFFF"
+      ],
+      "style": {
+        "lighting": "柔窗光、城市散射光、轻晕高光；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "静观中近景、隔窗、缓慢跟随；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低对比粉雾，肤色柔和但不磨皮；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "糖果高饱和",
+          "过曝仙气",
+          "剧情性强运镜",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/174.jpg",
+      "sourceHash": "806e8cf8a66eb528325720bf867c2f816e92b75fd01995e44fbc1500272723a4"
+    },
+    {
+      "id": "builtin-ref-175",
+      "directorId": "175",
+      "nameZh": "瑟琳·席安玛",
+      "nameEn": "CelineSciamma",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "法国",
+      "era": "1978-",
+      "summary": "以清晰色块和精确身体距离描写成长、欲望与凝视",
+      "palette": [
+        "#4FC3F7",
+        "#A5D6A7",
+        "#FFCC80",
+        "#F8BBD0",
+        "#8D6E63",
+        "#FFFFFF"
+      ],
+      "style": {
+        "lighting": "柔和自然光，逆光与窗光保持肤色透明",
+        "framing": "稳定中景、侧面双人和克制特写，视线轴线极精确",
+        "grading": "海蓝、酒红、草绿与暖肤色，纯净但不过饱和",
+        "avoid": [
+          "男性凝视",
+          "香艳柔焦",
+          "戏剧性顶光"
+        ]
+      },
+      "thumbnail": "references/thumbs/175.jpg",
+      "sourceHash": "0df7f167650004328ed7b6c147c77b33e01c46dc97935773074b8aa326f079de"
+    },
+    {
+      "id": "builtin-ref-176",
+      "directorId": "176",
+      "nameZh": "雅克·德米",
+      "nameEn": "JacquesDemy",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "法国",
+      "era": "1931-1990",
+      "summary": "歌舞童话、粉蓝浪漫、南特港口、雨伞店",
+      "palette": [
+        "#F48FB1",
+        "#64B5F6",
+        "#FFD54F",
+        "#FFAB91",
+        "#BA68C8",
+        "#FFFFFF"
+      ],
+      "style": {
+        "lighting": "童话柔光 · 雅克德米粉蓝 · 雨伞店蓝色 · 罗什福尔粉 · 法国歌舞片色 · 童话色彩",
+        "framing": "歌舞场面 · 南特港口 · 雨伞店 · 童话色彩 · 年轻恋人",
+        "grading": "粉蓝彩色 · 港口阳光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/176.jpg",
+      "sourceHash": "d569bee5dfcfa55913b46fd9af25b5560de7acd3bf202f5e81f5e2a1f746e95d"
+    },
+    {
+      "id": "builtin-ref-177",
+      "directorId": "177",
+      "nameZh": "是枝裕和",
+      "nameEn": "HirokazuKoreeda",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "日本",
+      "era": "1962-",
+      "summary": "自然窗光和低饱和家居色保存普通人的细微情绪。",
+      "palette": [
+        "#81C784",
+        "#FFCC80",
+        "#BCAAA4",
+        "#90CAF9",
+        "#A1887F",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "实景窗光、阴天光与室内暖灯并存，肤色自然可读。",
+        "framing": "平视中景、轻微跟随，让表演在生活空间中完整发生。",
+        "grading": "温和低对比，肤色自然，黑位不压死，局部颜色不污染全画面。",
+        "avoid": [
+          "广告棚光",
+          "强烈互补色",
+          "煽情慢动作",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/177.jpg",
+      "sourceHash": "2c6e104483e8955ff341ebd6e2e4835cfc67ee8e7782efc94f95ea038f59dbb6"
+    },
+    {
+      "id": "builtin-ref-178",
+      "directorId": "178",
+      "nameZh": "滨口龙介",
+      "nameEn": "RyusukeHamaguchi",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "日本",
+      "era": "1978-",
+      "summary": "对话、倾听与表演空间通过长时段镜头生成情感转向",
+      "palette": [
+        "#90CAF9",
+        "#A5D6A7",
+        "#FFCC80",
+        "#BCAAA4",
+        "#F8BBD0",
+        "#78909C"
+      ],
+      "style": {
+        "lighting": "自然窗光和室内可用光，夜景保持城市真实混色",
+        "framing": "稳定双人中景、车内正反关系和缓慢重构图",
+        "grading": "中性灰、木色、城市蓝和克制暖肤色，低饱和",
+        "avoid": [
+          "MV式切换",
+          "夸张浅景深",
+          "台词配图化"
+        ]
+      },
+      "thumbnail": "references/thumbs/178.jpg",
+      "sourceHash": "7d46d50d29e6afa7f697fe60e6ebc70829b59887410b895c49f380f793fa5242"
+    },
+    {
+      "id": "builtin-ref-179",
+      "directorId": "179",
+      "nameZh": "约阿希姆·特里尔",
+      "nameEn": "JoachimTrier",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "挪威",
+      "era": "1974-",
+      "summary": "奥斯陆三部曲、北欧冷光、内心独白、青春回忆",
+      "palette": [
+        "#607D8B",
+        "#0288D1",
+        "#FFCC80",
+        "#8D6E63",
+        "#FFFFFF",
+        "#2E7D32"
+      ],
+      "style": {
+        "lighting": "北欧冷光 · 奥斯陆灰蓝 · 北欧冷调 · 青春暖黄 · 奥斯陆三部曲色 · 存在主义色",
+        "framing": "奥斯陆风景 · 内心独白 · 青春回忆 · 北欧都市 · 存在焦虑",
+        "grading": "奥斯陆冬光 · 室内暖光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/179.jpg",
+      "sourceHash": "410d5d708d3ffc0069a01bba5bc1e8ba0865ce9f92f7edbb16a34111afeb673f"
+    },
+    {
+      "id": "builtin-ref-180",
+      "directorId": "180",
+      "nameZh": "琳恩·拉姆塞",
+      "nameEn": "LynneRamsay",
+      "category": "浪漫柔光与复古色调",
+      "nationality": "苏格兰",
+      "era": "1969-",
+      "summary": "碎片化感官、创伤记忆与强烈主观色彩形成诗性暴力",
+      "palette": [
+        "#C62828",
+        "#37474F",
+        "#FFD54F",
+        "#5D4037",
+        "#1A237E",
+        "#000000"
+      ],
+      "style": {
+        "lighting": "侧逆光、暗部局部光和高亮色源，允许曝光突变",
+        "framing": "极端特写、跳切细节和主观运动，物件触发记忆",
+        "grading": "深红、脏金、青绿与浓黑，颗粒粗粝、对比坚决",
+        "avoid": [
+          "平铺叙事",
+          "光滑商业质感",
+          "廉价血浆红"
+        ]
+      },
+      "thumbnail": "references/thumbs/180.jpg",
+      "sourceHash": "97c2fb6bed9aecae5087ae4b415672155a7fa7bab4cdb0e1f01ec3d48e79fc91"
+    },
+    {
+      "id": "builtin-ref-181",
+      "directorId": "181",
+      "nameZh": "小津安二郎",
+      "nameEn": "YasujiroOzu",
+      "category": "东方美学与留白意境",
+      "nationality": "日本",
+      "era": "1903-1963",
+      "summary": "低机位静观家庭日常，茶褐、榻榻米与低纯度原色形成平静秩序。",
+      "palette": [
+        "#8D6E63",
+        "#BCAAA4",
+        "#78909C",
+        "#A1887F",
+        "#FFF9C4",
+        "#546E7A"
+      ],
+      "style": {
+        "lighting": "柔和侧窗光与均匀中间调，室内保留纸门、木材和肤色的自然层次。",
+        "framing": "榻榻米高度固定机位，正面门框构图，人物在稳定的水平垂直线中活动。",
+        "grading": "低对比、暖中性，红、绿、蓝只作为小面积秩序性点缀，避免统一滤镜吞并材质。",
+        "avoid": [
+          "高反差硬光",
+          "漂移式手持摄影",
+          "糖果色全局高饱和",
+          "无动机环绕与随机变焦",
+          "用统一滤镜替代空间层次"
+        ]
+      },
+      "thumbnail": "references/thumbs/181.jpg",
+      "sourceHash": "9a25ec7adea18425ff5ce373b0788e636c9a222962b22da276d4d25590c27d37"
+    },
+    {
+      "id": "builtin-ref-182",
+      "directorId": "182",
+      "nameZh": "沟口健二",
+      "nameEn": "KenjiMizoguchi",
+      "category": "东方美学与留白意境",
+      "nationality": "日本",
+      "era": "1898-1956",
+      "summary": "长镜头沿空间层次移动，以银灰、墨黑和雾白呈现克制悲剧。",
+      "palette": [
+        "#5D4037",
+        "#78909C",
+        "#FFD54F",
+        "#B71C1C",
+        "#1A1A1A",
+        "#D7CCC8"
+      ],
+      "style": {
+        "lighting": "阴天或柔和顶侧光，黑白层次丰富；肤色保持可读。",
+        "framing": "横向长镜与深景调度，先交代空间，再进入人物与关键物件。",
+        "grading": "降低彩度，保留银灰和材质纹理；高光、中间调与阴影分别处理。",
+        "avoid": [
+          "纯黑死影",
+          "现代霓虹",
+          "快切炫技",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/182.jpg",
+      "sourceHash": "631bbfb1f4d838053089d6c512c213824716c9b4efb1e9b80204f00070aa500e"
+    },
+    {
+      "id": "builtin-ref-183",
+      "directorId": "183",
+      "nameZh": "黑泽清",
+      "nameEn": "KiyoshiKurosawa",
+      "category": "东方美学与留白意境",
+      "nationality": "日本",
+      "era": "1955-",
+      "summary": "日常空间被空旷构图和无形威胁逐渐侵蚀",
+      "palette": [
+        "#2E7D32",
+        "#37474F",
+        "#00838F",
+        "#5D4037",
+        "#FFD54F",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "冷白日光、荧光灯与阴影深处的微弱层次",
+        "framing": "广角固定镜头、长走廊和人物偏置，偶发缓慢逼近",
+        "grading": "青灰、病绿、混凝土色与深黑，降低综合色温度",
+        "avoid": [
+          "跳吓闪剪",
+          "彩色鬼光",
+          "过度雾化"
+        ]
+      },
+      "thumbnail": "references/thumbs/183.jpg",
+      "sourceHash": "e56a0274427e04eaedc4c34208decdc2cde5377f896a659c2ccc03cbb5332bc9"
+    },
+    {
+      "id": "builtin-ref-184",
+      "directorId": "184",
+      "nameZh": "北野武",
+      "nameEn": "TakeshiKitano",
+      "category": "东方美学与留白意境",
+      "nationality": "日本",
+      "era": "1947-",
+      "summary": "静止海岸、冷面人物与突然暴力形成极简节奏",
+      "palette": [
+        "#0288D1",
+        "#37474F",
+        "#C62828",
+        "#FFD54F",
+        "#FFF9C4",
+        "#212121"
+      ],
+      "style": {
+        "lighting": "自然硬日光、冷白室内光和干净阴影；肤色保持自然可读，高光和黑位保留材质。",
+        "framing": "固定中远景、大面积空地与正面人物关系",
+        "grading": "海蓝、水泥灰、白衬衫与少量血红，低饱和硬质；局部强调色不污染整幅画面。",
+        "avoid": [
+          "统一滤镜替代真实材质",
+          "无动机环绕和随机变焦",
+          "人物身份与空间轴漂移",
+          "肤色污染、死黑和爆白",
+          "只模仿颜色不执行镜头语言。"
+        ]
+      },
+      "thumbnail": "references/thumbs/184.jpg",
+      "sourceHash": "af70ef7c113592b860b1b2aee4f68ec431266946efc5f41515d8576df688c9eb"
+    },
+    {
+      "id": "builtin-ref-185",
+      "directorId": "185",
+      "nameZh": "河濑直美",
+      "nameEn": "NaomiKawase",
+      "category": "东方美学与留白意境",
+      "nationality": "日本",
+      "era": "1969-",
+      "summary": "自然、记忆与女性经验以呼吸式观察融入地方景观",
+      "palette": [
+        "#2E7D32",
+        "#FFD54F",
+        "#8D6E63",
+        "#A5D6A7",
+        "#BCAAA4",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "逆光、林间碎光、雨雾和自然暗部，容许曝光漂移",
+        "framing": "贴近身体的手持、浅焦自然细节和缓慢凝视",
+        "grading": "森林绿、湿土褐、雾白和暖肤色，柔软低对比",
+        "avoid": [
+          "旅游风光",
+          "锐利商业画质",
+          "机械稳定器感"
+        ]
+      },
+      "thumbnail": "references/thumbs/185.jpg",
+      "sourceHash": "658f261906b84d66ef3b69be69cac35936e901589641ba777cce74e7b36d2ffb"
+    },
+    {
+      "id": "builtin-ref-186",
+      "directorId": "186",
+      "nameZh": "杨德昌",
+      "nameEn": "EdwardYang",
+      "category": "东方美学与留白意境",
+      "nationality": "中国台湾",
+      "era": "1947-2007",
+      "summary": "冷静都市中用灰蓝玻璃、荧光绿和家庭暖黄区分公共与私人。",
+      "palette": [
+        "#546E7A",
+        "#455A64",
+        "#8D6E63",
+        "#FFD54F",
+        "#0288D1",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "自然窗光与办公室荧光并存；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "建筑框架、平视中远景、多人空间关系；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "中性低饱和，暖黄只留在亲密空间；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "过度怀旧黄",
+          "浮夸霓虹",
+          "滥用特写",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质"
+        ]
+      },
+      "thumbnail": "references/thumbs/186.jpg",
+      "sourceHash": "8cea2c5c7c36887934e21a15e5c3f3657386a1a13151a5eea081afdc2efdecaa"
+    },
+    {
+      "id": "builtin-ref-187",
+      "directorId": "187",
+      "nameZh": "许鞍华",
+      "nameEn": "AnnHui",
+      "category": "东方美学与留白意境",
+      "nationality": "中国香港",
+      "era": "1947-",
+      "summary": "社会变迁与女性命运以细腻现实主义跨越阶层和年代",
+      "palette": [
+        "#8D6E63",
+        "#78909C",
+        "#FFCC80",
+        "#BCAAA4",
+        "#A1887F",
+        "#FFAB91"
+      ],
+      "style": {
+        "lighting": "自然光与实用灯优先，时期色温准确",
+        "framing": "稳定群像、生活化近景和空间完整性，表演优先",
+        "grading": "米灰、木褐、城市蓝与温暖肤色，综合色克制",
+        "avoid": [
+          "苦情滤镜",
+          "宏大空镜堆砌",
+          "过分复古黄"
+        ]
+      },
+      "thumbnail": "references/thumbs/187.jpg",
+      "sourceHash": "4570860d6d4d69aa013e8f0cb521429b43722eeb16f19e5266085485e90e4dcc"
+    },
+    {
+      "id": "builtin-ref-188",
+      "directorId": "188",
+      "nameZh": "金基德",
+      "nameEn": "KimKi-duk",
+      "category": "东方美学与留白意境",
+      "nationality": "韩国",
+      "era": "1960-2020",
+      "summary": "水与岛、沉默暴力、佛教意象、极端美学",
+      "palette": [
+        "#006064",
+        "#5D4037",
+        "#2E7D32",
+        "#C62828",
+        "#FFD54F",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "水光反射 · 金基德水色 · 寺庙绿棕 · 沉默暴力色 · 佛教意象色 · 水与岛色调",
+        "framing": "水与岛 · 寺庙漂浮 · 沉默对白 · 身体暴力 · 佛教意象",
+        "grading": "自然天光 · 寺庙暖光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/188.jpg",
+      "sourceHash": "ee925e78529a785870e646f3c2289a49aaf48f699762a4c10a3055291ce06fd5"
+    },
+    {
+      "id": "builtin-ref-189",
+      "directorId": "189",
+      "nameZh": "洪常秀",
+      "nameEn": "HongSang-soo",
+      "category": "东方美学与留白意境",
+      "nationality": "韩国",
+      "era": "1960-",
+      "summary": "日常关系在重复变焦、饮酒场面和偶然对话中产生微妙变奏",
+      "palette": [
+        "#000000",
+        "#FFFFFF",
+        "#8D6E63",
+        "#FFCC80",
+        "#78909C",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "平坦自然光或室内白光，拒绝戏剧化造型",
+        "framing": "固定长镜配突然光学变焦，群体桌面调度清楚",
+        "grading": "黑白或低饱和日常色，中性曝光、轻微数码质感",
+        "avoid": [
+          "漂亮电影光",
+          "复杂覆盖",
+          "情绪化色偏"
+        ]
+      },
+      "thumbnail": "references/thumbs/189.jpg",
+      "sourceHash": "abbbf4e0b383d78a22ee04fc427530b64bd68a59393512ff47f20f6e594b9684"
+    },
+    {
+      "id": "builtin-ref-190",
+      "directorId": "190",
+      "nameZh": "阿彼察邦",
+      "nameEn": "ApichatpongWeerasethakul",
+      "category": "东方美学与留白意境",
+      "nationality": "泰国",
+      "era": "1970-",
+      "summary": "热带森林绿、夜蓝和火光橙在静止时间中连接梦与现实。",
+      "palette": [
+        "#1B5E20",
+        "#FFD54F",
+        "#6D4C41",
+        "#006064",
+        "#A5D6A7",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "自然暮光、月光感、林间散射；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "固定长镜、缓慢横移、让环境先动；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "低对比湿润绿蓝，暖火克制；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "商业旅游艳色",
+          "虚假蓝月光",
+          "急促剪辑",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/190.jpg",
+      "sourceHash": "51939e1105e63d76080af6ce5a85d1c80e917eb88f35414943b126de1641af78"
+    },
+    {
+      "id": "builtin-ref-191",
+      "directorId": "191",
+      "nameZh": "陈英雄",
+      "nameEn": "TranAnhHung",
+      "category": "东方美学与留白意境",
+      "nationality": "越南/法国",
+      "era": "1962-",
+      "summary": "越南绿意、美食光影、法式诗意、东方含蓄",
+      "palette": [
+        "#2E7D32",
+        "#FFD54F",
+        "#8D6E63",
+        "#A5D6A7",
+        "#BCAAA4",
+        "#FFAB91"
+      ],
+      "style": {
+        "lighting": "柔光漫射 · 陈英雄绿金 · 青木瓜色 · 越南美食色 · 法式东方色 · 温暖绿意",
+        "framing": "越南风景 · 美食光影 · 女性视角 · 法式诗意 · 战争背景",
+        "grading": "窗格光影 · 自然天光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/191.jpg",
+      "sourceHash": "1517a207b9ec6d37b58f4c9dcb43006b115ddc45183db8c93897d875cda2d213"
+    },
+    {
+      "id": "builtin-ref-192",
+      "directorId": "192",
+      "nameZh": "布里兰特·门多萨",
+      "nameEn": "BrillanteMendoza",
+      "category": "东方美学与留白意境",
+      "nationality": "菲律宾",
+      "era": "1960-",
+      "summary": "马尼拉贫民窟、手持纪实、社会暴力、真实质感",
+      "palette": [
+        "#37474F",
+        "#5D4037",
+        "#C62828",
+        "#FFD54F",
+        "#2E7D32",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "自然光效 · 门多萨灰棕 · 菲律宾贫民窟色 · 手持纪实色 · 暴力暗调 · 马尼拉街景色",
+        "framing": "手持纪实 · 马尼拉贫民窟 · 社会暴力 · 真实质感 · 政治批判",
+        "grading": "荧光冷光 · 街头灯光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/192.jpg",
+      "sourceHash": "77b581c6d959a7f88504bbe3535cf4f69a671944b1e0ded26318b5e09938cd80"
+    },
+    {
+      "id": "builtin-ref-193",
+      "directorId": "193",
+      "nameZh": "萨蒂亚吉特·雷伊",
+      "nameEn": "SatyajitRay",
+      "category": "东方美学与留白意境",
+      "nationality": "印度",
+      "era": "1921-1992",
+      "summary": "柔和黑白与孟加拉土色把人、季节和贫困保留在同一生命流中。",
+      "palette": [
+        "#000000",
+        "#FFFFFF",
+        "#8D6E63",
+        "#808080",
+        "#FFD54F",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "自然天光、油灯与季风阴天；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "人文中景、轨道缓移、环境细节；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "温和灰阶或低饱和土色，保留肤色；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "异域艳色",
+          "贫困滤镜",
+          "锐化过度",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/193.jpg",
+      "sourceHash": "2a6e0079760ac415a8560ccdf3da8ad34687b78c53246c041decf0ed3a1a6e68"
+    },
+    {
+      "id": "builtin-ref-194",
+      "directorId": "194",
+      "nameZh": "阿巴斯·基亚罗斯塔米",
+      "nameEn": "AbbasKiarostami",
+      "category": "东方美学与留白意境",
+      "nationality": "伊朗",
+      "era": "1940-2016",
+      "summary": "道路、土墙、橄榄树和天空保持朴素，颜色服务真实时间与选择。",
+      "palette": [
+        "#FFD54F",
+        "#8D6E63",
+        "#78909C",
+        "#A5D6A7",
+        "#BCAAA4",
+        "#FFF9C4"
+      ],
+      "style": {
+        "lighting": "真实日光、车内反射光、黄昏；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "固定观察、车内对话、远景留白；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "自然低对比，不做戏剧化偏色；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "旅行广告色",
+          "重滤镜",
+          "炫技运镜",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/194.jpg",
+      "sourceHash": "38e85dfff4a67641f313e5046ff7e4255490fe98c33b70c5f5aa7662f1fe10b4"
+    },
+    {
+      "id": "builtin-ref-195",
+      "directorId": "195",
+      "nameZh": "阿斯哈·法哈蒂",
+      "nameEn": "AsgharFarhadi",
+      "category": "东方美学与留白意境",
+      "nationality": "伊朗",
+      "era": "1972-",
+      "summary": "中性家居灰、冬日蓝和木色让伦理冲突保持现实压力。",
+      "palette": [
+        "#8D6E63",
+        "#78909C",
+        "#FFCC80",
+        "#5D4037",
+        "#BCAAA4",
+        "#A1887F"
+      ],
+      "style": {
+        "lighting": "自然窗光与普通顶灯，肤色稳定可读，避免情绪化染色。",
+        "framing": "手持贴近但克制，以门框、走廊和家具分隔人物关系。",
+        "grading": "中性写实、低饱和、肤色稳定，暗红只在冲突节点出现。",
+        "avoid": [
+          "戏剧化红绿",
+          "过暗犯罪片调色",
+          "美颜肤色",
+          "无动机环绕和随机变焦",
+          "统一情绪滤镜"
+        ]
+      },
+      "thumbnail": "references/thumbs/195.jpg",
+      "sourceHash": "2ccc36215e54e652807eb58c0ade7c100bc630260ac0861c2e0005f13478ce14"
+    },
+    {
+      "id": "builtin-ref-196",
+      "directorId": "196",
+      "nameZh": "莫森·玛克玛尔巴夫",
+      "nameEn": "MohsenMakhmalbaf",
+      "category": "东方美学与留白意境",
+      "nationality": "伊朗",
+      "era": "1957-",
+      "summary": "诗意政治、色彩革命、阿富汗题材、伊朗新浪潮",
+      "palette": [
+        "#C62828",
+        "#FFD54F",
+        "#1565C0",
+        "#2E7D32",
+        "#6D4C41",
+        "#FF6D00"
+      ],
+      "style": {
+        "lighting": "强烈色光 · 玛克玛尔巴夫红金 · 伊朗革命色 · 阿富汗色彩 · 诗意政治色 · 高饱和色光",
+        "framing": "强烈色彩 · 政治隐喻 · 阿富汗题材 · 诗意影像 · 非职业演员",
+        "grading": "自然天光 · 高饱和色彩 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/196.jpg",
+      "sourceHash": "99d4adbdea75cf11c4d2c1d677ef6ecc91ac9738d32b62d88dbf02d1c61ab6f1"
+    },
+    {
+      "id": "builtin-ref-197",
+      "directorId": "197",
+      "nameZh": "巴赫曼·戈巴迪",
+      "nameEn": "BahmanGhobadi",
+      "category": "东方美学与留白意境",
+      "nationality": "伊朗/库尔德",
+      "era": "1969-",
+      "summary": "库尔德荒野、诗性纪录、音乐主题、边境故事",
+      "palette": [
+        "#FF8F00",
+        "#8D6E63",
+        "#2E7D32",
+        "#FFFFFF",
+        "#78909C",
+        "#C62828"
+      ],
+      "style": {
+        "lighting": "荒野金光 · 戈巴迪金棕 · 库尔德山野色 · 诗性纪录色 · 音乐电影色 · 边境土黄色",
+        "framing": "库尔德山区 · 音乐主题 · 边境故事 · 诗性纪录 · 非职业演员",
+        "grading": "自然天光 · 雪国冷光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/197.jpg",
+      "sourceHash": "6497a9d912062cd4fa68b1145da1ed2f2fd7a90577720426bc27d14f0bc1ab65"
+    },
+    {
+      "id": "builtin-ref-198",
+      "directorId": "198",
+      "nameZh": "姆里纳尔·森",
+      "nameEn": "MrinalSen",
+      "category": "东方美学与留白意境",
+      "nationality": "印度",
+      "era": "1923-2018",
+      "summary": "印度新电影、政治激进、加尔各答街景、社会批判",
+      "palette": [
+        "#000000",
+        "#FFFFFF",
+        "#5D4037",
+        "#808080",
+        "#C62828",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "街景自然光 · 姆里纳尔森黑白 · 印度新电影色 · 加尔各答棕调 · 政治激进色 · 社会批判色",
+        "framing": "加尔各答街景 · 政治主题 · 中产阶级 · 社会批判 · 手持纪实",
+        "grading": "高反差黑白 · 室内暖光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/198.jpg",
+      "sourceHash": "1d28481afa5f6bdd59bc933e50c7cf4761719460e04d7eeecb96297628dbfe91"
+    },
+    {
+      "id": "builtin-ref-199",
+      "directorId": "199",
+      "nameZh": "潘礼德",
+      "nameEn": "RithyPanh",
+      "category": "东方美学与留白意境",
+      "nationality": "柬埔寨/法国",
+      "era": "1964-",
+      "summary": "红色高棉记忆、柬埔寨伤痕、纪录片式、儿童视角",
+      "palette": [
+        "#5D4037",
+        "#2E7D32",
+        "#78909C",
+        "#C62828",
+        "#FFD54F",
+        "#BCAAA4"
+      ],
+      "style": {
+        "lighting": "丛林绿光 · 潘礼德土黄 · 柬埔寨伤痕色 · 红色高棉色 · 丛林绿棕 · 雨季灰调",
+        "framing": "柬埔寨丛林 · 红色高棉 · 儿童视角 · 纪录片式 · 个人记忆",
+        "grading": "土黄回忆 · 雨季灰光 · 高对比 · 暖调",
+        "avoid": []
+      },
+      "thumbnail": "references/thumbs/199.jpg",
+      "sourceHash": "e26471a893759722ddd7a4e9b3ddd80e9a1a3e0004dff29d3334c377b2fa3640"
+    },
+    {
+      "id": "builtin-ref-200",
+      "directorId": "200",
+      "nameZh": "克莱尔·德尼",
+      "nameEn": "ClaireDenis",
+      "category": "东方美学与留白意境",
+      "nationality": "法国",
+      "era": "1946-",
+      "summary": "皮肤、汗、沙与深蓝夜色构成触觉性的身体电影。",
+      "palette": [
+        "#FF8F00",
+        "#6D4C41",
+        "#2E7D32",
+        "#C62828",
+        "#78909C",
+        "#1A1A1A"
+      ],
+      "style": {
+        "lighting": "强烈自然光、逆光汗液、低照度夜景；肤色保持可读，不让环境偏色吞没面部层次。",
+        "framing": "身体局部、群体动作、感官性近景；先交代颜色承载的空间，再进入人物与关键物件。",
+        "grading": "暖肤色和晒褪环境，蓝夜克制；高光、中间调和阴影分别处理，局部强调色不污染全画面。",
+        "avoid": [
+          "美白肤色",
+          "广告健身光",
+          "无触感塑料",
+          "无动机环绕和随机变焦",
+          "用统一滤镜替代色彩比例、光源和材质。"
+        ]
+      },
+      "thumbnail": "references/thumbs/200.jpg",
+      "sourceHash": "d394ded4231631da0f69fd56a879497774ec98e93948eb9d9ca960c98d26137a"
+    }
+  ]
+}

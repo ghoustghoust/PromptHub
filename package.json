@@ -61,7 +61,7 @@
     "verify:changed": "node --experimental-strip-types scripts/verify-release.mts --profile changed",
     "docker:web:build": "docker build -f apps/web/Dockerfile -t prompthub-web:local .",
     "typecheck:tests": "pnpm --filter @prompthub/desktop typecheck:tests",
-    "builtin:prepare": "node scripts/prepare-builtin-resources.mjs"
+    "builtin:prepare": "node scripts/prepare-builtin-resources.mjs && pnpm --filter @prompthub/desktop exec tsx ../../scripts/prepare-builtin-references.ts"
   },
   "devDependencies": {
     "@types/react": "18.3.27",

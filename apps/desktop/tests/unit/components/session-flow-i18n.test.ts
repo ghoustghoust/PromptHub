@@ -96,6 +96,29 @@ function leafKeys(value: unknown, prefix: string): string[] {
   );
 }
 
+/** Sorted, de-duplicated `{{name}}` placeholders in one message. */
+function placeholders(text: string): string[] {
+  const names = [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1]);
+  return [...new Set(names)].sort();
+}
+
+/** Every `session.flow` string leaf mapped to its placeholder set. */
+function placeholderMap(locale: unknown): Map<string, string[]> {
+  const entries = new Map<string, string[]>();
+  const walk = (value: unknown, prefix: string): void => {
+    if (typeof value === "string") {
+      entries.set(prefix, placeholders(value));
+      return;
+    }
+    if (value === null || typeof value !== "object") return;
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      walk(child, `${prefix}.${key}`);
+    }
+  };
+  walk(lookup(locale, "session.flow"), "session.flow");
+  return entries;
+}
+
 describe("session flow locales", () => {
   it("defines every key the flow components use in all seven locales", () => {
     const keys = usedKeys();
@@ -123,6 +146,32 @@ describe("session flow locales", () => {
       }
       for (const key of current) {
         if (!reference.includes(key)) drift.push(`${locale} extra ${key}`);
+      }
+    }
+    expect(drift).toEqual([]);
+  });
+
+  it("keeps the same interpolation placeholders per key in all seven locales", () => {
+    const reference = placeholderMap(en);
+    // A translation that drops a placeholder renders "Reference " instead of
+    // "Reference 2", so the guard needs proof it reads the placeholders at all.
+    expect(reference.get("session.flow.unit.slot.reference")).toEqual(["index"]);
+    expect(reference.get("session.flow.runMeta")).toEqual(["duration", "model"]);
+
+    const drift: string[] = [];
+    for (const [locale, messages] of Object.entries(LOCALES)) {
+      const current = placeholderMap(messages);
+      for (const [key, expected] of reference) {
+        const actual = current.get(key);
+        if (!actual) {
+          drift.push(`${locale} missing ${key}`);
+          continue;
+        }
+        if (actual.join(",") !== expected.join(",")) {
+          drift.push(
+            `${locale} ${key}: expected [${expected.join(", ")}], got [${actual.join(", ")}]`,
+          );
+        }
       }
     }
     expect(drift).toEqual([]);

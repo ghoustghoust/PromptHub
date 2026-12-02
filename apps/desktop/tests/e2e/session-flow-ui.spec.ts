@@ -4,6 +4,9 @@ import path from "node:path";
 import { expect, test, type ElectronApplication } from "@playwright/test";
 import { closePromptHub, launchPromptHub, setAppSettings } from "./helpers/electron";
 
+/** Narrow target the flow surface must fit without horizontal overflow. */
+const NARROW_WIDTH = 900;
+
 test("session shows the flow strip, saves a draft and blocks a unit without materials", async () => {
   test.setTimeout(180_000);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-session-flow-"));
@@ -53,14 +56,24 @@ test("session shows the flow strip, saves a draft and blocks a unit without mate
 
     // Electron takes the two bounds as numbers; an object literal reaches the
     // native binding as a single argument and throws.
-    await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.setSize(900, 1100);
-    });
-    await page.waitForTimeout(300);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    const wideWidth = await page.evaluate(() => window.innerWidth);
+    await app.evaluate(({ BrowserWindow }, width) => {
+      BrowserWindow.getAllWindows()[0]?.setSize(width, 1100);
+    }, NARROW_WIDTH);
+    // The window carries a 1px resize border, so a 900px request lands the
+    // renderer viewport on 901. Proving the resize narrowed the layout is what
+    // makes the overflow number below meaningful.
+    expect(wideWidth).toBeGreaterThan(NARROW_WIDTH + 1);
+    await expect
+      .poll(() => page.evaluate(() => window.innerWidth), {
+        message: "window width should reach the 900px narrow target",
+      })
+      .toBeLessThanOrEqual(NARROW_WIDTH + 1);
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
   } finally {
     if (app) await closePromptHub(app, profile).catch(() => undefined);
     fs.rmSync(root, { recursive: true, force: true });

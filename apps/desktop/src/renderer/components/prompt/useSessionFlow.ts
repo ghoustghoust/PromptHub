@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { scriptFlowHasContent } from "@prompthub/core/prompt-script-flow";
 import { SCRIPT_FLOW_DRAFT_ID } from "@prompthub/shared/constants/prompt-script-flow";
+import { isDraftFlowScope, sessionFlowScopeId } from "./session-flow-lifecycle";
 import { useScriptFlow, type ScriptFlowState } from "./useScriptFlow";
 
 /** What moving the draft flow into a session did. */
@@ -20,7 +21,7 @@ export interface SessionFlowState extends ScriptFlowState {
    * that already stores a version keeps its flow and the draft stays where it is.
    */
   attachToSession: (sessionId: string) => Promise<SessionFlowAttachOutcome>;
-  /** Deletes one session's flow. */
+  /** Deletes one session's flow without changing which flow is shown. */
   deleteFlow: (sessionId: string) => Promise<void>;
   /** Deletes the draft row and reads it back, so the workbench starts empty. */
   resetDraft: () => Promise<void>;
@@ -28,15 +29,17 @@ export interface SessionFlowState extends ScriptFlowState {
 
 /**
  * The session workbench reads one flow per owner: the draft until the session is
- * saved, then that session's own row. Lifecycle failures are reported through the
- * same `error` field as flow failures, so the workbench shows one message.
+ * saved, then that session's own row. Only the scope decides which flow is shown;
+ * a lifecycle call never re-adopts the id it just removed. Lifecycle failures are
+ * reported through the same `error` field as flow failures, so the workbench shows
+ * one message.
  */
 export function useSessionFlow(activeSessionId: string | null): SessionFlowState {
-  // Saved session ids arrive from the session table; trimming here keeps a padded
-  // id from reaching the db id guard as an invalid flow id.
-  const flowId = activeSessionId?.trim() || SCRIPT_FLOW_DRAFT_ID;
+  // Saved session ids arrive from the session table; the shared derivation trims
+  // them and falls back to the draft, so a padded id never reaches the db id guard.
+  const flowId = sessionFlowScopeId(activeSessionId);
   const flow = useScriptFlow(flowId);
-  const { reload, flush, flowId: scopeId } = flow;
+  const { reload, flush } = flow;
   const [lifecycleError, setLifecycleError] = useState("");
 
   // A message about the previous session's flow must not hang over the next one.
@@ -59,7 +62,7 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
   const attachToSession = useCallback(
     async (sessionId: string): Promise<SessionFlowAttachOutcome> => {
       const id = sessionId.trim();
-      if (!id || id === SCRIPT_FLOW_DRAFT_ID) {
+      if (!id || isDraftFlowScope(id)) {
         setLifecycleError("A saved session id is required to attach the script flow");
         return "failed";
       }
@@ -118,7 +121,7 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
         setLifecycleError("A script flow id is required to delete a flow");
         return;
       }
-      if (id === SCRIPT_FLOW_DRAFT_ID) {
+      if (isDraftFlowScope(id)) {
         // The draft has its own reset path; deleting it here would bypass it.
         setLifecycleError("The draft flow is reset, not deleted");
         return;
@@ -132,12 +135,15 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
           setLifecycleError(reply.error.message);
           return;
         }
-        if (scopeId === id) await reload(id);
+        // Nothing is read back here. Reloading by the removed id would adopt it
+        // again and send the next version to an orphan row: deleting the shown
+        // session re-scopes this hook to the draft through the session prop, and
+        // deleting any other session leaves the shown flow alone.
       } catch (cause) {
         setLifecycleError(cause instanceof Error ? cause.message : String(cause));
       }
     },
-    [flush, reload, scopeId],
+    [flush],
   );
 
   const resetDraft = useCallback(async (): Promise<void> => {

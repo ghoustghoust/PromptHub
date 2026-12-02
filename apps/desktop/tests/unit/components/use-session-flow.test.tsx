@@ -360,13 +360,10 @@ describe("session flow stage upstream", () => {
 });
 
 describe("useSessionFlow delete and reset", () => {
-  it("deletes the session flow and refreshes the flow it is showing", async () => {
-    let stored: PromptScriptFlow | null = storedFlow("session D outline");
+  it("deletes the shown session flow without reading the removed id back", async () => {
+    const stored: PromptScriptFlow | null = storedFlow("session D outline");
     getScriptFlow.mockImplementation(async () => ({ ok: true as const, data: stored }));
-    deleteScriptFlow.mockImplementation(async () => {
-      stored = null;
-      return { ok: true as const, data: true };
-    });
+    deleteScriptFlow.mockImplementation(async () => ({ ok: true as const, data: true }));
     const { result } = renderHook(() => useSessionFlow("session-d"));
     await waitFor(() => expect(result.current.flow).not.toBeNull());
     getScriptFlow.mockClear();
@@ -376,8 +373,9 @@ describe("useSessionFlow delete and reset", () => {
     });
 
     expect(deleteScriptFlow).toHaveBeenCalledWith("session-d");
-    expect(getScriptFlow).toHaveBeenCalledWith("session-d");
-    expect(result.current.flow).toBeNull();
+    // Reading the deleted id back would re-adopt it, and the next version would
+    // be written to that removed row. The scope change reloads the draft instead.
+    expect(getScriptFlow).not.toHaveBeenCalled();
   });
 
   it("deletes another session flow without reloading the current one", async () => {

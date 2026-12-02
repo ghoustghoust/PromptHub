@@ -32,6 +32,12 @@ export interface SessionFlowStepRunState {
   /** Drops the last run's text, error and stats, e.g. when the step changes. */
   reset: () => void;
   running: boolean;
+  /**
+   * Step the visible text, error and truncation mark belong to. A run keeps
+   * reporting after the user opens another step, so the card may only show
+   * them when this id is the step it displays.
+   */
+  runStepId: string | null;
   draftText: string;
   error: string;
   canceled: boolean;
@@ -48,6 +54,7 @@ export function useSessionFlowStepRun(
 ): SessionFlowStepRunState {
   const { llmModelId, materialsText, contextTokens } = options;
   const [running, setRunning] = useState(false);
+  const [runStepId, setRunStepId] = useState<string | null>(null);
   const [draftText, setDraftText] = useState("");
   const [error, setError] = useState("");
   const [canceled, setCanceled] = useState(false);
@@ -71,6 +78,7 @@ export function useSessionFlowStepRun(
     setError("");
     setCanceled(false);
     setStats(null);
+    setRunStepId(null);
   }, []);
 
   const run = useCallback(
@@ -82,6 +90,7 @@ export function useSessionFlowStepRun(
       setCanceled(false);
       setStats(null);
       setDraftText("");
+      setRunStepId(input.step.id);
       const system = `${buildFlowStepSystem(input)}\n\n${materialsText}`.trim();
       const user = buildFlowStepUserMessage(input);
       const runId = crypto.randomUUID();
@@ -160,5 +169,5 @@ export function useSessionFlowStepRun(
     [contextTokens, llmModelId, materialsText],
   );
 
-  return { run, cancel, reset, running, draftText, error, canceled, stats };
+  return { run, cancel, reset, running, runStepId, draftText, error, canceled, stats };
 }

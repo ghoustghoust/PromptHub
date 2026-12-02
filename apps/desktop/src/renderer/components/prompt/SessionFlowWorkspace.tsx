@@ -54,8 +54,12 @@ export interface SessionFlowWorkspaceProps {
   prepareSkill: (userMessage: string) => Promise<{ content: string } | null>;
   onSelectStep: (stepId: string) => void;
   onDraftChange: (text: string) => void;
+  /** Replaces one step's draft, e.g. the streamed text of a canceled run. */
+  onStepDraft: (stepId: string, text: string) => void;
   onLoadVersion: (text: string) => void;
+  /** Commits a run to the step it started on, which may no longer be selected. */
   onSave: (
+    stepId: string,
     text?: string,
     run?: PromptScriptRunSnapshot,
   ) => Promise<void> | void;
@@ -90,6 +94,7 @@ export function SessionFlowWorkspace({
   prepareSkill,
   onSelectStep,
   onDraftChange,
+  onStepDraft,
   onLoadVersion,
   onSave,
   onSkip,
@@ -106,13 +111,20 @@ export function SessionFlowWorkspace({
   });
   const [fillError, setFillError] = useState("");
 
-  // A run belongs to the step it started on; its error and truncation mark must
-  // not sit over the next step the user opened.
+  // A run belongs to the step it started on: opening another step, or leaving
+  // the workspace, stops the stream instead of letting its text land elsewhere.
   const resetRun = stepRun.reset;
+  const cancelRun = stepRun.cancel;
   useEffect(() => {
     setFillError("");
     resetRun();
-  }, [stepId, resetRun]);
+    return () => {
+      void cancelRun();
+    };
+  }, [stepId, resetRun, cancelRun]);
+  // The hook keeps reporting a run after the user moved on; only the step the
+  // run belongs to may show its text, error or truncation mark.
+  const runOnThisStep = stepRun.runStepId === stepId;
 
   const skipped = flow?.skipped ?? [];
   const completed = flow
@@ -170,6 +182,7 @@ export function SessionFlowWorkspace({
 
   async function generate(): Promise<void> {
     if (!runInput || stepRun.running) return;
+    const runStepId = runInput.step.id;
     let content = runInput.skillContent;
     if (!content.trim()) {
       const prepared = await prepareSkill(buildFlowStepUserMessage(runInput));
@@ -181,12 +194,13 @@ export function SessionFlowWorkspace({
       async (result) => {
         const completion = planFlowStepCompletion(result);
         // A canceled run keeps its streamed text as a draft; it never writes a
-        // version the model did not finish.
+        // version the model did not finish. Both outcomes name the step the run
+        // started on, so a switch while it was open cannot reach another step.
         if (completion.action === "keep-draft") {
-          onDraftChange(completion.draft);
+          onStepDraft(runStepId, completion.draft);
           return;
         }
-        await onSave(completion.text, completion.run);
+        await onSave(runStepId, completion.text, completion.run);
       },
     );
   }
@@ -228,6 +242,7 @@ export function SessionFlowWorkspace({
         skipped={skipped}
         stale={stale}
         nextStepId={flow ? nextPromptFlowStep(flow) : null}
+        disabled={stepRun.running}
         onSelect={onSelectStep}
       />
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -235,22 +250,24 @@ export function SessionFlowWorkspace({
           <SessionFlowStepCard
             step={step}
             versions={versions}
-            draft={stepRun.running ? stepRun.draftText : draft}
+            draft={
+              runOnThisStep && stepRun.running ? stepRun.draftText : draft
+            }
             upstream={runInput?.upstream ?? ""}
             blockers={blockers}
             missingDependencies={missingDependencies}
-            running={stepRun.running}
+            running={runOnThisStep && stepRun.running}
             saving={saving}
             skipped={isSkipped}
-            error={stepRun.error || fillError}
+            error={runOnThisStep ? stepRun.error : fillError}
             loadFailed={loadFailed}
-            truncated={stepRun.stats?.truncated ?? false}
+            truncated={runOnThisStep && (stepRun.stats?.truncated ?? false)}
             complete={complete}
             unit={unit}
             onDraftChange={onDraftChange}
             onGenerate={() => void generate()}
             onCancel={() => void stepRun.cancel()}
-            onSave={() => void onSave()}
+            onSave={() => void onSave(stepId)}
             onLoadVersion={onLoadVersion}
             onSkip={() => onSkip(step.id)}
             onUnskip={() => onUnskip(step.id)}

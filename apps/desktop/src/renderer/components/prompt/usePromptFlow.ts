@@ -50,6 +50,7 @@ export interface PromptFlowState {
   step: PromptFlowStep | null;
   /** Text of the current step only; another step's draft is never shown. */
   draft: string;
+  /** One step's versions, newest first, so `[0]` is the latest saved text. */
   versions: (stepId: string) => PromptFlowVersion[];
   settings: (stepId: string) => PromptFlowStepSettings;
   loadFailed: boolean;
@@ -58,9 +59,19 @@ export interface PromptFlowState {
   /** Selects a step of the current flow; a step the flow lacks is ignored. */
   setStep: (stepId: string) => void;
   setDraft: (text: string) => void;
+  /** Replaces one step's draft without selecting it, e.g. a canceled step run. */
+  setStepDraft: (stepId: string, text: string) => void;
   loadVersionToDraft: (text: string) => void;
-  /** Commits the current step's text, or `text` when a run produced it. */
-  saveVersion: (text?: string, run?: PromptScriptRunSnapshot) => Promise<void>;
+  /**
+   * Commits the selected step's text, or `text` when a run produced it. A run
+   * names the step it started on so a step switch while it was open cannot
+   * write its text into the step the user moved to.
+   */
+  saveVersion: (
+    text?: string,
+    run?: PromptScriptRunSnapshot,
+    stepId?: string,
+  ) => Promise<void>;
   setStepSettings: (stepId: string, patch: PromptFlowStepSettings) => void;
   skipStep: (stepId: string) => void;
   unskipStep: (stepId: string) => void;
@@ -254,13 +265,22 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     [applyFlow, blockedByRead, queue],
   );
 
-  /** Edits the current step's draft, leaving every other step untouched. */
+  /** Edits the selected step's draft, leaving every other step untouched. */
   const setDraft = useCallback(
     (text: string) => {
       if (draftsRef.current[stepId] === text) return;
       writeDraft(stepId, text);
     },
     [stepId, writeDraft],
+  );
+
+  /** Replaces one step's draft, whether or not the user is editing that step. */
+  const setStepDraft = useCallback(
+    (id: string, text: string) => {
+      if (draftsRef.current[id] === text) return;
+      writeDraft(id, text);
+    },
+    [writeDraft],
   );
 
   /** Puts a stored version into the current step's editor without writing one. */
@@ -270,7 +290,11 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   );
 
   const saveVersion = useCallback(
-    async (text?: string, run?: PromptScriptRunSnapshot) => {
+    async (
+      text?: string,
+      run?: PromptScriptRunSnapshot,
+      targetStepId?: string,
+    ) => {
       const current = flowRef.current;
       if (!current || blockedByRead()) return;
       setError("");
@@ -279,7 +303,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       // become this version.
       const owner = ownerRef.current;
       const scope = queue.generation();
-      const savedStep = stepId;
+      const savedStep = targetStepId ?? stepId;
       let result: RecordPromptFlowStepResult;
       try {
         result = recordPromptFlowStep(current, {
@@ -374,7 +398,11 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   );
 
   const versions = useCallback(
-    (id: string): PromptFlowVersion[] => flow?.versions[id] ?? [],
+    (id: string): PromptFlowVersion[] => {
+      // Stored chains are append-ordered; the card reads the newest at [0].
+      const stored = flow?.versions[id] ?? [];
+      return [...stored].reverse();
+    },
     [flow],
   );
 
@@ -485,6 +513,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     saving,
     setStep,
     setDraft,
+    setStepDraft,
     loadVersionToDraft,
     saveVersion,
     setStepSettings,

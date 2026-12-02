@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   createPromptFlow,
@@ -7,6 +7,7 @@ import {
 } from "@prompthub/core/prompt-flow";
 import { parsePromptFlowTemplate } from "@prompthub/core/prompt-flow-template";
 import { createUnitMaterials } from "@prompthub/core/prompt-script-flow";
+import type { PromptFlowStep } from "@prompthub/shared/types";
 import { SessionFlowStepRail } from "../../../src/renderer/components/prompt/SessionFlowStepRail";
 import {
   SessionFlowWorkspace,
@@ -15,6 +16,7 @@ import {
 import { SessionModeTabs } from "../../../src/renderer/components/prompt/SessionModeTabs";
 import { canOfferFlow } from "../../../src/renderer/components/prompt/session-flow-availability";
 import { renderWithI18n } from "../../helpers/i18n";
+import { installWindowMocks } from "../../helpers/window";
 
 const template = parsePromptFlowTemplate({
   id: "demo",
@@ -54,6 +56,7 @@ function workspaceProps(
     prepareSkill: async () => null,
     onSelectStep: () => undefined,
     onDraftChange: () => undefined,
+    onStepDraft: () => undefined,
     onLoadVersion: () => undefined,
     onSave: () => undefined,
     onSkip: () => undefined,
@@ -146,6 +149,107 @@ describe("session flow step rail", () => {
       "data-status",
       "empty",
     );
+  });
+
+  it("labels a legacy step by id instead of its stored neutral title", async () => {
+    const legacySteps: PromptFlowStep[] = [
+      { id: "outline", title: "outline", kind: "text", dependsOn: [] },
+    ];
+    const { i18n } = await renderWithI18n(
+      <SessionFlowStepRail
+        steps={legacySteps}
+        currentStepId="outline"
+        skipped={[]}
+        stale={[]}
+        completed={[]}
+        nextStepId="outline"
+        onSelect={() => undefined}
+      />,
+      { language: "zh" },
+    );
+    // The migrated step stores its id as the title; the rail shows the locale.
+    expect(screen.getByTestId("session-flow-step-outline").textContent).toContain(
+      i18n.t("session.flow.stage.outline"),
+    );
+  });
+});
+
+describe("session flow run ownership", () => {
+  /** A chat reply the test resolves by hand, so the run stays open. */
+  function deferredChat(): {
+    chat: ReturnType<typeof vi.fn>;
+    release: (reply: unknown) => void;
+  } {
+    let release: (reply: unknown) => void = () => undefined;
+    const chat = vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    return { chat, release: (reply) => release(reply) };
+  }
+
+  function installSession(chat: ReturnType<typeof vi.fn>) {
+    return installWindowMocks({
+      api: { promptSession: { chat } },
+    });
+  }
+
+  it("disables the step rail while a run is active", async () => {
+    const { chat, release } = deferredChat();
+    installSession(chat);
+    await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({ flow: createPromptFlow(template) })}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("session-flow-step-run"));
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+    expect(screen.getByTestId("session-flow-step-b")).toBeDisabled();
+
+    await act(async () => {
+      release({ ok: true, data: { content: "A text" } });
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("session-flow-step-b")).toBeEnabled(),
+    );
+  });
+
+  it("writes a run that finishes after a step switch to the step it started on", async () => {
+    const { chat, release } = deferredChat();
+    installSession(chat);
+    const onSave = vi.fn();
+    const props = workspaceProps({
+      flow: createPromptFlow(template),
+      onSave,
+    });
+    const { rerender } = await renderWithI18n(
+      <SessionFlowWorkspace {...props} />,
+    );
+
+    fireEvent.click(screen.getByTestId("session-flow-step-run"));
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+
+    // Another step is shown while the first run is still open.
+    rerender(
+      <SessionFlowWorkspace
+        {...props}
+        step={template.steps[1] ?? null}
+        stepId="b"
+      />,
+    );
+    expect(window.api.promptSession.cancel).toHaveBeenCalled();
+    // The first step's streamed text must not surface under the second step.
+    expect(screen.getByTestId("session-flow-step-draft")).toHaveValue("");
+
+    await act(async () => {
+      release({ ok: true, data: { content: "A run text" } });
+    });
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toBe("a");
+    expect(onSave.mock.calls[0][1]).toBe("A run text");
   });
 });
 

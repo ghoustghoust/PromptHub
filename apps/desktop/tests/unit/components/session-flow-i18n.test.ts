@@ -25,6 +25,7 @@ const FLOW_FILES = [
   "src/renderer/components/prompt/SessionFlowStepRail.tsx",
   "src/renderer/components/prompt/SessionFlowStepCard.tsx",
   "src/renderer/components/prompt/SessionFlowWorkspace.tsx",
+  "src/renderer/components/prompt/session-flow-step-label.ts",
   "src/renderer/components/prompt/SessionUnitMaterials.tsx",
   "src/renderer/components/prompt/PromptSessionWorkbench.tsx",
 ];

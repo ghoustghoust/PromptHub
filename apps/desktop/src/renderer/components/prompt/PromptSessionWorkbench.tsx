@@ -330,7 +330,9 @@ export function PromptSessionWorkbench() {
             aria-label={t("session.installSkill")}
             title={t("session.installSkill")}
             onClick={() => void installSkill()}
-            disabled={session.installingSkill || session.running}
+            disabled={
+              session.installingSkill || session.running || mode === "flow"
+            }
             data-testid="session-install-skill"
           >
             {session.installingSkill ? (
@@ -601,8 +603,9 @@ export function PromptSessionWorkbench() {
               }
               onSelectStep={flow.setStep}
               onDraftChange={flow.setDraft}
+              onStepDraft={flow.setStepDraft}
               onLoadVersion={flow.loadVersionToDraft}
-              onSave={flow.saveVersion}
+              onSave={(stepId, text, run) => flow.saveVersion(text, run, stepId)}
               onSkip={flow.skipStep}
               onUnskip={flow.unskipStep}
               onSettingsChange={(patch) => {

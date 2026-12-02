@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import type { PromptFlowStep } from "@prompthub/shared/types";
+import { flowStepLabel } from "./session-flow-step-label";
 
 /** What the rail badge says about one step of the flow. */
 export type FlowStepStatus = "done" | "next" | "stale" | "empty" | "skipped";
@@ -46,6 +47,8 @@ interface SessionFlowStepRailProps extends Omit<
 > {
   steps: readonly PromptFlowStep[];
   currentStepId: string;
+  /** A run is active for the current step; moving would abandon it. */
+  disabled?: boolean;
   onSelect: (stepId: string) => void;
 }
 
@@ -60,6 +63,7 @@ export function SessionFlowStepRail({
   skipped,
   stale,
   nextStepId,
+  disabled = false,
   onSelect,
 }: SessionFlowStepRailProps): ReactElement {
   const { t } = useTranslation();
@@ -83,6 +87,7 @@ export function SessionFlowStepRail({
             currentStepId,
           });
           const active = step.id === currentStepId;
+          const label = flowStepLabel(step, t);
           const statusLabel = t(`session.flow.step.${status}`);
           return (
             <li key={step.id}>
@@ -93,12 +98,13 @@ export function SessionFlowStepRail({
                 data-active={active}
                 aria-current={active ? "step" : undefined}
                 aria-label={t("session.flow.stepStatus", {
-                  step: step.title,
+                  step: label,
                   status: statusLabel,
                 })}
                 title={statusLabel}
+                disabled={disabled}
                 onClick={() => onSelect(step.id)}
-                className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors ${
+                className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                   active
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -112,7 +118,7 @@ export function SessionFlowStepRail({
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1 truncate text-left">
-                  {step.title}
+                  {label}
                 </span>
                 {step.optional && (
                   <span className="shrink-0 text-[10px] opacity-70">

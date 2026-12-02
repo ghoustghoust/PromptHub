@@ -658,6 +658,61 @@ describe("usePromptFlow", () => {
     expect(result.current.versions("a")[1]?.text).toBe("stored a");
   });
 
+  it("lists each step's versions newest first", async () => {
+    const flow = createPromptFlow(chainTemplate);
+    flow.versions.a = [
+      { version: 1, text: "first", createdAt: STORED_AT },
+      { version: 2, text: "second", createdAt: STORED_AT },
+    ];
+    getFlow.mockImplementation(async () => ({ ok: true, data: flow }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    // The card reads versions[0] as the newest, so the hook must not hand it
+    // the stored order.
+    expect(result.current.versions("a").map((entry) => entry.version)).toEqual([
+      2, 1,
+    ]);
+    expect(result.current.versions("a")[0]?.text).toBe("second");
+  });
+
+  it("saves a run to the step it started on, not the selected one", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(chainTemplate),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    // The user opened another step while the run was still finishing.
+    act(() => result.current.setStep("b"));
+    await act(async () => {
+      await result.current.saveVersion("A run text", undefined, "a");
+    });
+
+    expect(result.current.versions("a")[0]?.text).toBe("A run text");
+    expect(result.current.versions("b")).toEqual([]);
+    expect(result.current.draft).toBe("");
+    act(() => result.current.setStep("a"));
+    expect(result.current.draft).toBe("A run text");
+  });
+
+  it("writes a draft to a step the user is not editing", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(chainTemplate),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    act(() => result.current.setStep("b"));
+    act(() => result.current.setStepDraft("a", "A partial run"));
+
+    expect(result.current.draft).toBe("");
+    act(() => result.current.setStep("a"));
+    expect(result.current.draft).toBe("A partial run");
+  });
+
   it("treats a whitespace-only session id as the unsaved draft", async () => {
     const { result } = renderHook(() => usePromptFlow("   "));
     await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));

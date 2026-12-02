@@ -22,6 +22,7 @@ import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { SessionUnitMaterials, unitKindKey } from "./SessionUnitMaterials";
 import { sessionFlowErrorKey } from "./session-flow-error";
+import { flowStepLabel } from "./session-flow-step-label";
 import type { FlowStepBlocker } from "./session-flow-step-run";
 
 /** The unit-only settings the card edits; absent for a text step. */
@@ -146,6 +147,7 @@ export function SessionFlowStepCard({
 }: SessionFlowStepCardProps): ReactElement {
   const { t } = useTranslation();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const label = flowStepLabel(step, t);
 
   const missing = useMemo(
     () => (unit ? missingSlotLabels(unit.materials, t) : []),
@@ -194,7 +196,7 @@ export function SessionFlowStepCard({
     <section
       className="min-w-0 px-3 py-2"
       data-testid="session-flow-step-card"
-      aria-label={step.title}
+      aria-label={label}
     >
       {loadFailed && (
         <div
@@ -216,7 +218,7 @@ export function SessionFlowStepCard({
       )}
 
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <p className="text-xs font-semibold">{step.title}</p>
+        <p className="text-xs font-semibold">{label}</p>
         {step.optional && (
           <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
             {t("session.flow.optional")}

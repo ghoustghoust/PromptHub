@@ -87,6 +87,46 @@ describe("SessionFlowStepCard", () => {
     expect(screen.getByTestId("session-flow-step-run")).toBeDisabled();
   });
 
+  it("labels a legacy step by id in the user's locale", async () => {
+    const { i18n } = await renderWithI18n(
+      <SessionFlowStepCard
+        {...cardProps({
+          step: {
+            id: "storyboard",
+            title: "storyboard",
+            kind: "text",
+            dependsOn: [],
+          },
+        })}
+      />,
+      { language: "zh" },
+    );
+    // A migrated step stores a neutral title, so the card translates the id.
+    const label = i18n.t("session.flow.stage.storyboard");
+    expect(screen.getByTestId("session-flow-step-card")).toHaveAttribute(
+      "aria-label",
+      label,
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it("keeps the title a Skill declared for a step", async () => {
+    await renderWithI18n(
+      <SessionFlowStepCard
+        {...cardProps({
+          step: {
+            id: "outline",
+            title: "Beat sheet",
+            kind: "text",
+            dependsOn: [],
+          },
+        })}
+      />,
+      { language: "zh" },
+    );
+    expect(screen.getByText("Beat sheet")).toBeInTheDocument();
+  });
+
   it("labels the action as rewrite once the step has versions", async () => {
     const { i18n } = await renderWithI18n(
       <SessionFlowStepCard
@@ -124,6 +164,50 @@ describe("SessionFlowStepCard", () => {
     );
     // Saving the same text again would append an identical version.
     expect(screen.getByTestId("session-flow-step-save")).toBeDisabled();
+  });
+
+  it("disables save when the draft matches the newest of several versions", async () => {
+    const versions = [
+      {
+        version: 2,
+        text: "An outline, revised.",
+        createdAt: "2026-12-05T00:01:00.000Z",
+      },
+      {
+        version: 1,
+        text: "An outline.",
+        createdAt: "2026-12-05T00:00:00.000Z",
+      },
+    ];
+    await renderWithI18n(
+      <SessionFlowStepCard
+        {...cardProps({ draft: "An outline, revised.", versions })}
+      />,
+    );
+    // versions[0] is the newest; matching it would append an identical version.
+    expect(screen.getByTestId("session-flow-step-save")).toBeDisabled();
+  });
+
+  it("enables save when the draft only matches an older version", async () => {
+    const versions = [
+      {
+        version: 2,
+        text: "An outline, revised.",
+        createdAt: "2026-12-05T00:01:00.000Z",
+      },
+      {
+        version: 1,
+        text: "An outline.",
+        createdAt: "2026-12-05T00:00:00.000Z",
+      },
+    ];
+    await renderWithI18n(
+      <SessionFlowStepCard
+        {...cardProps({ draft: "An outline.", versions })}
+      />,
+    );
+    // Rolling back to older text is a real edit; it may be saved as a new version.
+    expect(screen.getByTestId("session-flow-step-save")).toBeEnabled();
   });
 
   it("enables save once the draft differs from the latest version", async () => {

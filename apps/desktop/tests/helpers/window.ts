@@ -138,6 +138,7 @@ function createWindowApiDefaults() {
       getFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
       saveFlow: vi.fn().mockResolvedValue({ ok: true, data: emptyPromptFlow }),
       attachFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      flowTemplate: vi.fn().mockResolvedValue({ ok: true, data: null }),
     },
     promptReference: {
       list: vi.fn().mockResolvedValue({ ok: true, data: [] }),

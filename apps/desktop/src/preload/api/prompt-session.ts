@@ -2,6 +2,7 @@ import { ipcRenderer } from "electron";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
   PromptFlow,
+  PromptFlowTemplate,
   PromptSessionChatReply,
   PromptSessionChatRequest,
   PromptSessionChatStreamEnvelope,
@@ -96,5 +97,9 @@ export const promptSessionApi = {
   attachFlow: (id: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH, id) as Promise<
       PromptSessionIPCReply<PromptFlow | null>
+    >,
+  flowTemplate: (packId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_TEMPLATE, { packId }) as Promise<
+      PromptSessionIPCReply<PromptFlowTemplate | null>
     >,
 };

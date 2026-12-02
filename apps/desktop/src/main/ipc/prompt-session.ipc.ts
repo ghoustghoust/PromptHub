@@ -6,6 +6,7 @@ import type Database from "@prompthub/db/adapter";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
   PromptFlow,
+  PromptFlowTemplate,
   PromptSessionChatReply,
   PromptSessionChatRequest,
   PromptSessionChatStreamEnvelope,
@@ -39,6 +40,7 @@ import {
   moveSessionFlow,
   saveSessionFlow,
 } from "../services/prompt-session-flow-service";
+import { readSessionFlowTemplate } from "../services/session-flow-template-service";
 
 async function reply<T>(
   operation: () => T | Promise<T>,
@@ -334,6 +336,11 @@ export function registerPromptSessionIPC(db: Database.Database): void {
       moveSessionFlow(db, id);
       return getSessionFlow(db, id);
     }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_TEMPLATE, (_, input: unknown) =>
+    reply<PromptFlowTemplate | null>(() =>
+      readSessionFlowTemplate(knowledge, packIdOf(input)),
+    ),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_LIST, () =>
     reply<PromptSessionSummary[]>(() => sessions.list()),

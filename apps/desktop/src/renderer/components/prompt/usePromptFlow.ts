@@ -125,6 +125,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
+  /** The last error came from the Skill template read, not from a flow operation. */
   const [templateFailed, setTemplateFailed] = useState(false);
 
   const loaded = useRef(false);
@@ -151,12 +152,39 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
           saveFlow: (next, owner) =>
             window.api.promptSession.saveFlow(next, owner),
         },
-        { onError: setError, onSavingChange: setSaving },
+        {
+          onError: (message) => {
+            setTemplateFailed(false);
+            setError(message);
+          },
+          onSavingChange: setSaving,
+        },
       ),
   );
 
   const describe = useCallback((cause: unknown): string => {
     return cause instanceof Error ? cause.message : String(cause);
+  }, []);
+
+  /**
+   * A failed template read is the banner's reason only until another operation
+   * reports or clears its own error; a later save or run failure must be named
+   * as itself, not as an unreadable Skill flow.
+   */
+  const reportFlowError = useCallback((message: string) => {
+    setTemplateFailed(false);
+    setError(message);
+  }, []);
+
+  const clearFlowError = useCallback(() => {
+    setTemplateFailed(false);
+    setError("");
+  }, []);
+
+  /** The template read's own failure keeps `templateFailed` for the banner. */
+  const reportTemplateError = useCallback((message: string) => {
+    setTemplateFailed(true);
+    setError(message);
   }, []);
 
   const applyFlow = useCallback((next: PromptFlow | null) => {
@@ -183,14 +211,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       loadFailedRef.current = false;
       loadErrorRef.current = "";
       setLoadFailed(false);
-      setError("");
+      clearFlowError();
       applyFlow(null);
       draftsRef.current = {};
       setDrafts({});
       setStepIdState("");
       setFlowIdState(id);
     },
-    [applyFlow, queue],
+    [applyFlow, clearFlowError, queue],
   );
 
   /**
@@ -214,14 +242,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
           loadFailedRef.current = true;
           loadErrorRef.current = reply.error.message;
           setLoadFailed(true);
-          setError(reply.error.message);
+          reportFlowError(reply.error.message);
           return;
         }
         loadFailedRef.current = false;
         loadErrorRef.current = "";
         setLoadFailed(false);
         // A successful read replaces whatever error the failed one left behind.
-        setError("");
+        clearFlowError();
         applyFlow(reply.data);
         setStepIdState((current) => initialStepId(reply.data, current));
       } catch (cause) {
@@ -230,10 +258,10 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         loadFailedRef.current = true;
         loadErrorRef.current = message;
         setLoadFailed(true);
-        setError(message);
+        reportFlowError(message);
       }
     },
-    [applyFlow, describe, queue],
+    [applyFlow, clearFlowError, describe, queue, reportFlowError],
   );
 
   // Mount and flow id changes share one path: clear the previous flow's state,
@@ -248,9 +276,9 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   /** Writes are refused while the stored row could not be read. */
   const blockedByRead = useCallback((): boolean => {
     if (!loadFailedRef.current) return false;
-    setError(loadErrorRef.current || READ_BLOCKED_MESSAGE);
+    reportFlowError(loadErrorRef.current || READ_BLOCKED_MESSAGE);
     return true;
-  }, []);
+  }, [reportFlowError]);
 
   const createFromTemplate = useCallback(
     (template: PromptFlowTemplate) => {
@@ -258,14 +286,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       const created = createPromptFlow(template);
       // A read or a save that started before this flow must not clear it.
       queue.bump();
-      setError("");
+      clearFlowError();
       applyFlow(created);
       draftsRef.current = {};
       setDrafts({});
       setStepIdState(template.steps[0]?.id ?? "");
       queue.persist(created, ownerRef.current, queue.generation());
     },
-    [applyFlow, blockedByRead, queue],
+    [applyFlow, blockedByRead, clearFlowError, queue],
   );
 
   /** Edits the selected step's draft, leaving every other step untouched. */
@@ -300,7 +328,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     ) => {
       const current = flowRef.current;
       if (!current || blockedByRead()) return;
-      setError("");
+      clearFlowError();
       // Capture the owner and the step the save is for: a switch while it is in
       // flight must not let another session's row, or another step's text,
       // become this version.
@@ -315,7 +343,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
           ...(run ? { run } : {}),
         });
       } catch (cause) {
-        setError(describe(cause));
+        reportFlowError(describe(cause));
         return;
       }
       // The new version is adopted before the write so a settings edit made
@@ -330,7 +358,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       // already moved to another step.
       writeDraft(savedStep, result.version.text);
     },
-    [applyFlow, blockedByRead, describe, queue, stepId, writeDraft],
+    [applyFlow, blockedByRead, clearFlowError, describe, queue, reportFlowError, stepId, writeDraft],
   );
 
   /**
@@ -346,14 +374,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       try {
         next = edit(current);
       } catch (cause) {
-        setError(describe(cause));
+        reportFlowError(describe(cause));
         return;
       }
-      setError("");
+      clearFlowError();
       applyFlow(next);
       queue.persist(next, ownerRef.current, queue.generation());
     },
-    [applyFlow, blockedByRead, describe, queue],
+    [applyFlow, blockedByRead, clearFlowError, describe, queue, reportFlowError],
   );
 
   const skipStep = useCallback(
@@ -428,29 +456,29 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       templateRequest.current += 1;
       const token = templateRequest.current;
       setSkillTemplate(null);
-      setTemplateFailed(false);
+      // The offer and its reason belong to the Skill that was just selected, so
+      // an older banner does not outlive the selection.
+      clearFlowError();
       if (!id) return null;
       try {
         const reply = await window.api.promptSession.flowTemplate(id);
         // A later Skill selection owns the offer.
         if (templateRequest.current !== token) return null;
         if (reply.ok !== true) {
-          setTemplateFailed(true);
-          setError(reply.error.message);
+          reportTemplateError(reply.error.message);
           return null;
         }
-        setError("");
+        clearFlowError();
         setSkillTemplate(reply.data);
         return reply.data;
       } catch (cause) {
         if (templateRequest.current === token) {
-          setTemplateFailed(true);
-          setError(describe(cause));
+          reportTemplateError(describe(cause));
         }
         return null;
       }
     },
-    [describe],
+    [clearFlowError, describe, reportTemplateError],
   );
 
   /**
@@ -464,7 +492,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     async (sessionId: string): Promise<boolean> => {
       const id = sessionId.trim();
       if (!id) {
-        setError("A saved session id is required to attach the flow");
+        reportFlowError("A saved session id is required to attach the flow");
         return false;
       }
       const localFlow = flowRef.current;
@@ -472,26 +500,27 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       try {
         const reply = await window.api.promptSession.attachFlow(id);
         if (reply.ok !== true) {
-          setError(reply.error.message);
+          reportFlowError(reply.error.message);
           return false;
         }
         beginScope(id);
         if (reply.data === null) {
           await loadFlow(id);
           if (localFlow) {
-            setError(`No stored flow was moved to session ${id}`);
+            reportFlowError(`No stored flow was moved to session ${id}`);
           }
           return false;
         }
+        clearFlowError();
         applyFlow(reply.data);
         setStepIdState((current) => initialStepId(reply.data, current));
         return true;
       } catch (cause) {
-        setError(describe(cause));
+        reportFlowError(describe(cause));
         return false;
       }
     },
-    [applyFlow, beginScope, describe, loadFlow, queue],
+    [applyFlow, beginScope, clearFlowError, describe, loadFlow, queue, reportFlowError],
   );
 
   const reload = useCallback(async () => {

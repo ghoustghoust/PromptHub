@@ -409,6 +409,7 @@ describe("usePromptFlow", () => {
     });
     expect(loaded).toBeNull();
     expect(result.current.error).toBe("flow.json is invalid");
+    expect(result.current.templateFailed).toBe(true);
     // The broken Skill must not keep offering the previous Skill's steps.
     expect(result.current.template).toBeNull();
 
@@ -421,6 +422,59 @@ describe("usePromptFlow", () => {
       await result.current.reload();
     });
     expect(result.current.template?.id).toBe("chain");
+    // The successful read replaced the failed template read's reason.
+    expect(result.current.templateFailed).toBe(false);
+    expect(result.current.error).toBe("");
+  });
+
+  it("clears the template reason once the Skill's template reads again", async () => {
+    flowTemplate.mockImplementation(async () => ({
+      ok: false,
+      error: { code: "skill-flow-template", message: "flow.json is invalid" },
+    }));
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+
+    await act(async () => {
+      await result.current.loadTemplate("pack-1");
+    });
+    expect(result.current.templateFailed).toBe(true);
+    expect(result.current.error).toBe("flow.json is invalid");
+
+    flowTemplate.mockImplementation(async () => ({ ok: true, data: template }));
+    await act(async () => {
+      await result.current.loadTemplate("pack-1");
+    });
+    expect(result.current.templateFailed).toBe(false);
+    expect(result.current.error).toBe("");
+    expect(result.current.template?.id).toBe("demo");
+  });
+
+  it("names a later save failure instead of the template reason", async () => {
+    flowTemplate.mockImplementation(async () => ({
+      ok: false,
+      error: { code: "skill-flow-template", message: "flow.json is invalid" },
+    }));
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+    await act(async () => {
+      await result.current.loadTemplate("pack-1");
+    });
+    expect(result.current.templateFailed).toBe(true);
+
+    saveFlow.mockImplementation(async () => ({
+      ok: false,
+      error: { code: "flow-save", message: "the flow row could not be written" },
+    }));
+    act(() => result.current.createFromTemplate(chainTemplate));
+    act(() => result.current.setDraft("A text"));
+    await act(async () => {
+      await result.current.saveVersion();
+    });
+
+    // The save failed after the template did, so the banner must name the save.
+    expect(result.current.templateFailed).toBe(false);
+    expect(result.current.error).toBe("the flow row could not be written");
   });
 
   it("drops the previous Skill's template while the next one is read", async () => {

@@ -344,6 +344,30 @@ describe("PromptSessionWorkbench flow mode", () => {
     );
   });
 
+  it("names a later flow failure instead of an unreadable Skill flow", async () => {
+    // The state the hook produces after a template read failed and a later save
+    // failed: the flag is cleared, so the banner names the save.
+    currentFlow = flowState({
+      template: null,
+      templateFailed: false,
+      error: "the flow row could not be written",
+    });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    const banner = screen.getByTestId("session-flow-error");
+    expect(banner).toHaveTextContent(view.i18n.t("session.flow.error.generic"));
+    expect(banner).not.toHaveTextContent(
+      view.i18n.t("session.flow.templateInvalid"),
+    );
+  });
+
+  it("shows no banner while no error is reported", async () => {
+    currentFlow = flowState({ template: null, templateFailed: false });
+    await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
+    expect(screen.queryByTestId("session-flow-error")).toBeNull();
+  });
+
   it("creates the flow from the template only when flow mode is entered", async () => {
     currentFlow = flowState({ template });
     await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });

@@ -5,6 +5,7 @@ import { PromptKnowledgeDB, PromptScriptFlowDB, PromptSessionDB } from "@prompth
 import type Database from "@prompthub/db/adapter";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
+  PromptFlow,
   PromptSessionChatReply,
   PromptSessionChatRequest,
   PromptSessionChatStreamEnvelope,
@@ -33,6 +34,11 @@ import {
   readSessionSkillFile,
   sendSessionChat,
 } from "../services/prompt-session-service";
+import {
+  getSessionFlow,
+  moveSessionFlow,
+  saveSessionFlow,
+} from "../services/prompt-session-flow-service";
 
 async function reply<T>(
   operation: () => T | Promise<T>,
@@ -115,6 +121,23 @@ function chatRequestOf(input: unknown): PromptSessionChatRequest {
 function sessionIdOf(input: unknown): string {
   if (typeof input !== "string" || !input.trim()) throw new Error("session id is required");
   return input.trim();
+}
+
+/** Flow reads and saves use null for the unsaved-session draft. */
+function sessionIdOrNull(input: unknown): string | null {
+  if (input === null || input === undefined) return null;
+  if (typeof input !== "string") throw new Error("session id must be a string or null");
+  const id = input.trim();
+  return id ? id : null;
+}
+
+function sessionFlowSaveOf(input: unknown): { id: string | null; flow: unknown } {
+  if (!input || typeof input !== "object") {
+    throw new Error("A session flow save request is required");
+  }
+  const value = input as { id?: unknown; flow?: unknown };
+  if (value.flow === undefined) throw new Error("A session flow payload is required");
+  return { id: sessionIdOrNull(value.id), flow: value.flow };
 }
 
 /** Cancel targets a chat run, so the run id is the whole payload. */
@@ -289,6 +312,22 @@ export function registerPromptSessionIPC(db: Database.Database): void {
     reply<PromptSessionSkillFileContent>(() => {
       const request = skillFileRequestOf(input);
       return readSessionSkillFile(knowledge, request.packId, request.relativePath);
+    }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_GET, (_, input: unknown) =>
+    reply<PromptFlow | null>(() => getSessionFlow(db, sessionIdOrNull(input))),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_SAVE, (_, input: unknown) =>
+    reply<PromptFlow>(() => {
+      const request = sessionFlowSaveOf(input);
+      return saveSessionFlow(db, request.id, request.flow);
+    }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH, (_, input: unknown) =>
+    reply<PromptFlow | null>(() => {
+      const id = sessionIdOf(input);
+      moveSessionFlow(db, id);
+      return getSessionFlow(db, id);
     }),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_LIST, () =>

@@ -124,6 +124,9 @@ function createWindowApiDefaults() {
       deleteHistory: vi.fn().mockResolvedValue({ ok: true, data: { removed: false } }),
       renameHistory: vi.fn().mockResolvedValue({ ok: true, data: null }),
       exportHistory: vi.fn().mockResolvedValue({ ok: true, data: { path: null, canceled: true } }),
+      getFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      saveFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      attachFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
     },
     promptReference: {
       list: vi.fn().mockResolvedValue({ ok: true, data: [] }),

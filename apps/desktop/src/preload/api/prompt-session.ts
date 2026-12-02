@@ -1,6 +1,7 @@
 import { ipcRenderer } from "electron";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
+  PromptFlow,
   PromptSessionChatReply,
   PromptSessionChatRequest,
   PromptSessionChatStreamEnvelope,
@@ -83,5 +84,17 @@ export const promptSessionApi = {
   exportHistory: (id: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_HISTORY_EXPORT, id) as Promise<
       PromptSessionIPCReply<PromptSessionExportResult>
+    >,
+  getFlow: (id?: string | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_GET, id ?? null) as Promise<
+      PromptSessionIPCReply<PromptFlow | null>
+    >,
+  saveFlow: (flow: PromptFlow, id?: string | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_SAVE, { flow, id: id ?? null }) as Promise<
+      PromptSessionIPCReply<PromptFlow>
+    >,
+  attachFlow: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH, id) as Promise<
+      PromptSessionIPCReply<PromptFlow | null>
     >,
 };

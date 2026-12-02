@@ -13,6 +13,9 @@ Desktop
   D1–D3 决策与执行方式。
 - 2026-12-01：P0/P1 修复批次已完成（本地提交，未推送），覆盖注册表、陈旧链接、16px 对齐、参考分发/种子与
   应用内导入，见 implementation 5.63；后续项同上。
+- 2026-12-02：分支 4「Session 单单元流程」已实现并通过真实流程验收，实施计划见
+  [branch4-single-unit-plan.md](branch4-single-unit-plan.md)，实施记录见 implementation 5.65–5.74
+  （5.74 为验收汇总与边界）。未做多单元连跑、全片、图片送入模型与质量对照。
 - 权威需求：`design.md`「内置内容、Skill 工具与拆分边界（2026-12-01）」、`short-term-direction.md` 1.3。
 - 迁移前备份用户数据库；移动源目录后同步修正 DB 路径，避免现有 Skill/参考卡失效。
 

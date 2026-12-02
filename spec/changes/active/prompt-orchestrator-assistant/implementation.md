@@ -1684,6 +1684,52 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `typecheck:tests`、改动文件 ESLint（`--max-warnings 0`）、文件行数检查通过。未跑全量 unit、
   生产构建与真实窗口。
 
+#### 5.74 Session 单单元流程验收汇总（2026-12-02）
+
+分支 4 的实现细节分散在 5.65–5.73；本节只记录最终契约、真实流程证据与边界。实施计划见
+`branch4-single-unit-plan.md`。
+
+- **归属与迁移**：`prompt_script_flow` 每会话一行，未保存的新会话与编排工作台共用 `draft`。
+  旧 `id='default'` 只在 `draft` 不存在时于启动迁移改名，两行并存时原样保留。回滚边界：降级后
+  旧代码只读 `default`，界面显示为空，降级期间的编辑全部写进 `default`；再次升级两行都在、不删
+  任何一行，界面继续读较旧的 `draft`，`default` 里的降级期内容不自动合并，需人工比对
+  （5.65）。删除会话时先删会话行、成功后才删同 id 的流程行；草稿只能经 `resetDraft()` 删除
+  （5.71、5.73）。
+- **阶段生成与版本**：大纲 → 剧本 → 分镜 → 单元四阶段复用当前模型、Skill 与 32K 预算；每次运行
+  自动成新版本，下游把上游版本号写进 `basedOn`；只有单元版本的 `run` 快照落库（模型、时长、
+  预算、上下文、耗时、截断标记、生成时间），写路径严格校验、读路径丢弃坏字段（5.67）。单元时长
+  1–15 整秒、默认 8 秒，越界或非整数直接报错且不允许运行（5.67、5.70）。
+- **素材与阻断**：非纯文本素材先声明槽位；缺失槽位按名称列出并阻断单元运行，填充后放行；槽位只
+  保存本地引用与说明，不复制、不打包、不把图片发给文本模型（5.68、5.72）。阻断顺序固定为
+  模型 → 技能 → 上游 → 时长 → 素材，卡片首项即“下一步”。
+- **停止与截断**：停止只把流式文本留作草稿，不写版本、不记为失败（`keep-draft`）；正常或截断的
+  回复才成版本，截断在卡片与运行信息上有明确标记（`planStageCompletion`，5.72）。上游更新后下游
+  出现过期提示，但仍按最新上游版本运行。
+- **界面**：流程条 + 四张阶段卡片 + 单元素材槽 + 版本抽屉；窄窗由卡片自身 `max-h`/`overflow-y`
+  和流程条 `min-w-0` 承担，900px 整页无横向滚动由真实窗口 e2e 断言（5.72、5.73、Task 10）。
+  七语言文案含阻断、错误码、运行摘要与 `aria-label`，`session-flow-i18n` 比对 `session.flow`
+  子树七语言一致。
+- **真实流程证据**：5 次完整运行全部通过，用时 19.6 分钟，报告在
+  `outputs/session-flow-live-2026-12-02T04-59-12-566Z/report.json`（`/outputs/` 已忽略，不入库）。
+  每次从空白会话跑满四阶段，关闭并重开后四阶段 `done` 且版本号一致。覆盖：素材模式
+  text / first-frame / first-last / references；输入类型多约束、身份、否定、素材依赖、长输入
+  （最长 5,028 字）；运行 2–4 的缺失槽位先被点名阻断、填充后运行成功；单元时长实际取值 5–12 秒。
+  运行 5 在剧本阶段停止：保留 104 字草稿，未写版本。
+- **边界**：5 次运行没有自然触发截断（报告 `truncationObserved: false`），截断只有单测
+  `session-stage-completion` 与卡片标记覆盖，不声称真实截断已通过。未做多单元连跑、全片自动连跑、
+  图片送入模型、A/B 质量对照；不声称生成质量。旧代码的回滚只保证“不丢数据”，不保证降级期间两边
+  流程可合并。
+- **文件规模**：`apps/desktop/tests/e2e/session-flow-live-ninfer.spec.ts` 1,034 行，超过新文件
+  1,000 行的建议值、低于仓库 1,500 行硬检查。保留单文件的原因：它是一次性验收脚本，五组运行共用
+  同一套隔离 profile、页面驱动与报告聚合，拆分会复制引导/清理代码并让聚合跨文件；未设
+  `PROMPTHUB_SESSION_FLOW_LIVE=1` 时自动跳过，不进入常规 e2e。
+- **验证（本次批次）**：定向 vitest 10 文件 85 例通过（session-flow-strip、session-stage-card、
+  session-stage-run、session-stage-completion、session-flow-i18n、use-session-flow、
+  use-script-flow-session、use-script-flow-materials、prompt-script-flow-db、
+  prompt-orchestrator-script-flow）；`session-flow-ui.spec.ts` 真实窗口 1 例通过（21.3s）；
+  `pnpm typecheck`、`typecheck:tests`、桌面 `build`、`lint:file-size`、`pnpm spec:test`
+  均通过。未跑全量 unit 与 release harness。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

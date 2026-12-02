@@ -146,6 +146,7 @@ function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
     versions: () => [],
     settings: () => ({}),
     loadFailed: false,
+    templateFailed: false,
     error: "",
     saving: false,
     setStep: vi.fn(),
@@ -323,6 +324,24 @@ describe("PromptSessionWorkbench flow mode", () => {
     await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
     expect(screen.getByTestId("session-mode-chat")).toBeInTheDocument();
     expect(screen.queryByTestId("session-mode-flow")).toBeNull();
+  });
+
+  it("names an unreadable Skill flow instead of the generic run error", async () => {
+    // A `flow.json` that fails validation reads as no template; the banner shows
+    // the template reason, not the run failure copy meant for a step.
+    currentFlow = flowState({
+      template: null,
+      templateFailed: true,
+      error: "Skill flow.json for pack skill-a is invalid: step 0 id is required",
+    });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    const banner = screen.getByTestId("session-flow-error");
+    expect(banner).toHaveTextContent(view.i18n.t("session.flow.templateInvalid"));
+    expect(banner).not.toHaveTextContent(
+      view.i18n.t("session.flow.error.generic"),
+    );
   });
 
   it("creates the flow from the template only when flow mode is entered", async () => {

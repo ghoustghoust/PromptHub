@@ -54,6 +54,8 @@ export interface PromptFlowState {
   versions: (stepId: string) => PromptFlowVersion[];
   settings: (stepId: string) => PromptFlowStepSettings;
   loadFailed: boolean;
+  /** The selected Skill's `flow.json` could not be read; the reason is in `error`. */
+  templateFailed: boolean;
   error: string;
   saving: boolean;
   /** Selects a step of the current flow; a step the flow lacks is ignored. */
@@ -123,6 +125,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
+  const [templateFailed, setTemplateFailed] = useState(false);
 
   const loaded = useRef(false);
   /** Latest flow, so a write never resurrects an older one. */
@@ -425,12 +428,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       templateRequest.current += 1;
       const token = templateRequest.current;
       setSkillTemplate(null);
+      setTemplateFailed(false);
       if (!id) return null;
       try {
         const reply = await window.api.promptSession.flowTemplate(id);
         // A later Skill selection owns the offer.
         if (templateRequest.current !== token) return null;
         if (reply.ok !== true) {
+          setTemplateFailed(true);
           setError(reply.error.message);
           return null;
         }
@@ -438,7 +443,10 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         setSkillTemplate(reply.data);
         return reply.data;
       } catch (cause) {
-        if (templateRequest.current === token) setError(describe(cause));
+        if (templateRequest.current === token) {
+          setTemplateFailed(true);
+          setError(describe(cause));
+        }
         return null;
       }
     },
@@ -509,6 +517,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     versions,
     settings,
     loadFailed,
+    templateFailed,
     error,
     saving,
     setStep,

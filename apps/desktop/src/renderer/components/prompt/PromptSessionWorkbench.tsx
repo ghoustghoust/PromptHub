@@ -627,7 +627,9 @@ export function PromptSessionWorkbench() {
               className="border-b border-border bg-destructive/10 px-4 py-1 text-[11px] text-destructive"
               data-testid="session-flow-error"
             >
-              {t(sessionFlowErrorKey(flow.error))}
+              {flow.templateFailed
+                ? t("session.flow.templateInvalid")
+                : t(sessionFlowErrorKey(flow.error))}
             </p>
           )}
           {flowOfOtherSkill && (

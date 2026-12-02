@@ -4827,6 +4827,64 @@
   },
   "session": {
     "title": "Sesión",
+    "flow": {
+      "title": "Flujo de unidad única",
+      "stage": {
+        "outline": "Esquema",
+        "script": "Guion",
+        "storyboard": "Storyboard",
+        "unit": "Unidad"
+      },
+      "status": {
+        "done": "Hecho",
+        "next": "Siguiente",
+        "stale": "Origen actualizado",
+        "empty": "Sin empezar"
+      },
+      "generate": "Generar",
+      "rewrite": "Reescribir",
+      "save": "Guardar borrador",
+      "history": "Versiones",
+      "nextAction": "Siguiente acción",
+      "blocker": {
+        "model": "Elige un modelo de texto.",
+        "skill": "Elige un Skill.",
+        "upstream": "La etapa anterior aún no tiene texto.",
+        "duration": "La duración de la unidad debe ser un número entero de 1 a 15 segundos.",
+        "materials": "Faltan materiales de la unidad"
+      },
+      "discardDraft": "Este borrador aún no está vinculado a una sesión; continuar lo borrará. ¿Continuar?",
+      "readFailed": "No se pudo leer el flujo de etapas. Restablécelo antes de generar o guardar.",
+      "reset": "Restablecer flujo",
+      "draftPlaceholder": "Escribe el texto de esta etapa o genéralo.",
+      "stop": "Detener",
+      "emptyHistory": "Esta etapa aún no tiene versiones guardadas.",
+      "versionTitle": "Versión {{version}}",
+      "loadVersion": "Usar esta versión",
+      "runMeta": "Modelo {{model}} · {{duration}} s",
+      "truncated": "Truncado",
+      "unit": {
+        "duration": "Duración (segundos)",
+        "modeLabel": "Tipo de material",
+        "mode": {
+          "text": "Solo texto",
+          "firstFrame": "Primer fotograma",
+          "firstLast": "Primer y último fotograma",
+          "references": "Imágenes de referencia"
+        },
+        "slot": {
+          "firstFrame": "Primer fotograma",
+          "lastFrame": "Último fotograma",
+          "reference": "Referencia {{index}}"
+        },
+        "fill": "Rellenar",
+        "clear": "Borrar",
+        "missing": "Falta",
+        "provided": "Listo",
+        "run": "Generar unidad",
+        "runBlocked": "Completa primero la configuración de la unidad: {{reason}}"
+      }
+    },
     "flowName": "Guion → storyboard → unidad",
     "model": "Modelo de texto",
     "noModel": "No hay modelo de chat configurado",

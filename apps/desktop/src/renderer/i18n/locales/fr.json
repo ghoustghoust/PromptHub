@@ -4828,6 +4828,64 @@
   },
   "session": {
     "title": "Session",
+    "flow": {
+      "title": "Flux d'unité unique",
+      "stage": {
+        "outline": "Synopsis",
+        "script": "Scénario",
+        "storyboard": "Storyboard",
+        "unit": "Unité"
+      },
+      "status": {
+        "done": "Terminé",
+        "next": "Suivant",
+        "stale": "Amont mis à jour",
+        "empty": "Non commencé"
+      },
+      "generate": "Générer",
+      "rewrite": "Réécrire",
+      "save": "Enregistrer le brouillon",
+      "history": "Versions",
+      "nextAction": "Action suivante",
+      "blocker": {
+        "model": "Choisissez un modèle de texte.",
+        "skill": "Choisissez un Skill.",
+        "upstream": "L'étape en amont n'a pas encore de texte.",
+        "duration": "La durée de l'unité doit être un nombre entier de 1 à 15 secondes.",
+        "materials": "Les ressources de l'unité sont incomplètes"
+      },
+      "discardDraft": "Ce brouillon n'est pas encore rattaché à une session ; continuer l'effacera. Continuer ?",
+      "readFailed": "Le flux d'étapes est illisible. Réinitialisez-le avant de générer ou d'enregistrer.",
+      "reset": "Réinitialiser le flux",
+      "draftPlaceholder": "Rédigez le texte de cette étape, ou générez-le.",
+      "stop": "Arrêter",
+      "emptyHistory": "Aucune version enregistrée pour cette étape.",
+      "versionTitle": "Version {{version}}",
+      "loadVersion": "Utiliser cette version",
+      "runMeta": "Modèle {{model}} · {{duration}} s",
+      "truncated": "Tronqué",
+      "unit": {
+        "duration": "Durée (secondes)",
+        "modeLabel": "Type de ressources",
+        "mode": {
+          "text": "Texte seul",
+          "firstFrame": "Première image",
+          "firstLast": "Première et dernière image",
+          "references": "Images de référence"
+        },
+        "slot": {
+          "firstFrame": "Première image",
+          "lastFrame": "Dernière image",
+          "reference": "Référence {{index}}"
+        },
+        "fill": "Renseigner",
+        "clear": "Effacer",
+        "missing": "Manquant",
+        "provided": "Prêt",
+        "run": "Générer l'unité",
+        "runBlocked": "Complétez d'abord la configuration de l'unité : {{reason}}"
+      }
+    },
     "flowName": "Scénario → storyboard → unité",
     "model": "Modèle texte",
     "noModel": "Aucun modèle de chat configuré",

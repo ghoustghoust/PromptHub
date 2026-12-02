@@ -4827,6 +4827,64 @@
   },
   "session": {
     "title": "Sitzung",
+    "flow": {
+      "title": "Einzelunit-Flow",
+      "stage": {
+        "outline": "Gliederung",
+        "script": "Skript",
+        "storyboard": "Storyboard",
+        "unit": "Einheit"
+      },
+      "status": {
+        "done": "Fertig",
+        "next": "Weiter",
+        "stale": "Vorstufe aktualisiert",
+        "empty": "Nicht begonnen"
+      },
+      "generate": "Generieren",
+      "rewrite": "Umschreiben",
+      "save": "Entwurf speichern",
+      "history": "Versionen",
+      "nextAction": "Nächster Schritt",
+      "blocker": {
+        "model": "Wähle ein Textmodell.",
+        "skill": "Wähle einen Skill.",
+        "upstream": "Die vorherige Stufe hat noch keinen Text.",
+        "duration": "Die Unit-Länge muss eine ganze Zahl von 1 bis 15 Sekunden sein.",
+        "materials": "Unit-Materialien fehlen"
+      },
+      "discardDraft": "Dieser Entwurf ist noch keiner Sitzung zugeordnet; Fortfahren löscht ihn. Fortfahren?",
+      "readFailed": "Der Stufen-Flow konnte nicht gelesen werden. Vor dem Generieren oder Speichern zurücksetzen.",
+      "reset": "Flow zurücksetzen",
+      "draftPlaceholder": "Schreibe den Text dieser Stufe oder generiere ihn.",
+      "stop": "Stoppen",
+      "emptyHistory": "Für diese Stufe gibt es noch keine gespeicherten Versionen.",
+      "versionTitle": "Version {{version}}",
+      "loadVersion": "Diese Version verwenden",
+      "runMeta": "Modell {{model}} · {{duration}} s",
+      "truncated": "Gekürzt",
+      "unit": {
+        "duration": "Länge (Sekunden)",
+        "modeLabel": "Materialtyp",
+        "mode": {
+          "text": "Nur Text",
+          "firstFrame": "Erstes Bild",
+          "firstLast": "Erstes und letztes Bild",
+          "references": "Referenzbilder"
+        },
+        "slot": {
+          "firstFrame": "Erstes Bild",
+          "lastFrame": "Letztes Bild",
+          "reference": "Referenz {{index}}"
+        },
+        "fill": "Füllen",
+        "clear": "Leeren",
+        "missing": "Fehlt",
+        "provided": "Bereit",
+        "run": "Einheit generieren",
+        "runBlocked": "Schließe zuerst die Unit-Einrichtung ab: {{reason}}"
+      }
+    },
     "flowName": "Skript → Storyboard → Einheit",
     "model": "Textmodell",
     "noModel": "Kein Chatmodell konfiguriert",

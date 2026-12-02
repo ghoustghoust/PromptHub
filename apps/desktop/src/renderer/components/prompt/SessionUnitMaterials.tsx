@@ -1,0 +1,181 @@
+import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  MAX_UNIT_DURATION_SECONDS,
+  MIN_UNIT_DURATION_SECONDS,
+  type PromptUnitMaterialKind,
+  type PromptUnitMaterialMode,
+  type PromptUnitMaterials,
+} from "@prompthub/core/prompt-script-flow";
+import { resolveLocalImageSrc } from "../../utils/media-url";
+
+const MATERIAL_MODES: PromptUnitMaterialMode[] = [
+  "text",
+  "first-frame",
+  "first-last",
+  "references",
+];
+
+type UnitModeKey = "text" | "firstFrame" | "firstLast" | "references";
+type UnitKindKey = "firstFrame" | "lastFrame" | "reference";
+
+/** i18n suffix for a material mode; the stored value uses hyphens. */
+export function unitModeKey(mode: PromptUnitMaterialMode): UnitModeKey {
+  if (mode === "first-frame") return "firstFrame";
+  if (mode === "first-last") return "firstLast";
+  if (mode === "references") return "references";
+  return "text";
+}
+
+/** i18n suffix for a slot kind; the stored value uses hyphens. */
+export function unitKindKey(kind: PromptUnitMaterialKind): UnitKindKey {
+  if (kind === "first-frame") return "firstFrame";
+  if (kind === "last-frame") return "lastFrame";
+  return "reference";
+}
+
+interface SessionUnitMaterialsProps {
+  durationSeconds: number;
+  materials: PromptUnitMaterials;
+  disabled?: boolean;
+  onDurationChange: (seconds: number) => void;
+  onMaterialMode: (mode: PromptUnitMaterialMode) => void;
+  onFillSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
+  onClearSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
+}
+
+/**
+ * Unit-only settings: how long the clip is and which image branch it is planned
+ * for. Text materials need no slots; frame and reference modes prove each slot
+ * individually so the run button can name exactly what is still missing.
+ */
+export function SessionUnitMaterials({
+  durationSeconds,
+  materials,
+  disabled = false,
+  onDurationChange,
+  onMaterialMode,
+  onFillSlot,
+  onClearSlot,
+}: SessionUnitMaterialsProps): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="mt-2 space-y-2 rounded-md border border-border/60 bg-background/40 px-2.5 py-2"
+      data-testid="session-unit-materials"
+    >
+      <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <span>{t("session.flow.unit.duration")}</span>
+        <input
+          type="number"
+          min={MIN_UNIT_DURATION_SECONDS}
+          max={MAX_UNIT_DURATION_SECONDS}
+          step={1}
+          value={durationSeconds}
+          disabled={disabled}
+          aria-label={t("session.flow.unit.duration")}
+          onChange={(event) => {
+            const next = Number.parseInt(event.target.value, 10);
+            if (Number.isFinite(next)) onDurationChange(next);
+          }}
+          data-testid="session-unit-duration"
+          className="h-7 w-16 rounded-md border border-border bg-background px-2 text-xs"
+        />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-[11px] text-muted-foreground">
+          {t("session.flow.unit.modeLabel")}
+        </span>
+        <div
+          role="listbox"
+          aria-label={t("session.flow.unit.modeLabel")}
+          data-testid="session-unit-material-mode"
+          className="flex flex-wrap gap-1"
+        >
+          {MATERIAL_MODES.map((mode) => {
+            const active = materials.mode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="option"
+                aria-selected={active}
+                data-testid={`session-unit-material-mode-${mode}`}
+                data-active={active}
+                disabled={disabled}
+                onClick={() => onMaterialMode(mode)}
+                className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                  active
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {t(`session.flow.unit.mode.${unitModeKey(mode)}`)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {materials.slots.length > 0 && (
+        <ul className="space-y-1">
+          {materials.slots.map((slot) => {
+            const key = `${slot.kind}-${slot.index ?? 0}`;
+            const kindKey = unitKindKey(slot.kind);
+            return (
+              <li
+                key={key}
+                className="flex items-center gap-2 text-[11px]"
+                data-testid={`session-unit-slot-${key}`}
+              >
+                {slot.fileName ? (
+                  <img
+                    src={resolveLocalImageSrc(slot.fileName)}
+                    alt={slot.label ?? ""}
+                    className="h-8 w-8 shrink-0 rounded border border-border/60 object-cover"
+                  />
+                ) : (
+                  <span className="h-8 w-8 shrink-0 rounded border border-dashed border-border/60" />
+                )}
+                <span className="min-w-0 flex-1 truncate">
+                  {t(`session.flow.unit.slot.${kindKey}`, { index: slot.index ?? 1 })}
+                </span>
+                <span
+                  className={
+                    slot.fileName
+                      ? "shrink-0 text-emerald-600 dark:text-emerald-400"
+                      : "shrink-0 text-amber-600 dark:text-amber-400"
+                  }
+                  data-status={slot.fileName ? "provided" : "missing"}
+                >
+                  {slot.fileName
+                    ? t("session.flow.unit.provided")
+                    : t("session.flow.unit.missing")}
+                </span>
+                <button
+                  type="button"
+                  className="shrink-0 underline-offset-2 hover:underline disabled:opacity-50"
+                  disabled={disabled}
+                  onClick={() => onFillSlot(slot.kind, slot.index)}
+                >
+                  {t("session.flow.unit.fill")}
+                </button>
+                {slot.fileName && (
+                  <button
+                    type="button"
+                    className="shrink-0 underline-offset-2 hover:underline disabled:opacity-50"
+                    disabled={disabled}
+                    onClick={() => onClearSlot(slot.kind, slot.index)}
+                  >
+                    {t("session.flow.unit.clear")}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

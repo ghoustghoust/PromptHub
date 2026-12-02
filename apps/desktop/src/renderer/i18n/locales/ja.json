@@ -4827,6 +4827,64 @@
   },
   "session": {
     "title": "セッション",
+    "flow": {
+      "title": "単一ユニットのフロー",
+      "stage": {
+        "outline": "構成",
+        "script": "脚本",
+        "storyboard": "絵コンテ",
+        "unit": "ユニット"
+      },
+      "status": {
+        "done": "完了",
+        "next": "次へ",
+        "stale": "上流が更新済み",
+        "empty": "未開始"
+      },
+      "generate": "生成",
+      "rewrite": "書き換え",
+      "save": "下書きを保存",
+      "history": "バージョン",
+      "nextAction": "次の操作",
+      "blocker": {
+        "model": "テキストモデルを選択してください。",
+        "skill": "スキルを選択してください。",
+        "upstream": "上流ステージのテキストがありません。",
+        "duration": "ユニットの長さは 1〜15 の整数秒にしてください。",
+        "materials": "ユニット素材が不足しています"
+      },
+      "discardDraft": "この下書きはまだセッションに紐付いていません。続行すると消去されます。続行しますか？",
+      "readFailed": "ステージフローを読み取れませんでした。生成や保存の前にリセットしてください。",
+      "reset": "フローをリセット",
+      "draftPlaceholder": "このステージのテキストを書くか、生成してください。",
+      "stop": "停止",
+      "emptyHistory": "このステージの保存済みバージョンはまだありません。",
+      "versionTitle": "バージョン {{version}}",
+      "loadVersion": "このバージョンを使う",
+      "runMeta": "モデル {{model}} · {{duration}} 秒",
+      "truncated": "切り詰め",
+      "unit": {
+        "duration": "長さ（秒）",
+        "modeLabel": "素材タイプ",
+        "mode": {
+          "text": "テキストのみ",
+          "firstFrame": "最初のフレーム",
+          "firstLast": "最初と最後のフレーム",
+          "references": "参照画像"
+        },
+        "slot": {
+          "firstFrame": "最初のフレーム",
+          "lastFrame": "最後のフレーム",
+          "reference": "参照 {{index}}"
+        },
+        "fill": "補完",
+        "clear": "クリア",
+        "missing": "不足",
+        "provided": "準備完了",
+        "run": "ユニットを生成",
+        "runBlocked": "先にユニット設定を完了してください：{{reason}}"
+      }
+    },
     "flowName": "脚本 → 絵コンテ → 生成ユニット",
     "model": "テキストモデル",
     "noModel": "チャットモデルが未設定です",

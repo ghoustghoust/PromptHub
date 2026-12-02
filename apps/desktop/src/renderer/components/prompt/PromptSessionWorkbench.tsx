@@ -33,8 +33,16 @@ import { useUIStore } from "../../stores/ui.store";
 import { useLocalLlamaEngine } from "../settings/useLocalLlamaEngine";
 import { PromptReferencePicker } from "./PromptReferencePicker";
 import { PromptTermPicker } from "./PromptTermPicker";
+import { SessionFlowStrip } from "./SessionFlowStrip";
+import { SessionStageCard } from "./SessionStageCard";
 import { usePromptSession } from "./usePromptSession";
+import { useSessionFlow } from "./useSessionFlow";
 import { useSessionMaterials } from "./useSessionMaterials";
+import { useSessionStageRun } from "./useSessionStageRun";
+import {
+  resolveSessionStageBlockers,
+  type SessionStageRunInput,
+} from "./session-stage-run";
 import { MAX_SESSION_REFERENCES, type SessionTermState } from "./session-materials";
 
 const TERM_STATE_CLASS: Record<SessionTermState, string> = {
@@ -53,6 +61,9 @@ export function PromptSessionWorkbench() {
     engine.config?.contextSize ?? 32768,
     engine.config?.inferKvWindow ?? 0,
   );
+  // The flow hook needs the session id, and the session needs to hand its first
+  // saved id back to the flow. The ref breaks that order without a second hook.
+  const sessionFlowRef = useRef<ReturnType<typeof useSessionFlow> | null>(null);
   const session = usePromptSession(
     localWindow,
     engine.status?.kvPoolTokens ?? engine.config?.inferPoolTokens ?? null,
@@ -61,8 +72,32 @@ export function PromptSessionWorkbench() {
     {
       materialsSnapshot: materials.snapshot,
       restoreMaterials: materials.restore,
+      onSessionCreated: (id) => {
+        void sessionFlowRef.current?.attachToSession(id);
+      },
     },
   );
+  const flow = useSessionFlow(session.activeSessionId);
+  useEffect(() => {
+    sessionFlowRef.current = flow;
+  }, [flow]);
+  const stageRun = useSessionStageRun({
+    llmModelId: session.llmModelId,
+    skillContent: session.prepared?.content ?? "",
+    materialsText: materials.materialsText,
+    contextTokens: session.budget.contextTokens,
+  });
+  const stageRunInput: SessionStageRunInput = {
+    stage: flow.stage,
+    skillContent: session.prepared?.content ?? "",
+    upstream: flow.stepContext,
+    draft: flow.draft,
+    shotCount: flow.shotCount,
+    durationSeconds: flow.durationSeconds,
+    materials: flow.materials,
+    llmModelId: session.llmModelId,
+  };
+  const stageBlockers = resolveSessionStageBlockers(stageRunInput);
   const requestSettingsSection = useUIStore((state) => state.requestSettingsSection);
   const [composer, setComposer] = useState("");
   const [showOriginal, setShowOriginal] = useState(false);
@@ -422,6 +457,53 @@ export function PromptSessionWorkbench() {
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <SessionFlowStrip
+            flow={flow.flow}
+            stage={flow.stage}
+            onStageChange={flow.setStage}
+          />
+          <SessionStageCard
+            stage={flow.stage}
+            draft={stageRun.running ? stageRun.draftText : flow.draft}
+            upstream={flow.stepContext}
+            versions={flow.versions}
+            blockers={stageBlockers}
+            durationSeconds={flow.durationSeconds}
+            materials={flow.materials}
+            running={stageRun.running}
+            saving={flow.saving}
+            error={stageRun.error}
+            loadFailed={flow.loadFailed}
+            stats={stageRun.stats}
+            onDraftChange={flow.setDraft}
+            onGenerate={() =>
+              void stageRun.run(stageRunInput, async (result) => {
+                // A canceled run keeps its streamed text as a draft; it never
+                // writes a version the model did not finish.
+                if (result.canceled) {
+                  flow.setDraft(result.text);
+                  return;
+                }
+                await flow.saveVersion(result.text, result.run);
+              })
+            }
+            onCancel={() => void stageRun.cancel()}
+            onSave={() => void flow.saveVersion()}
+            onLoadVersion={flow.loadVersionToDraft}
+            onDurationChange={flow.setDurationSeconds}
+            onMaterialMode={flow.setMaterialMode}
+            onFillSlot={(kind, index) => void flow.fillMaterialSlot(kind, index)}
+            onClearSlot={flow.clearMaterialSlot}
+            onReset={() => void flow.resetFlow()}
+          />
+          {flow.error && !flow.loadFailed && (
+            <p
+              className="border-b border-border bg-destructive/10 px-4 py-1 text-[11px] text-destructive"
+              data-testid="session-flow-error"
+            >
+              {flow.error}
+            </p>
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto p-4" data-testid="session-messages">
             {session.plan && (
               <div

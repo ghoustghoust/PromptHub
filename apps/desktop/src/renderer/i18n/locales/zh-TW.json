@@ -4827,6 +4827,64 @@
   },
   "session": {
     "title": "工作階段",
+    "flow": {
+      "title": "單單元流程",
+      "stage": {
+        "outline": "大綱",
+        "script": "劇本",
+        "storyboard": "分鏡",
+        "unit": "單元"
+      },
+      "status": {
+        "done": "已完成",
+        "next": "下一步",
+        "stale": "上游已更新",
+        "empty": "未開始"
+      },
+      "generate": "生成",
+      "rewrite": "改寫",
+      "save": "儲存草稿",
+      "history": "歷史版本",
+      "nextAction": "下一步",
+      "blocker": {
+        "model": "未選擇模型。",
+        "skill": "未選擇 Skill。",
+        "upstream": "缺少上游階段內容。",
+        "duration": "單元時長需為 1–15 的整數秒。",
+        "materials": "單元素材未補齊"
+      },
+      "discardDraft": "目前草稿尚未歸屬到會話，繼續會清空。確定繼續？",
+      "readFailed": "階段流程讀取失敗，重置前無法生成或儲存。",
+      "reset": "重置流程",
+      "draftPlaceholder": "撰寫本階段文字，或直接生成。",
+      "stop": "停止",
+      "emptyHistory": "此階段尚無已儲存的版本。",
+      "versionTitle": "第 {{version}} 版",
+      "loadVersion": "使用此版本",
+      "runMeta": "模型 {{model}} · {{duration}} 秒",
+      "truncated": "已截斷",
+      "unit": {
+        "duration": "時長（秒）",
+        "modeLabel": "素材類型",
+        "mode": {
+          "text": "純文字",
+          "firstFrame": "首幀",
+          "firstLast": "首尾幀",
+          "references": "參考圖"
+        },
+        "slot": {
+          "firstFrame": "首幀",
+          "lastFrame": "尾幀",
+          "reference": "參考圖 {{index}}"
+        },
+        "fill": "回填",
+        "clear": "清除",
+        "missing": "缺少",
+        "provided": "已就緒",
+        "run": "生成單元",
+        "runBlocked": "請先補齊單元設定：{{reason}}"
+      }
+    },
     "flowName": "劇本 → 分鏡 → 生成單元",
     "model": "文字模型",
     "noModel": "尚未設定對話模型",

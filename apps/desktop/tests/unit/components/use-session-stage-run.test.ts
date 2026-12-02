@@ -1,0 +1,117 @@
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createUnitMaterials } from "@prompthub/core/prompt-script-flow";
+import {
+  SESSION_STAGE_OVER_BUDGET,
+  useSessionStageRun,
+} from "../../../src/renderer/components/prompt/useSessionStageRun";
+import { installWindowMocks } from "../../helpers/window";
+
+const input = {
+  stage: "outline" as const,
+  skillContent: "# Skill\nFollow the method.",
+  upstream: "",
+  draft: "",
+  shotCount: 6,
+  durationSeconds: 8,
+  materials: createUnitMaterials("text"),
+  llmModelId: "model-a",
+};
+
+function install(api: Parameters<typeof installWindowMocks>[0]["api"]) {
+  installWindowMocks({ api });
+  return renderHook(() =>
+    useSessionStageRun({
+      llmModelId: "model-a",
+      skillContent: "# Skill\nFollow the method.",
+      materialsText: "materials",
+      contextTokens: 32768,
+    }),
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("useSessionStageRun", () => {
+  it("reports a finished reply through onComplete and marks truncation", async () => {
+    const onComplete = vi.fn();
+    const { result } = install({
+      promptSession: {
+        countTokens: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { tokens: 120, method: "estimate" },
+        }),
+        chat: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { content: "A finished outline.", truncated: true },
+        }),
+      },
+    });
+
+    await act(async () => {
+      await result.current.run(input, onComplete);
+    });
+
+    expect(result.current.running).toBe(false);
+    expect(result.current.error).toBe("");
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const payload = onComplete.mock.calls[0][0];
+    expect(payload.text).toBe("A finished outline.");
+    expect(payload.truncated).toBe(true);
+    expect(payload.canceled).toBe(false);
+    expect(payload.run.modelId).toBe("model-a");
+    expect(payload.run.truncated).toBe(true);
+    expect(result.current.stats?.truncated).toBe(true);
+  });
+
+  it("keeps streamed text when the run reports canceled", async () => {
+    const onComplete = vi.fn();
+    const { result } = install({
+      promptSession: {
+        countTokens: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { tokens: 100, method: "estimate" },
+        }),
+        chat: vi.fn().mockImplementation(async (_request, handlers) => {
+          handlers?.onEvent?.({ type: "delta", delta: "half written" });
+          return { ok: true, data: { content: "", canceled: true } };
+        }),
+      },
+    });
+
+    await act(async () => {
+      await result.current.run(input, onComplete);
+    });
+
+    expect(result.current.draftText).toBe("half written");
+    expect(result.current.canceled).toBe(true);
+    const payload = onComplete.mock.calls[0][0];
+    expect(payload.text).toBe("half written");
+    expect(payload.canceled).toBe(true);
+  });
+
+  it("stops before the request when the prompt exceeds the window", async () => {
+    const onComplete = vi.fn();
+    const chat = vi.fn();
+    const { result } = install({
+      promptSession: {
+        countTokens: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { tokens: 99_999, method: "estimate" },
+        }),
+        chat,
+      },
+    });
+
+    await act(async () => {
+      await result.current.run(input, onComplete);
+    });
+
+    expect(result.current.error).toBe(SESSION_STAGE_OVER_BUDGET);
+    expect(chat).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(result.current.running).toBe(false);
+  });
+});

@@ -4985,6 +4985,64 @@
   },
   "session": {
     "title": "会话",
+    "flow": {
+      "title": "单单元流程",
+      "stage": {
+        "outline": "大纲",
+        "script": "剧本",
+        "storyboard": "分镜",
+        "unit": "单元"
+      },
+      "status": {
+        "done": "已完成",
+        "next": "下一步",
+        "stale": "上游已更新",
+        "empty": "未开始"
+      },
+      "generate": "生成",
+      "rewrite": "改写",
+      "save": "保存草稿",
+      "history": "历史版本",
+      "nextAction": "下一步",
+      "blocker": {
+        "model": "未选择模型。",
+        "skill": "未选择 Skill。",
+        "upstream": "缺少上游阶段内容。",
+        "duration": "单元时长需为 1–15 的整数秒。",
+        "materials": "单元素材未补齐"
+      },
+      "discardDraft": "当前草稿还没有归属到会话，继续会清空。确定继续？",
+      "readFailed": "阶段流程读取失败，重置前无法生成或保存。",
+      "reset": "重置流程",
+      "draftPlaceholder": "书写本阶段文本，或直接生成。",
+      "stop": "停止",
+      "emptyHistory": "该阶段还没有已保存的版本。",
+      "versionTitle": "第 {{version}} 版",
+      "loadVersion": "使用该版本",
+      "runMeta": "模型 {{model}} · {{duration}} 秒",
+      "truncated": "已截断",
+      "unit": {
+        "duration": "时长（秒）",
+        "modeLabel": "素材类型",
+        "mode": {
+          "text": "纯文本",
+          "firstFrame": "首帧",
+          "firstLast": "首尾帧",
+          "references": "参考图"
+        },
+        "slot": {
+          "firstFrame": "首帧",
+          "lastFrame": "尾帧",
+          "reference": "参考图 {{index}}"
+        },
+        "fill": "回填",
+        "clear": "清除",
+        "missing": "缺失",
+        "provided": "已就绪",
+        "run": "生成单元",
+        "runBlocked": "请先补齐单元设置：{{reason}}"
+      }
+    },
     "flowName": "剧本 → 分镜 → 生成单元",
     "model": "文本模型",
     "noModel": "未配置对话模型",

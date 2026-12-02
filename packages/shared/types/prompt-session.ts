@@ -150,6 +150,8 @@ export interface PromptSessionChatStreamEnvelope {
 export interface PromptSessionChatReply {
   content: string;
   truncated?: boolean;
+  /** The user canceled the run; `content` holds no reply. */
+  canceled?: boolean;
   stats?: PromptSessionStreamStats;
 }
 

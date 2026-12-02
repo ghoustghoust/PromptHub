@@ -57,6 +57,7 @@ export const IPC_CHANNELS = {
   PROMPT_SESSION_SKILL_CARD: "prompt:session:skill:card",
   PROMPT_SESSION_SKILL_PREPARE: "prompt:session:skill:prepare",
   PROMPT_SESSION_CHAT: "prompt:session:chat",
+  PROMPT_SESSION_CHAT_CANCEL: "prompt:session:chat:cancel",
   PROMPT_SESSION_CHAT_STREAM_EVENT: "prompt:session:chat:stream",
   PROMPT_SESSION_COUNT_TOKENS: "prompt:session:count-tokens",
   PROMPT_SESSION_SKILL_FILE: "prompt:session:skill:file",

@@ -64,13 +64,18 @@ function selectChatModel(llmModelId?: string): CoreAIModelConfig {
   return model;
 }
 
-function createLlm(llmModelId?: string, timeoutMs = 180_000): OpenAiCompatiblePromptLlm {
+function createLlm(
+  llmModelId?: string,
+  timeoutMs = 180_000,
+  signal?: AbortSignal,
+): OpenAiCompatiblePromptLlm {
   const model = selectChatModel(llmModelId);
   return new OpenAiCompatiblePromptLlm({
     endpoint: model.apiUrl,
     model: model.model,
     apiKey: model.apiKey,
     timeoutMs,
+    ...(signal ? { signal } : {}),
   });
 }
 
@@ -472,9 +477,10 @@ export function readSessionSkillFile(
 export async function sendSessionChat(
   request: PromptSessionChatRequest,
   onEvent?: (event: PromptSessionChatStreamEvent) => void,
+  signal?: AbortSignal,
 ): Promise<PromptSessionChatReply> {
   if (!request.system.trim()) throw new Error("Skill content is empty");
-  const llm = createLlm(request.llmModelId, 900_000);
+  const llm = createLlm(request.llmModelId, 900_000, signal);
   let stats: PromptSessionStreamStats | undefined;
   let truncated = false;
   const content = await llm.complete({

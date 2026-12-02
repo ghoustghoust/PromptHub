@@ -48,6 +48,10 @@ export const promptSessionApi = {
       if (runId) ipcRenderer.removeListener(IPC_CHANNELS.PROMPT_SESSION_CHAT_STREAM_EVENT, listener);
     }
   },
+  cancel: (runId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_CHAT_CANCEL, runId) as Promise<
+      PromptSessionIPCReply<{ canceled: boolean }>
+    >,
   countTokens: (request: PromptSessionTokenCountRequest) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_COUNT_TOKENS, request) as Promise<
       PromptSessionIPCReply<PromptSessionTokenCountReply>

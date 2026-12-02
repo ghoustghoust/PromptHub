@@ -104,6 +104,7 @@ function createWindowApiDefaults() {
       prepareSkill: vi.fn().mockResolvedValue({ ok: true, data: null }),
       countTokens: vi.fn().mockResolvedValue({ ok: true, data: { tokens: 0, method: "estimate" } }),
       chat: vi.fn().mockResolvedValue({ ok: true, data: { content: "" } }),
+      cancel: vi.fn().mockResolvedValue({ ok: true, data: { canceled: true } }),
       readSkillFile: vi.fn().mockResolvedValue({ ok: true, data: { content: "", tokens: 0 } }),
       listHistory: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       getHistory: vi.fn().mockResolvedValue({ ok: true, data: null }),

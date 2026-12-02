@@ -117,6 +117,12 @@ function sessionIdOf(input: unknown): string {
   return input.trim();
 }
 
+/** Cancel targets a chat run, so the run id is the whole payload. */
+function runIdOf(input: unknown): string {
+  if (typeof input !== "string" || !input.trim()) throw new Error("runId is required");
+  return input.trim();
+}
+
 function sessionRenameOf(input: unknown): { id: string; title: string } {
   if (!input || typeof input !== "object") throw new Error("A session rename is required");
   const value = input as { id?: unknown; title?: unknown };
@@ -227,6 +233,7 @@ function saveRequestOf(input: unknown): PromptSessionSaveRequest {
 export function registerPromptSessionIPC(db: Database.Database): void {
   const knowledge = new PromptKnowledgeDB(db);
   const sessions = new PromptSessionDB(db);
+  const activeChatRuns = new Map<string, AbortController>();
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_SKILLS, () =>
     reply<PromptSessionSkill[]>(() => listSessionSkills(knowledge)),
   );
@@ -239,18 +246,37 @@ export function registerPromptSessionIPC(db: Database.Database): void {
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_CHAT, (event, input: unknown) => {
     const request = chatRequestOf(input);
     const runId = request.runId?.trim();
-    return reply<PromptSessionChatReply>(() =>
-      sendSessionChat(
-        request,
-        runId
-          ? (streamEvent) => {
-              const envelope: PromptSessionChatStreamEnvelope = { runId, event: streamEvent };
-              event.sender.send(IPC_CHANNELS.PROMPT_SESSION_CHAT_STREAM_EVENT, envelope);
-            }
-          : undefined,
-      ),
-    );
+    const controller = runId ? new AbortController() : undefined;
+    if (runId && controller) activeChatRuns.set(runId, controller);
+    return reply<PromptSessionChatReply>(async () => {
+      try {
+        return await sendSessionChat(
+          request,
+          runId
+            ? (streamEvent) => {
+                const envelope: PromptSessionChatStreamEnvelope = { runId, event: streamEvent };
+                event.sender.send(IPC_CHANNELS.PROMPT_SESSION_CHAT_STREAM_EVENT, envelope);
+              }
+            : undefined,
+          controller?.signal,
+        );
+      } catch (error) {
+        // A canceled run is user intent, not a failure: settle it as a run result.
+        if (controller?.signal.aborted) return { content: "", canceled: true };
+        throw error;
+      } finally {
+        if (runId) activeChatRuns.delete(runId);
+      }
+    });
   });
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_CHAT_CANCEL, (_, input: unknown) =>
+    reply<{ canceled: boolean }>(() => {
+      const runId = runIdOf(input);
+      // An unknown run is already finished or never started; there is nothing to stop.
+      activeChatRuns.get(runId)?.abort();
+      return { canceled: true };
+    }),
+  );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_COUNT_TOKENS, (_, input: unknown) =>
     reply<PromptSessionTokenCountReply>(() => countSessionPromptTokens(tokenCountRequestOf(input))),
   );

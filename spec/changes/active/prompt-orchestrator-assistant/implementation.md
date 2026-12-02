@@ -1652,6 +1652,29 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   多语言回归 5 文件 23 例通过；桌面 `typecheck`、`typecheck:tests`、改动文件 ESLint（`--max-warnings 0`）、
   文件行数检查通过。未跑全量 unit、生产构建与真实窗口。
 
+#### 5.73 会话删除、草稿保护与窄窗样式（2026-12-02）
+
+- **删除回收**：新增 `session-flow-lifecycle.ts` 的 `deleteSessionWithFlow({ sessionId,
+  deleteSession, deleteFlow })`：会话行删除成功后才删同 id 的流程行；会话未被删除（失败或被拒）
+  时不碰流程。删除当前会话时 `usePromptSession` 本身会回到空 id，流程 hook 随之切回 `draft`；
+  流程行仍然照常删除，不会因为显示范围已切换而漏删。
+- **草稿保护**：同一模块的纯判定 `draftNeedsDiscardConfirmation(flow, activeSessionId)` 只在
+  “没有已保存会话”且 `scriptFlowHasContent(flow)` 为真时要求确认；已保存会话保留自己的流程，
+  不询问；只有设置、没有任何版本的草稿行也不算有内容。`startNewSessionWithGuard` 把判定与
+  副作用分开：取消 → 不重置草稿、不新建；确认 → 先 `resetDraft()` 再 `startNewSession()`。
+- **接线**：工作台删除按钮先确认再走 `deleteSessionWithFlow`；历史面板的“新建会话”改为先关面板
+  再走 `startNewSessionWithGuard`，确认框（`session.flow.discardDraft`）不会叠在历史面板上。
+- **窄窗**：阶段卡片加 `max-h-[45vh] min-w-0 overflow-y-auto`，流程条加 `min-w-0`（其按钮原本
+  即 `shrink-0` + 容器 `overflow-x-auto`，窄窗只横向滚动自身），对话区保持 `min-h-0 flex-1`；
+  组件内没有固定宽度。900px 的“整页无横向滚动”断言由 Task 10 的真实窗口 e2e 承担。
+- **验证**：新增 `session-flow-lifecycle.test.tsx` 10 例（删除顺序、删除失败不删流程、经
+  `useSessionFlow.deleteFlow` 的真实接线、有/无会话的确认判定、只含设置不算内容、取消不新建、
+  确认后按 reset→start 顺序执行）；`use-session-flow` 22 例、流程条 2 例、阶段卡片 6 例、
+  `session-flow-i18n` 2 例、`script-flow-view` 10 例、流程 hook 会话 14 例、`use-prompt-session`
+  3 例共 8 文件 69 例通过；i18n 初始化、smoke 与硬编码回归 3 文件 8 例通过；桌面 `typecheck`、
+  `typecheck:tests`、改动文件 ESLint（`--max-warnings 0`）、文件行数检查通过。未跑全量 unit、
+  生产构建与真实窗口。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

@@ -158,6 +158,33 @@ describe("parseScriptFlow", () => {
     expect(kept?.versions.outline[0].run).toBeUndefined();
   });
 
+  it("drops each unusable optional run field and keeps the rest", () => {
+    const generatedAt = "2026-12-02T00:00:00.000Z";
+    const parsed = parseScriptFlow({
+      versions: {
+        unit: [
+          {
+            version: 1,
+            text: "u",
+            createdAt: generatedAt,
+            run: {
+              modelId: " m ",
+              durationSeconds: 42,
+              truncated: "yes",
+              budgetTotal: -1,
+              contextTokens: "32768",
+              elapsedMs: Number.NaN,
+              generatedAt: ` ${generatedAt} `,
+            },
+          },
+        ],
+      },
+    });
+    // The reader drops what the write boundary would have rejected, one field
+    // at a time, and stores the identity strings trimmed.
+    expect(parsed?.versions.unit[0].run).toEqual({ modelId: "m", generatedAt });
+  });
+
   it("reads a stored unit duration back with the flow and drops a bad one", () => {
     const kept = parseScriptFlow({
       versions: { outline: [version()] },

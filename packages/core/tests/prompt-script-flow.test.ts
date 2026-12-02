@@ -5,6 +5,8 @@ import {
   isValidUnitDuration,
   nextScriptStage,
   normalizeScriptShotCount,
+  parseScriptFlow,
+  PromptScriptFlowError,
   recordScriptStep,
   scriptFlowDuration,
   scriptFlowShotCount,
@@ -12,6 +14,7 @@ import {
   setScriptFlowShotCount,
   staleScriptStages,
   type PromptScriptFlow,
+  type PromptScriptRunSnapshot,
 } from "../src/prompt-script-flow";
 
 const at = (day: number) => new Date(Date.UTC(2026, 10, day));
@@ -22,6 +25,46 @@ function fillThrough(stages: Array<"outline" | "script" | "storyboard" | "unit">
     flow = recordScriptStep(flow, { stage, text: `${stage} text`, now: at(index + 1) }).flow;
   });
   return flow;
+}
+
+/** A flow whose three text stages are committed, so a unit can be recorded. */
+function readyForUnit(): PromptScriptFlow {
+  return {
+    ...createScriptFlow(),
+    versions: {
+      outline: [{ version: 1, text: "o", createdAt: "2026-12-02T00:00:00.000Z" }],
+      script: [
+        { version: 1, text: "s", createdAt: "2026-12-02T00:01:00.000Z", basedOn: { outline: 1 } },
+      ],
+      storyboard: [
+        { version: 1, text: "b", createdAt: "2026-12-02T00:02:00.000Z", basedOn: { script: 1 } },
+      ],
+      unit: [],
+    },
+  };
+}
+
+function unitRun(overrides: Record<string, unknown> = {}): PromptScriptRunSnapshot {
+  return {
+    modelId: "model-local",
+    durationSeconds: 8,
+    truncated: false,
+    budgetTotal: 9000,
+    contextTokens: 32768,
+    elapsedMs: 1200,
+    generatedAt: "2026-12-02T00:03:00.000Z",
+    ...overrides,
+  };
+}
+
+function catchFlowError(run: () => void): PromptScriptFlowError {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof PromptScriptFlowError) return error;
+    throw error;
+  }
+  throw new Error("Expected PromptScriptFlowError");
 }
 
 describe("script flow", () => {
@@ -125,34 +168,91 @@ describe("script flow settings", () => {
 
 describe("unit run snapshot", () => {
   it("stores the unit run snapshot on the version", () => {
-    const flow = {
-      ...createScriptFlow(),
-      versions: {
-        outline: [{ version: 1, text: "o", createdAt: "2026-12-02T00:00:00.000Z" }],
-        script: [
-          { version: 1, text: "s", createdAt: "2026-12-02T00:01:00.000Z", basedOn: { outline: 1 } },
-        ],
-        storyboard: [
-          { version: 1, text: "b", createdAt: "2026-12-02T00:02:00.000Z", basedOn: { script: 1 } },
-        ],
-        unit: [],
-      },
-    };
-    const result = recordScriptStep(flow, {
+    const result = recordScriptStep(readyForUnit(), {
       stage: "unit",
       text: "0-8s wide.",
       now: new Date("2026-12-02T00:03:00.000Z"),
+      run: unitRun(),
+    });
+    expect(result.version.run).toEqual({
+      modelId: "model-local",
+      durationSeconds: 8,
+      budgetTotal: 9000,
+      contextTokens: 32768,
+      elapsedMs: 1200,
+      generatedAt: "2026-12-02T00:03:00.000Z",
+    });
+  });
+
+  it("stores the model id and timestamp without surrounding blanks", () => {
+    const { version } = recordScriptStep(readyForUnit(), {
+      stage: "unit",
+      text: "u",
+      run: unitRun({ modelId: "  model-local  ", generatedAt: " 2026-12-02T00:03:00.000Z " }),
+    });
+    expect(version.run).toEqual({
+      modelId: "model-local",
+      durationSeconds: 8,
+      budgetTotal: 9000,
+      contextTokens: 32768,
+      elapsedMs: 1200,
+      generatedAt: "2026-12-02T00:03:00.000Z",
+    });
+  });
+
+  it("rejects a run snapshot that breaks the contract at the write boundary", () => {
+    const invalidRuns: Array<[string, Record<string, unknown>]> = [
+      ["blank model id", { ...unitRun(), modelId: "   " }],
+      ["missing model id", { ...unitRun(), modelId: undefined }],
+      ["blank generatedAt", { ...unitRun(), generatedAt: "  " }],
+      ["duration above the range", { ...unitRun(), durationSeconds: 42 }],
+      ["fractional duration", { ...unitRun(), durationSeconds: 8.5 }],
+      ["textual duration", { ...unitRun(), durationSeconds: "8" }],
+      ["negative budget", { ...unitRun(), budgetTotal: -1 }],
+      ["infinite context", { ...unitRun(), contextTokens: Number.POSITIVE_INFINITY }],
+      ["NaN elapsed", { ...unitRun(), elapsedMs: Number.NaN }],
+      ["non-boolean truncated", { ...unitRun(), truncated: "yes" }],
+    ];
+    for (const [label, run] of invalidRuns) {
+      const error = catchFlowError(() =>
+        recordScriptStep(readyForUnit(), { stage: "unit", text: "u", run: run as never }),
+      );
+      expect(error.code, label).toBe("SCRIPT_RUN_SNAPSHOT_INVALID");
+    }
+    const named = catchFlowError(() =>
+      recordScriptStep(readyForUnit(), {
+        stage: "unit",
+        text: "u",
+        run: { ...unitRun(), durationSeconds: 42 },
+      }),
+    );
+    expect(named.message).toContain("durationSeconds");
+  });
+
+  it("keeps the unit snapshot through a JSON round trip", () => {
+    const recorded = recordScriptStep(readyForUnit(), {
+      stage: "unit",
+      text: "0-8s wide.",
+      now: new Date("2026-12-02T00:03:00.000Z"),
+      run: unitRun(),
+    });
+    const parsed = parseScriptFlow(JSON.parse(JSON.stringify(recorded.flow)));
+    // `truncated: false` and the caller's absent optionals stay absent, so a
+    // reload reads exactly the fields the write boundary accepted.
+    expect(parsed?.versions.unit[0]).toEqual({
+      version: 1,
+      text: "0-8s wide.",
+      createdAt: "2026-12-02T00:03:00.000Z",
+      basedOn: { storyboard: 1 },
       run: {
         modelId: "model-local",
         durationSeconds: 8,
-        truncated: false,
         budgetTotal: 9000,
         contextTokens: 32768,
         elapsedMs: 1200,
         generatedAt: "2026-12-02T00:03:00.000Z",
       },
     });
-    expect(result.version.run).toMatchObject({ modelId: "model-local", durationSeconds: 8 });
   });
 
   it("ignores a run snapshot passed for a text stage", () => {
@@ -189,9 +289,9 @@ describe("unit duration setting", () => {
 
   it("rejects a duration outside the contract instead of clamping it", () => {
     for (const seconds of [0, 16, 8.5, Number.NaN]) {
-      expect(() => setScriptFlowDuration(createScriptFlow(), seconds)).toThrow(
-        "Unit duration must be a whole number from 1 to 15 seconds",
-      );
+      const error = catchFlowError(() => setScriptFlowDuration(createScriptFlow(), seconds));
+      expect(error.code).toBe("SCRIPT_DURATION_INVALID");
+      expect(error.message).toBe("Unit duration must be a whole number from 1 to 15 seconds");
     }
   });
 

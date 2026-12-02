@@ -53,7 +53,9 @@ export type PromptScriptFlowErrorCode =
   | "SCRIPT_STAGE_UNKNOWN"
   | "SCRIPT_STAGE_EMPTY"
   | "SCRIPT_STAGE_OUT_OF_ORDER"
-  | "SCRIPT_STAGE_MISSING_DEPENDENCY";
+  | "SCRIPT_STAGE_MISSING_DEPENDENCY"
+  | "SCRIPT_RUN_SNAPSHOT_INVALID"
+  | "SCRIPT_DURATION_INVALID";
 
 export class PromptScriptFlowError extends Error {
   readonly code: PromptScriptFlowErrorCode;
@@ -137,7 +139,10 @@ export function setScriptFlowDuration(
   seconds: number,
 ): PromptScriptFlow {
   if (!isValidUnitDuration(seconds)) {
-    throw new Error("Unit duration must be a whole number from 1 to 15 seconds");
+    throw new PromptScriptFlowError(
+      "SCRIPT_DURATION_INVALID",
+      "Unit duration must be a whole number from 1 to 15 seconds",
+    );
   }
   return {
     ...flow,
@@ -335,7 +340,8 @@ function append(
       ? normalizeUnitMaterials(flow.settings.materials)
       : undefined;
   // Only a unit is produced by a model run; text stages record no run.
-  const run = input.stage === "unit" && input.run ? normalizeRunSnapshot(input.run) : undefined;
+  const run =
+    input.stage === "unit" && input.run !== undefined ? recordRunSnapshot(input.run) : undefined;
   const version: PromptScriptVersion = {
     version: (list[list.length - 1]?.version ?? 0) + 1,
     text,
@@ -353,20 +359,112 @@ function append(
   };
 }
 
+/** Field-by-field result of reading a run snapshot, shared by both boundaries. */
+interface RunSnapshotCheck {
+  /** A copy of the fields that passed; absent when `modelId` or `generatedAt` is unusable. */
+  run?: PromptScriptRunSnapshot;
+  /** Why each rejected field failed, so a write boundary can name it in its error. */
+  problems: string[];
+}
+
+function readSnapshotText(
+  value: unknown,
+  field: string,
+  problems: string[],
+): string | undefined {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  problems.push(`${field} must be a non-empty string`);
+  return undefined;
+}
+
+function readSnapshotNumber(
+  value: unknown,
+  field: string,
+  accepts: (value: number) => boolean,
+  expected: string,
+  problems: string[],
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === "number" && accepts(value)) return value;
+  problems.push(`${field} must be ${expected}`);
+  return undefined;
+}
+
+function isNonNegativeCount(value: number): boolean {
+  return Number.isFinite(value) && value >= 0;
+}
+
 /**
- * Copies the run facts that are safe to store, dropping anything the caller
- * did not declare. Absent optional numbers stay absent instead of becoming 0.
+ * Validates and copies a run snapshot. Recording and parsing share this check,
+ * so a reload reads exactly the fields the write boundary accepted. The
+ * required identity fields decide whether the record survives at all; an
+ * optional field that breaks its contract is reported and left out of the
+ * copy, which lets the reader drop that field alone while the writer rejects
+ * the whole input. Absent optional fields stay absent instead of becoming 0.
  */
-function normalizeRunSnapshot(run: PromptScriptRunSnapshot): PromptScriptRunSnapshot {
+function checkRunSnapshot(value: unknown): RunSnapshotCheck {
+  if (!isRecord(value)) return { problems: ["run must be an object"] };
+  const problems: string[] = [];
+  const modelId = readSnapshotText(value.modelId, "modelId", problems);
+  const generatedAt = readSnapshotText(value.generatedAt, "generatedAt", problems);
+  const durationSeconds = readSnapshotNumber(
+    value.durationSeconds,
+    "durationSeconds",
+    isValidUnitDuration,
+    "a whole number from 1 to 15 seconds",
+    problems,
+  );
+  const budgetTotal = readSnapshotNumber(
+    value.budgetTotal,
+    "budgetTotal",
+    isNonNegativeCount,
+    "a finite non-negative number",
+    problems,
+  );
+  const contextTokens = readSnapshotNumber(
+    value.contextTokens,
+    "contextTokens",
+    isNonNegativeCount,
+    "a finite non-negative number",
+    problems,
+  );
+  const elapsedMs = readSnapshotNumber(
+    value.elapsedMs,
+    "elapsedMs",
+    isNonNegativeCount,
+    "a finite non-negative number",
+    problems,
+  );
+  let truncated = false;
+  if (value.truncated !== undefined) {
+    if (typeof value.truncated === "boolean") truncated = value.truncated;
+    else problems.push("truncated must be a boolean");
+  }
+  if (!modelId || !generatedAt) return { problems };
   return {
-    modelId: run.modelId,
-    ...(typeof run.durationSeconds === "number" ? { durationSeconds: run.durationSeconds } : {}),
-    ...(run.truncated === true ? { truncated: true } : {}),
-    ...(typeof run.budgetTotal === "number" ? { budgetTotal: run.budgetTotal } : {}),
-    ...(typeof run.contextTokens === "number" ? { contextTokens: run.contextTokens } : {}),
-    ...(typeof run.elapsedMs === "number" ? { elapsedMs: run.elapsedMs } : {}),
-    generatedAt: run.generatedAt,
+    run: {
+      modelId,
+      ...(durationSeconds !== undefined ? { durationSeconds } : {}),
+      ...(truncated ? { truncated: true } : {}),
+      ...(budgetTotal !== undefined ? { budgetTotal } : {}),
+      ...(contextTokens !== undefined ? { contextTokens } : {}),
+      ...(elapsedMs !== undefined ? { elapsedMs } : {}),
+      generatedAt,
+    },
+    problems,
   };
+}
+
+/** Records a run snapshot, or rejects the input instead of persisting garbage. */
+function recordRunSnapshot(value: unknown): PromptScriptRunSnapshot {
+  const { run, problems } = checkRunSnapshot(value);
+  if (!run || problems.length > 0) {
+    throw new PromptScriptFlowError(
+      "SCRIPT_RUN_SNAPSHOT_INVALID",
+      `Script run snapshot is invalid: ${problems.join("; ")}`,
+    );
+  }
+  return run;
 }
 
 /**
@@ -400,7 +498,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseVersion(value: unknown, stageIndex: number): PromptScriptVersion | null {
+function parseVersion(value: unknown, stage: PromptScriptStage): PromptScriptVersion | null {
   if (!isRecord(value)) return null;
   const version = value.version;
   const text = value.text;
@@ -408,6 +506,8 @@ function parseVersion(value: unknown, stageIndex: number): PromptScriptVersion |
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) return null;
   if (typeof text !== "string" || !text.trim()) return null;
   if (typeof createdAt !== "string" || !createdAt.trim()) return null;
+  const stageIndex = SCRIPT_STAGE_ORDER.indexOf(stage);
+  const isUnitStage = stage === "unit";
   const basedOn: Partial<Record<PromptScriptStage, number>> = {};
   if (isRecord(value.basedOn)) {
     // Only earlier stages can be upstream; anything else is foreign data.
@@ -418,43 +518,18 @@ function parseVersion(value: unknown, stageIndex: number): PromptScriptVersion |
       }
     }
   }
-  // A run snapshot only belongs to a unit; other stages cannot have produced one.
-  const run =
-    stageIndex === SCRIPT_STAGE_ORDER.indexOf("unit") && isRecord(value.run)
-      ? parseRunSnapshot(value.run)
-      : undefined;
+  // A run snapshot only belongs to a unit; other stages cannot have produced
+  // one. An unusable stored snapshot is dropped whole, not treated as fatal.
+  const run = isUnitStage ? checkRunSnapshot(value.run).run : undefined;
   return {
     version,
     text,
     createdAt,
     ...(Object.keys(basedOn).length > 0 ? { basedOn } : {}),
-    ...(stageIndex === SCRIPT_STAGE_ORDER.indexOf("unit") && isRecord(value.materials)
+    ...(isUnitStage && isRecord(value.materials)
       ? { materials: normalizeUnitMaterials(value.materials) }
       : {}),
     ...(run ? { run } : {}),
-  };
-}
-
-/**
- * Reads a stored run snapshot. A snapshot without a model id or timestamp is
- * unusable and is dropped; optional numbers that fail their contract are
- * dropped individually so one bad field does not lose the whole record.
- */
-function parseRunSnapshot(value: Record<string, unknown>): PromptScriptRunSnapshot | undefined {
-  const modelId = value.modelId;
-  const generatedAt = value.generatedAt;
-  if (typeof modelId !== "string" || !modelId.trim()) return undefined;
-  if (typeof generatedAt !== "string" || !generatedAt.trim()) return undefined;
-  return {
-    modelId,
-    ...(isValidUnitDuration(value.durationSeconds)
-      ? { durationSeconds: value.durationSeconds }
-      : {}),
-    ...(value.truncated === true ? { truncated: true } : {}),
-    ...(typeof value.budgetTotal === "number" ? { budgetTotal: value.budgetTotal } : {}),
-    ...(typeof value.contextTokens === "number" ? { contextTokens: value.contextTokens } : {}),
-    ...(typeof value.elapsedMs === "number" ? { elapsedMs: value.elapsedMs } : {}),
-    generatedAt,
   };
 }
 
@@ -468,11 +543,11 @@ export function parseScriptFlow(value: unknown): PromptScriptFlow | null {
   const versions = value.versions;
   if (!isRecord(versions)) return null;
   const flow = createScriptFlow();
-  SCRIPT_STAGE_ORDER.forEach((stage, stageIndex) => {
+  SCRIPT_STAGE_ORDER.forEach((stage) => {
     const list = versions[stage];
     if (!Array.isArray(list)) return;
     flow.versions[stage] = list
-      .map((item) => parseVersion(item, stageIndex))
+      .map((item) => parseVersion(item, stage))
       .filter((item): item is PromptScriptVersion => item !== null);
   });
   return settingsFrom(value.settings) !== undefined

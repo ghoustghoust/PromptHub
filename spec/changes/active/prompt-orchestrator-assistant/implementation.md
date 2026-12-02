@@ -1379,6 +1379,31 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **后续**：种子后再手动导入同一目录可能产生近似重复（无数据丢失）；模型工具循环尚未消费注册表；
   图像探针/对比/视觉扫描与预览叠图仍待图片校验界面。
 
+#### 5.64 语料选材来源筛选（2026-12-02）
+
+- **来源统计**：`PromptVocabDB.listSources()` 按 `source` 聚合未废弃词条，经
+  `prompt:orchestrator:vocabulary:sources` 暴露；词条选材的字段模式新增来源下拉，显示来源与数量，
+  搜索/浏览请求携带 `source`。画师系列仍锁定 atlas 来源，此时隐藏来源下拉。
+- **i18n**：7 语言补齐 `orchestrator.picker.source` / `allSources`；来源名称直接使用导入 id
+  （替换连字符/下划线为空格），未做本地化映射。
+- **同批界面**：语料页签接入现有语料选择器；参考卡列表按每页 40 张分页并显示总数/页码，
+  e2e 断言同步改为“总数可见 + 首页 40 张”。
+- **本地化批处理**：`scripts/localize-corpus-metadata.ts` 为 HF 语料回填英文摘要标题，并用
+  `profile-ninfer` 的 Bonsai 引擎按空 `zh` 行续跑翻译 HF/Portrait/Shuixian/cys 词条；结果写入
+  `.userdata/profile/data/prompthub.db`（`prompt_corpus_entries.title`、`prompt_terms.zh`），
+  引擎日志在 `outputs/localize-bonsai-engine-*.log`，脚本只输出聚合计数。整批无法解析时按
+  半拆批重试，直到单条；本轮 51 条常规成功、剩余 16 条经拆分补齐，四个来源空 `zh` 归零。
+- **验证**：`prompt-vocab-db` 33 例（含来源计数与废弃过滤）、`prompt-term-picker` 13 例
+  （含来源筛选请求参数与计数标签）、`prompt-reference-picker` 3 例、语料选择器 2 例与 i18n
+  冒烟 2 例通过；`typecheck`、`typecheck:tests`、改动 ESLint、文件行数与生产构建通过。
+  真实窗口（项目 `.userdata`）确认：来源下拉 15 项且计数与库一致（HF 1,025、Portrait 604），
+  选择 34 条来源后字段计数由 1,769 变为 25，切回全部来源恢复 1,769；语料页签共 31,442 条，
+  首屏 20 张，HF 标题无 `HF #n` 残留。
+- **边界**：画师 59,201 条为专名，保持英文；其余来源仍有 1,929 条无中文（`skyloong-taglib`
+  1,497、`nuyoah-xiezhen-prompt` 227、`ai-magazine-photographer` 119、`danbooru-meta` 52、
+  `awesome-ai-image-prompts` 34），不在本批翻译范围。切换工作区页签会卸载选材组件并重置筛选，
+  与图库页签既有行为一致。HF 自由散文不会逐句变成词条，语料正文不进入对话。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

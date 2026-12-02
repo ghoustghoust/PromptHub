@@ -201,6 +201,9 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
       cancelPendingPersist();
       persistTimer.current = setTimeout(() => {
         persistTimer.current = null;
+        // A read may have failed after this write was queued; writing now would
+        // replace the unreadable row the failure left behind.
+        if (loadFailedRef.current) return;
         // The flow id changed before the debounce fired; this write is stale.
         if (flowIdRef.current !== id) return;
         void window.api.promptOrchestrator

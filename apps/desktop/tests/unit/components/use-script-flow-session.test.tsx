@@ -207,6 +207,41 @@ describe("useScriptFlow session scope", () => {
     expect(saveScriptFlow).not.toHaveBeenCalled();
   });
 
+  it("drops a debounced write whose timer fires after the stored flow became unreadable", async () => {
+    const { result } = renderHook(() => useScriptFlow());
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+
+    // Fake timers keep the debounce deterministic: 400 ms in the hook, advanced past it here.
+    vi.useFakeTimers();
+    try {
+      // Control: while the row is readable the same debounce does write.
+      act(() => result.current.setShotCount(4));
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(saveScriptFlow).toHaveBeenCalledTimes(1);
+      saveScriptFlow.mockClear();
+
+      // Queue a second write, then fail the read before its timer fires.
+      act(() => result.current.setShotCount(6));
+      getScriptFlow.mockImplementationOnce(async () => ({
+        ok: false as const,
+        error: { message: "Script flow row is corrupt" },
+      }));
+      await act(async () => {
+        await result.current.reload();
+      });
+      expect(result.current.loadFailed).toBe(true);
+
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(saveScriptFlow).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ignores a read reply that arrives after the flow id changed", async () => {
     const draftReply = deferred<{ ok: true; data: unknown }>();
     getScriptFlow.mockImplementationOnce(() => draftReply.promise);

@@ -7,6 +7,7 @@ import {
   SCHEMA_TABLES,
   migratePromptKnowledge,
 } from "@prompthub/db";
+import { PromptFlowTemplateError } from "@prompthub/core";
 import type {
   PromptKnowledgeModule,
   PromptKnowledgePack,
@@ -72,6 +73,17 @@ function createKnowledge(root: string): {
   return { db, knowledge };
 }
 
+/** Captures the thrown value so a test can assert on type, message, and cause. */
+function thrownBy(operation: () => unknown): Error {
+  try {
+    operation();
+  } catch (error) {
+    if (error instanceof Error) return error;
+    throw error;
+  }
+  throw new Error("Expected the operation to throw");
+}
+
 describe("readSessionFlowTemplate", () => {
   it("reads and validates flow.json from the skill directory", () => {
     const root = makeSkillRoot();
@@ -91,27 +103,59 @@ describe("readSessionFlowTemplate", () => {
     db.close();
   });
 
-  it("returns null when flow.json is absent and rejects invalid JSON", () => {
+  it("returns null when flow.json is absent", () => {
     const root = makeSkillRoot();
-    const first = createKnowledge(root);
-    expect(readSessionFlowTemplate(first.knowledge, "demo-pack")).toBeNull();
-    first.db.close();
-
-    fs.writeFileSync(path.join(root, "flow.json"), "{not json");
-    const second = createKnowledge(root);
-    expect(() => readSessionFlowTemplate(second.knowledge, "demo-pack")).toThrow(/JSON/i);
-    second.db.close();
+    const { db, knowledge } = createKnowledge(root);
+    expect(readSessionFlowTemplate(knowledge, "demo-pack")).toBeNull();
+    db.close();
   });
 
-  it("rejects an invalid template with the pack id and the offending field", () => {
+  it("rejects invalid JSON and keeps the parser error as the cause", () => {
+    const root = makeSkillRoot();
+    fs.writeFileSync(path.join(root, "flow.json"), "{not json");
+    const { db, knowledge } = createKnowledge(root);
+    const error = thrownBy(() => readSessionFlowTemplate(knowledge, "demo-pack"));
+    expect(error.message).toMatch(/JSON/i);
+    expect(error.message).toContain("demo-pack");
+    expect(error.cause).toBeInstanceOf(SyntaxError);
+    db.close();
+  });
+
+  it("rejects an invalid template at field level and keeps the parser cause", () => {
     const root = makeSkillRoot();
     fs.writeFileSync(
       path.join(root, "flow.json"),
-      JSON.stringify({ id: "demo-flow", title: "Demo", version: 1, steps: [] }),
+      JSON.stringify({
+        id: "demo-flow",
+        title: "Demo",
+        version: 1,
+        steps: [{ id: "a", title: "A", kind: "image", dependsOn: [] }],
+      }),
     );
     const { db, knowledge } = createKnowledge(root);
-    expect(() => readSessionFlowTemplate(knowledge, "demo-pack")).toThrow(/demo-pack/);
-    expect(() => readSessionFlowTemplate(knowledge, "demo-pack")).toThrow(/step/i);
+    const error = thrownBy(() => readSessionFlowTemplate(knowledge, "demo-pack"));
+    expect(error).toBeInstanceOf(PromptFlowTemplateError);
+    expect(error.message).toContain("demo-pack");
+    expect(error.message).toContain("Flow step a kind is invalid");
+    expect(error.cause).toMatchObject({ message: "Flow step a kind is invalid" });
+    db.close();
+  });
+
+  it("throws when the pack no longer exists instead of reporting no flow", () => {
+    const root = makeSkillRoot();
+    const { db, knowledge } = createKnowledge(root);
+    expect(() => readSessionFlowTemplate(knowledge, "missing-pack")).toThrow(
+      /Skill pack was not found: missing-pack/,
+    );
+    db.close();
+  });
+
+  it("throws when flow.json exists but is not a readable file", () => {
+    const root = makeSkillRoot();
+    fs.mkdirSync(path.join(root, "flow.json"));
+    const { db, knowledge } = createKnowledge(root);
+    const error = thrownBy(() => readSessionFlowTemplate(knowledge, "demo-pack"));
+    expect(error.message).toMatch(/not a file: flow\.json/);
     db.close();
   });
 });

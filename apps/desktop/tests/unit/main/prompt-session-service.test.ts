@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { PromptKnowledgeDB } from "@prompthub/db";
 import type { PromptSessionRecord } from "@prompthub/shared/types";
 import {
+  SESSION_SKILL_FILE_NOT_FOUND,
+  SessionSkillFileNotFoundError,
   buildSessionMarkdown,
+  isSessionSkillFileNotFound,
   prepareSessionSkill,
   readSessionSkillCard,
   readSessionSkillFile,
@@ -164,5 +167,32 @@ describe("session skill file safety", () => {
     expect(() => readSessionSkillFile(knowledgeFor(root), "pack-1", "../secret.md")).toThrow(
       /escapes the skill folder/,
     );
+  });
+
+  it("signals an absent file with a typed error instead of a message match", () => {
+    const root = makeSkill({ "小说篇.md": "# 小说篇\n" });
+    let thrown: unknown;
+    try {
+      readSessionSkillFile(knowledgeFor(root), "pack-1", "flow.json");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(SessionSkillFileNotFoundError);
+    expect(isSessionSkillFileNotFound(thrown)).toBe(true);
+    const error = thrown as SessionSkillFileNotFoundError;
+    expect(error.code).toBe(SESSION_SKILL_FILE_NOT_FOUND);
+    expect(error.relativePath).toBe("flow.json");
+  });
+
+  it("does not signal a directory at the file path as an absent file", () => {
+    const root = makeSkill({ "flow.json/keep.txt": "" });
+    let thrown: unknown;
+    try {
+      readSessionSkillFile(knowledgeFor(root), "pack-1", "flow.json");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(isSessionSkillFileNotFound(thrown)).toBe(false);
+    expect((thrown as Error).message).toMatch(/not a file: flow\.json/);
   });
 });

@@ -454,6 +454,34 @@ export async function prepareSessionSkill(
   };
 }
 
+/**
+ * Code carried by {@link SessionSkillFileNotFoundError}. Callers that treat an
+ * absent Skill file as a normal state match the error type or this code; they
+ * must not match on the English message text.
+ */
+export const SESSION_SKILL_FILE_NOT_FOUND = "SESSION_SKILL_FILE_NOT_FOUND";
+
+/**
+ * Raised only when the requested Skill file path does not exist. A path that
+ * exists but is not a readable file (a directory, an unreadable file) raises a
+ * different error, so an optional file such as `flow.json` cannot turn a broken
+ * Skill into "the Skill declares nothing".
+ */
+export class SessionSkillFileNotFoundError extends Error {
+  readonly code = SESSION_SKILL_FILE_NOT_FOUND;
+
+  constructor(readonly relativePath: string) {
+    super(`Skill file was not found: ${relativePath}`);
+    this.name = "SessionSkillFileNotFoundError";
+  }
+}
+
+export function isSessionSkillFileNotFound(
+  error: unknown,
+): error is SessionSkillFileNotFoundError {
+  return error instanceof SessionSkillFileNotFoundError;
+}
+
 export function readSessionSkillFile(
   knowledge: PromptKnowledgeDB,
   packId: string,
@@ -467,8 +495,11 @@ export function readSessionSkillFile(
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
     throw new Error("Skill file path escapes the skill folder");
   }
-  if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
-    throw new Error(`Skill file was not found: ${relativePath}`);
+  if (!fs.existsSync(absolute)) {
+    throw new SessionSkillFileNotFoundError(relativePath);
+  }
+  if (!fs.statSync(absolute).isFile()) {
+    throw new Error(`Skill path is not a file: ${relativePath}`);
   }
   const content = fs.readFileSync(absolute, "utf8").replace(/^\uFEFF/, "");
   return { content, tokens: estimatePromptTokens(content) };

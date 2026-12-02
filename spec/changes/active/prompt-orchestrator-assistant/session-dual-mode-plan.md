@@ -780,6 +780,7 @@ git commit -m "feat(session): store v2 session flows separately from the orchest
   - IPC `PROMPT_SESSION_FLOW_TEMPLATE`
   - preload `promptSession.flowTemplate(packId)`
 - 非法模板抛出带文件路径/字段的英文错误；不执行任何脚本。
+- 只有“文件路径不存在”映射为 null，由文件读取方导出的类型化错误（`SESSION_SKILL_FILE_NOT_FOUND`）判定，不匹配提示文案；`flow.json` 是目录或不可读、pack 不存在、路径越界都报错，避免把损坏的 Skill 当成“未声明流程”。
 
 - [ ] **Step 1: 写失败测试**
 

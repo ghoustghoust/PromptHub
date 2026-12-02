@@ -20,7 +20,7 @@
       "id": "prompts",
       "title": "Prompts",
       "kind": "text",
-      "dependsOn": ["moodboard"]
+      "dependsOn": ["brief", "moodboard"]
     }
   ]
 }

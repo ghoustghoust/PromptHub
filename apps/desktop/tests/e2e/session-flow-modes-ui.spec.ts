@@ -183,7 +183,8 @@ test("a Skill that declares flow.json offers both modes and its own steps", asyn
     // Flow mode locks the Skill switch: the flow belongs to this Skill.
     await expect(page.getByRole("button", SKILL_BUTTON)).toBeDisabled();
 
-    // The optional step can be left out, and the step after it still runs.
+    // The optional step can be left out; the final step still waits for the
+    // required brief it depends on.
     await page.getByTestId("session-flow-step-moodboard").click();
     await expect(page.getByTestId("session-flow-step-skip")).toBeVisible();
     await page.getByTestId("session-flow-step-skip").click();
@@ -192,6 +193,22 @@ test("a Skill that declares flow.json offers both modes and its own steps", asyn
       "skipped",
     );
     await expect(page.getByTestId("session-flow-step-skipped")).toBeVisible();
+
+    await page.getByTestId("session-flow-step-prompts").click();
+    await expect(page.getByTestId("session-flow-step-blockers")).toBeVisible();
+    await expect(page.getByTestId("session-flow-step-blockers")).toContainText(
+      "Brief",
+    );
+    await expect(page.getByTestId("session-flow-step-run")).toBeDisabled();
+
+    // Saving the brief under the v2 rules opens the final step.
+    await page.getByTestId("session-flow-step-brief").click();
+    await page.getByTestId("session-flow-step-draft").fill("A short brief.");
+    await page.getByTestId("session-flow-step-save").click();
+    await expect(page.getByTestId("session-flow-step-brief")).toHaveAttribute(
+      "data-status",
+      "done",
+    );
 
     await page.getByTestId("session-flow-step-prompts").click();
     await expect(page.getByTestId("session-flow-step-blockers")).toHaveCount(0);

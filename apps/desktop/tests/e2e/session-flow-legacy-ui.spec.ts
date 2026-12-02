@@ -71,8 +71,6 @@ function legacyFlowRow(): Record<string, unknown> {
 }
 
 interface LegacyWorkbench {
-  app: ElectronApplication;
-  page: Page;
   root: string;
   profile: string;
   sessionId: string;
@@ -162,7 +160,7 @@ async function installSkillAndSession(): Promise<LegacyWorkbench> {
   }, FLOW_PACK_NAME);
 
   await closePromptHub(app, profile, { preserveUserDataDir: true });
-  return { app, page, root, profile, sessionId };
+  return { root, profile, sessionId };
 }
 
 /** Seeds the raw v1 row; the save API would migrate it before storing. */

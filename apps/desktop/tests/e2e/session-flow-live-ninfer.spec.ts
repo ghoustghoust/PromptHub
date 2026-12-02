@@ -15,16 +15,20 @@ import {
   launchPromptHub,
   setAppSettings,
 } from "./helpers/electron";
+import { buildFlowUpstream } from "../../src/renderer/components/prompt/session-flow-step-run";
 
 /**
  * One real N-step flow against the local NInfer engine.
  *
  * The spec installs the demo Skill that declares a three-step `flow.json`
- * (brief → optional moodboard → prompts), opens a session through the chat
- * surface so the flow gets a saved owner, runs the brief, skips the optional
- * moodboard, runs the prompts step, then closes and reopens the app to prove the
- * versions, the skip and the step states restore. Only states, version numbers
- * and timings are recorded; no prompt or reply text enters the report.
+ * (brief → optional moodboard → prompts, where prompts depends on both), opens
+ * a session through the chat surface so the flow gets a saved owner, runs the
+ * brief, skips the optional moodboard, runs the prompts step, then closes and
+ * reopens the app to prove the versions, the skip and the step states restore.
+ * The final step must stay blocked while its optional dependency is open and
+ * must be written against the brief once that dependency is skipped. Only
+ * states, version numbers, text lengths and timings are recorded; no prompt or
+ * reply text enters the report.
  *
  * Set PROMPTHUB_SESSION_FLOW_LIVE=1 to run it. Without the local engine profile
  * the spec skips instead of failing.
@@ -60,6 +64,8 @@ interface StepRecord {
   version: number;
   basedOn: string[];
   chars: number;
+  /** Context the step was given: title plus text of every live dependency. */
+  upstreamChars?: number;
   elapsedMs: number;
 }
 
@@ -392,6 +398,7 @@ test.describe("live N-step flow", () => {
       // The chat turn owns the session, so the flow is stored under its id and
       // can be found again after a restart.
       const chatTurn = await sendPreparingChat(page);
+      expect(chatTurn.chars).toBeGreaterThan(0);
       report.chat = {
         replyChars: chatTurn.chars,
         elapsedMs: chatTurn.ms,
@@ -417,6 +424,8 @@ test.describe("live N-step flow", () => {
       const brief = await runStep(page, sessionId, "brief", STEP_TIMEOUT_MS);
       const briefVersion = brief.flow.versions.brief[0];
       if (!briefVersion) throw new Error("the brief version was not stored");
+      // A live reply, not an empty or stubbed run.
+      expect(briefVersion.text.length).toBeGreaterThan(20);
       report.steps.brief = {
         version: briefVersion.version,
         basedOn: Object.keys(briefVersion.basedOn ?? {}).sort(),
@@ -424,6 +433,13 @@ test.describe("live N-step flow", () => {
         elapsedMs: brief.elapsedMs,
       };
       writeReport(report);
+
+      // The final step depends on both earlier steps, so the optional one holds
+      // it back until it is either written or skipped.
+      await page.getByTestId("session-flow-step-prompts").click();
+      await expect(page.getByTestId("session-flow-step-card")).toBeVisible();
+      await expect(page.getByTestId("session-flow-step-blockers")).toBeVisible();
+      await expect(page.getByTestId("session-flow-step-run")).toBeDisabled();
 
       // The optional step leaves the run by being skipped; it stores no text.
       await page.getByTestId("session-flow-step-moodboard").click();
@@ -438,18 +454,27 @@ test.describe("live N-step flow", () => {
       expect(afterSkip?.versions.moodboard ?? []).toEqual([]);
       report.skipped = afterSkip?.skipped ?? [];
 
-      // Skipping the dependency is what makes the last step runnable.
+      // Skipping the one open dependency is what makes the last step runnable.
       const prompts = await runStep(page, sessionId, "prompts", STEP_TIMEOUT_MS);
       const promptsVersion = prompts.flow.versions.prompts[0];
       if (!promptsVersion) throw new Error("the prompts version was not stored");
+      expect(promptsVersion.text.length).toBeGreaterThan(20);
+      // The skipped dependency contributes nothing; the brief still counts, so
+      // the final step is written against the brief even without a moodboard.
+      expect(promptsVersion.basedOn).toEqual({ brief: briefVersion.version });
+      const promptsStep = prompts.flow.template.steps.find(
+        (step) => step.id === "prompts",
+      );
+      if (!promptsStep) throw new Error("the prompts step is missing");
+      const upstreamChars = buildFlowUpstream(prompts.flow, promptsStep).length;
+      expect(upstreamChars).toBeGreaterThan(20);
       report.steps.prompts = {
         version: promptsVersion.version,
         basedOn: Object.keys(promptsVersion.basedOn ?? {}).sort(),
         chars: promptsVersion.text.length,
+        upstreamChars,
         elapsedMs: prompts.elapsedMs,
       };
-      // A skipped dependency contributes neither text nor a basedOn entry.
-      expect(promptsVersion.basedOn).toEqual({});
       writeReport(report);
 
       for (const stepId of ["brief", "moodboard", "prompts"]) {

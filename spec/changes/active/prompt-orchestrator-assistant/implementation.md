@@ -1674,7 +1674,7 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   再走 `startNewSessionWithGuard`，确认框（`session.flow.discardDraft`）不会叠在历史面板上。
 - **窄窗**：阶段卡片加 `max-h-[45vh] min-w-0 overflow-y-auto`，流程条加 `min-w-0`（其按钮原本
   即 `shrink-0` + 容器 `overflow-x-auto`，窄窗只横向滚动自身），对话区保持 `min-h-0 flex-1`；
-  组件内没有固定宽度。900px 的“整页无横向滚动”断言由 Task 10 的真实窗口 e2e 承担。
+  组件内没有固定宽度。900px 的“整页无横向滚动”断言由本分支的窄窗 e2e 承担。
 - **验证**：`session-flow-lifecycle.test.tsx` 13 例（删除顺序、删除失败不删流程、经
   `useSessionFlow.deleteFlow` 的真实接线、删除当前会话后新版本写入 `draft` 而非被删 id、
   删除其他会话不改动正在显示的流程、有/无会话的确认判定、草稿行 id 不算已保存会话、
@@ -1716,7 +1716,7 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   - 版本递增：每次运行的每个阶段都只跑一次，重开后版本号均为 1/1/1/1；再次生成得到 v2、以及
     `basedOn` 指向新上游版本的路径只在单元测试里验证，未在真实运行中触发。
 - **界面**：流程条 + 四张阶段卡片 + 单元素材槽 + 版本弹窗；窄窗由卡片自身 `max-h`/`overflow-y`
-  和流程条 `min-w-0` 承担，900px 整页无横向滚动由真实窗口 e2e 断言（5.72、5.73、Task 10）。
+  和流程条 `min-w-0` 承担，900px 整页无横向滚动由真实窗口 e2e 断言（5.72、5.73、本分支的窄窗 e2e）。
   七语言文案含阻断、错误码、运行摘要与 `aria-label`，`session-flow-i18n` 比对 `session.flow`
   子树七语言一致。
 - **真实流程证据**：5 次运行全部执行完毕（其中运行 5 有意在剧本阶段停止），用时 19.6 分钟，报告在
@@ -1761,8 +1761,8 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   回滚会话行、空 id 被拒）；`use-script-flow-session` 新增 4 例（大纲草稿切走再切回仍在、脚本保存
   只写脚本版本且不动大纲草稿、生成结果保存后仍可见、作用域变化清空各阶段草稿）；`session-flow-
   lifecycle` 改为覆盖“先 flush 后删除、渲染层不自行删流程、守卫先 flush 再确认”共 12 例；
-  `session-stage-card` 新增 2 例（草稿等于最新版本时禁用保存、改动后可保存）。定向 vitest 19 文件
-  135 例通过；`session-flow-ui.spec.ts` 真实窗口 1 例通过（18.2s）；`pnpm typecheck`、
+  `session-stage-card` 新增 2 例（草稿等于最新版本时禁用保存、改动后可保存）。定向 vitest 20 文件
+  141 例通过；`session-flow-ui.spec.ts` 真实窗口 1 例通过（20.8s）；`pnpm typecheck`、
   `typecheck:tests`、改动文件 ESLint（`--max-warnings 0`）、桌面 `build`、`lint:file-size`、
   `pnpm spec:test` 均通过。未重跑 5 次真实流程，未跑全量 unit 与 release harness。
 - **文档修正**：`design.md` 状态与分支 4 标题改为已实施，并按实际行为改写历史弹窗、读取失败只重置、

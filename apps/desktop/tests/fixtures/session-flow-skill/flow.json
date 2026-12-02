@@ -1,0 +1,26 @@
+{
+  "id": "session-flow-demo",
+  "title": "Session flow demo",
+  "version": 1,
+  "steps": [
+    {
+      "id": "brief",
+      "title": "Brief",
+      "kind": "text",
+      "dependsOn": []
+    },
+    {
+      "id": "moodboard",
+      "title": "Moodboard",
+      "kind": "text",
+      "optional": true,
+      "dependsOn": ["brief"]
+    },
+    {
+      "id": "prompts",
+      "title": "Prompts",
+      "kind": "text",
+      "dependsOn": ["moodboard"]
+    }
+  ]
+}

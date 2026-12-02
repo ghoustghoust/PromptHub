@@ -5041,6 +5041,7 @@
         "materialsMissing": "Unit materials are missing: {{slots}}"
       },
       "discardDraft": "This draft is not attached to a session yet; continuing clears it. Continue?",
+      "previousSkill": "The flow on screen still belongs to the previous Skill. Its steps and versions are kept.",
       "readFailed": "The stage flow could not be read. Reset it before generating or saving.",
       "reset": "Reset flow",
       "draftPlaceholder": "Write this stage's text, or generate it.",

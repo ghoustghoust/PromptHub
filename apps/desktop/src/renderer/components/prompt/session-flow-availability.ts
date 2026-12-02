@@ -14,3 +14,19 @@ export function canOfferFlow(
 ): boolean {
   return Boolean(template || flow);
 }
+
+/**
+ * Whether the flow on screen was opened for a Skill the user has since left.
+ * The flow keeps the Skill it was written with — switching Skill never replaces
+ * its template or versions — so the surface says whose flow is still shown.
+ */
+export function flowFromOtherSkill(
+  /** Skill the flow was opened for; null before any flow exists. */
+  flowOwnerSkillId: string | null,
+  selectedSkillId: string,
+  hasFlow: boolean,
+): boolean {
+  return (
+    hasFlow && flowOwnerSkillId !== null && flowOwnerSkillId !== selectedSkillId
+  );
+}

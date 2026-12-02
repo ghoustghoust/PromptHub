@@ -4881,6 +4881,7 @@
         "materialsMissing": "Faltan materiales de la unidad: {{slots}}"
       },
       "discardDraft": "Este borrador aún no está vinculado a una sesión; continuar lo borrará. ¿Continuar?",
+      "previousSkill": "El flujo mostrado sigue perteneciendo al Skill anterior. Sus pasos y versiones se conservan.",
       "readFailed": "No se pudo leer el flujo de etapas. Restablécelo antes de generar o guardar.",
       "reset": "Restablecer flujo",
       "draftPlaceholder": "Escribe el texto de esta etapa o genéralo.",

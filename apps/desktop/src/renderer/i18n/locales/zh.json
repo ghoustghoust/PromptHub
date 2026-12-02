@@ -5039,6 +5039,7 @@
         "materialsMissing": "单元素材未补齐：{{slots}}"
       },
       "discardDraft": "当前草稿还没有归属到会话，继续会清空。确定继续？",
+      "previousSkill": "当前流程仍属于上一个 Skill，它的步骤与版本都保留。",
       "readFailed": "阶段流程读取失败，重置前无法生成或保存。",
       "reset": "重置流程",
       "draftPlaceholder": "书写本阶段文本，或直接生成。",

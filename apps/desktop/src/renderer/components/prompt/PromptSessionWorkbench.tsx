@@ -37,7 +37,11 @@ import { PromptTermPicker } from "./PromptTermPicker";
 import { SessionFlowWorkspace } from "./SessionFlowWorkspace";
 import { SessionModeTabs } from "./SessionModeTabs";
 import { sessionFlowErrorKey } from "./session-flow-error";
-import { canOfferFlow, type SessionMode } from "./session-flow-availability";
+import {
+  canOfferFlow,
+  flowFromOtherSkill,
+  type SessionMode,
+} from "./session-flow-availability";
 import {
   deleteSessionWithFlow,
   startNewSessionWithGuard,
@@ -89,11 +93,30 @@ export function PromptSessionWorkbench() {
   }, [flow]);
   const [mode, setMode] = useState<SessionMode>("chat");
   const hasFlow = canOfferFlow(flow.template, flow.flow);
+  // The Skill the flow on screen was opened for. A Skill switch never replaces
+  // the flow, so it can be left showing another Skill's steps.
+  const [flowOwnerSkillId, setFlowOwnerSkillId] = useState<string | null>(null);
+  const flowOfOtherSkill = flowFromOtherSkill(
+    flowOwnerSkillId,
+    session.selectedSkillId,
+    hasFlow,
+  );
   // A flow the user left (another Skill, a removed session) must not keep the
   // workspace on screen; the chat it replaced is still there.
   useEffect(() => {
     if (mode === "flow" && !hasFlow) setMode("chat");
   }, [hasFlow, mode]);
+  // An owner only names a flow that is still on screen; its disappearance
+  // (a removed session, a read that found nothing) ends the notice with it.
+  useEffect(() => {
+    if (!flow.flow) setFlowOwnerSkillId(null);
+  }, [flow.flow]);
+  // The Skill's `flow.json` decides whether the flow surface is offered at all,
+  // so it is read for the selected Skill and re-read on every Skill change.
+  const loadSkillTemplate = flow.loadTemplate;
+  useEffect(() => {
+    void loadSkillTemplate(session.selectedSkillId);
+  }, [loadSkillTemplate, session.selectedSkillId]);
   const requestSettingsSection = useUIStore(
     (state) => state.requestSettingsSection,
   );
@@ -198,8 +221,16 @@ export function PromptSessionWorkbench() {
   }
 
   async function switchSkill(id: string): Promise<void> {
+    if (id === session.selectedSkillId) return;
+    // Only an unsaved conversation keeps its flow across a Skill switch: the flow
+    // is owned by the draft, not by the session id the new Skill starts without.
+    const keepsDraftFlow = flow.flow !== null && session.activeSessionId === null;
     await flow.flush();
+    const previousSkillId = session.selectedSkillId;
     session.selectSkill(id);
+    // The kept flow still belongs to the Skill it was written with; the notice
+    // says so instead of quietly rebuilding the flow from the new template.
+    setFlowOwnerSkillId(keepsDraftFlow ? previousSkillId : null);
   }
 
   // Installing a skill starts a fresh conversation, so it is a scope switch too.
@@ -236,7 +267,11 @@ export function PromptSessionWorkbench() {
         const template = flow.template ?? flow.flow?.template;
         if (template) flow.createFromTemplate(template);
       },
-      startNewSession: session.startNewSession,
+      startNewSession: () => {
+        // A fresh conversation has no previous Skill's flow to explain.
+        setFlowOwnerSkillId(null);
+        session.startNewSession();
+      },
     });
   }
 
@@ -580,6 +615,14 @@ export function PromptSessionWorkbench() {
               data-testid="session-flow-error"
             >
               {t(sessionFlowErrorKey(flow.error))}
+            </p>
+          )}
+          {flowOfOtherSkill && (
+            <p
+              className="border-b border-border bg-amber-500/10 px-4 py-1 text-[11px] text-amber-700 dark:text-amber-400"
+              data-testid="session-flow-previous-skill"
+            >
+              {t("session.flow.previousSkill")}
             </p>
           )}
           {mode === "flow" && hasFlow ? (

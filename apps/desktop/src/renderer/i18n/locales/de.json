@@ -4881,6 +4881,7 @@
         "materialsMissing": "Unit-Material fehlt: {{slots}}"
       },
       "discardDraft": "Dieser Entwurf ist noch keiner Sitzung zugeordnet; Fortfahren löscht ihn. Fortfahren?",
+      "previousSkill": "Der angezeigte Flow gehört weiterhin zum vorherigen Skill. Schritte und Versionen bleiben erhalten.",
       "readFailed": "Der Stufen-Flow konnte nicht gelesen werden. Vor dem Generieren oder Speichern zurücksetzen.",
       "reset": "Flow zurücksetzen",
       "draftPlaceholder": "Schreibe den Text dieser Stufe oder generiere ihn.",

@@ -4882,6 +4882,7 @@
         "materialsMissing": "Matériaux de l'unité manquants : {{slots}}"
       },
       "discardDraft": "Ce brouillon n'est pas encore rattaché à une session ; continuer l'effacera. Continuer ?",
+      "previousSkill": "Le flux affiché appartient toujours au Skill précédent. Ses étapes et versions sont conservées.",
       "readFailed": "Le flux d'étapes est illisible. Réinitialisez-le avant de générer ou d'enregistrer.",
       "reset": "Réinitialiser le flux",
       "draftPlaceholder": "Rédigez le texte de cette étape, ou générez-le.",

@@ -1693,8 +1693,9 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   旧 `id='default'` 只在 `draft` 不存在时于启动迁移改名，两行并存时原样保留。回滚边界：降级后
   旧代码只读 `default`，界面显示为空，降级期间的编辑全部写进 `default`；再次升级两行都在、不删
   任何一行，界面继续读较旧的 `draft`，`default` 里的降级期内容不自动合并，需人工比对
-  （5.65）。删除会话时先删会话行、成功后才删同 id 的流程行；草稿只能经 `resetDraft()` 删除
-  （5.71、5.73）。
+  （5.65）。删除会话时由主进程删除处理器在同一个 `db.transaction` 内先删会话行、再删同 id 的流程行；
+  会话行未被删除（未知 id 或失败）时不动流程，流程删除失败则连同会话行一起回滚。渲染层只负责先
+  `flush()` 待写编辑再调用删除，不再自行删流程；草稿只能经 `resetDraft()` 删除（5.71、5.75）。
 - **阶段生成与版本**：大纲 → 剧本 → 分镜 → 单元四阶段复用当前模型、Skill 与 32K 预算；每次运行
   自动成新版本，下游把上游版本号写进 `basedOn`；只有单元版本的 `run` 快照落库（模型、时长、
   预算、上下文、耗时、截断标记、生成时间），写路径严格校验、读路径丢弃坏字段（5.67）。单元时长
@@ -1714,7 +1715,7 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
     `session-stage-completion` 与卡片截断标记覆盖，不声称真实截断已通过。
   - 版本递增：每次运行的每个阶段都只跑一次，重开后版本号均为 1/1/1/1；再次生成得到 v2、以及
     `basedOn` 指向新上游版本的路径只在单元测试里验证，未在真实运行中触发。
-- **界面**：流程条 + 四张阶段卡片 + 单元素材槽 + 版本抽屉；窄窗由卡片自身 `max-h`/`overflow-y`
+- **界面**：流程条 + 四张阶段卡片 + 单元素材槽 + 版本弹窗；窄窗由卡片自身 `max-h`/`overflow-y`
   和流程条 `min-w-0` 承担，900px 整页无横向滚动由真实窗口 e2e 断言（5.72、5.73、Task 10）。
   七语言文案含阻断、错误码、运行摘要与 `aria-label`，`session-flow-i18n` 比对 `session.flow`
   子树七语言一致。
@@ -1727,7 +1728,7 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **边界**：未做多单元连跑、全片自动连跑、图片送入模型、A/B 质量对照；不声称生成质量。截断、
   上游过期、模型拒绝与版本递增的真实覆盖情况见上文「真实运行未覆盖的契约」。旧代码的回滚只保证
   “不丢数据”，不保证降级期间两边流程可合并。
-- **文件规模**：`apps/desktop/tests/e2e/session-flow-live-ninfer.spec.ts` 1,034 行，超过 `AGENTS.md`
+- **文件规模**：`apps/desktop/tests/e2e/session-flow-live-ninfer.spec.ts` 1,048 行，超过 `AGENTS.md`
   对新文件 1,000 行的默认建议，但仍低于仓库检查（`scripts/check-file-line-limits.mjs`）对新文件的
   1,500 行首选上限，也远低于 2,000 行硬上限。保留单文件的原因：它是一次性验收脚本，五组运行共用
   同一套隔离 profile、页面驱动与报告聚合，拆分会复制引导/清理代码并让聚合跨文件；未设
@@ -1738,6 +1739,40 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   prompt-orchestrator-script-flow）；`session-flow-ui.spec.ts` 真实窗口 1 例通过（21.3s）；
   `pnpm typecheck`、`typecheck:tests`、桌面 `build`、`lint:file-size`、`pnpm spec:test`
   均通过。未跑全量 unit 与 release harness。
+
+#### 5.75 整分支评审修复：删除归属、切换落盘与按阶段草稿（2026-12-02）
+
+评审发现四处需要在分支收尾前修正的行为，本节记录修复后的契约、偏差与后续项。
+
+- **会话删除归主进程**：`PROMPT_SESSION_HISTORY_DELETE` 引入 `PromptScriptFlowDB`，在同一
+  `db.transaction` 内先删会话行、再删同 id 的流程行。会话行未删（未知 id、空 id 被拒）时不动流程；
+  流程删除失败会连同会话行一起回滚。渲染层 `deleteSessionWithFlow` 改为“先 `flush()` 待写编辑，
+  再删除会话”，不再单独调 `deleteScriptFlow`；`useSessionFlow.deleteFlow` 随之删除，避免渲染层
+  成为第二条删除路径。`flush` 先行的原因与挂接相同：留在防抖里的设置写入会在删除后重建流程行。
+- **切换前落盘**：工作台的历史会话选择（`openSession`）、skill 切换（`switchSkill`）、skill 安装
+  （`installSkill`）与新建会话（`startNewSessionWithGuard` 新增 `flushFlow`，最先执行）都先
+  `await flow.flush()`，再进行作用域切换；`beginScope` 取消防抖不再丢掉用户刚改的时长、素材模式或
+  镜数。取消丢弃确认时也会先落盘，草稿内容不因取消而丢。
+- **按阶段草稿**：`useScriptFlow` 由单个 `draft` 改为按阶段的草稿表；`draft` 取当前阶段，
+  `setDraft` 只改当前阶段，切换阶段不再搬运文本，保存只写调用时所在阶段的文本。保存成功后把该阶段
+  草稿设为刚写入的版本文本，生成的输出继续留在编辑器里；`SessionStageCard` 在草稿（去空白）与最新
+  版本相同时禁用保存，避免误点写出重复版本。`beginScope` 清空全部阶段草稿。
+- **验证**：新增 `prompt-session-history-delete` 4 例（两行同删、未知会话保留流程、流程删除失败
+  回滚会话行、空 id 被拒）；`use-script-flow-session` 新增 4 例（大纲草稿切走再切回仍在、脚本保存
+  只写脚本版本且不动大纲草稿、生成结果保存后仍可见、作用域变化清空各阶段草稿）；`session-flow-
+  lifecycle` 改为覆盖“先 flush 后删除、渲染层不自行删流程、守卫先 flush 再确认”共 12 例；
+  `session-stage-card` 新增 2 例（草稿等于最新版本时禁用保存、改动后可保存）。定向 vitest 19 文件
+  135 例通过；`session-flow-ui.spec.ts` 真实窗口 1 例通过（18.2s）；`pnpm typecheck`、
+  `typecheck:tests`、改动文件 ESLint（`--max-warnings 0`）、桌面 `build`、`lint:file-size`、
+  `pnpm spec:test` 均通过。未重跑 5 次真实流程，未跑全量 unit 与 release harness。
+- **文档修正**：`design.md` 状态与分支 4 标题改为已实施，并按实际行为改写历史弹窗、读取失败只重置、
+  素材槽复制 UUID 文件、迁移随 `initDatabase` 事务中止四处设计口径；5.74 的 live spec 行数改为实际的
+  1,048 行；`prompt-session.ipc.ts` 注释去掉“Task 8 invariant”的过程标签。
+- **接受的后续项（本分支不处理）**：`PromptSessionWorkbench` 的组件级渲染测试（切换前落盘目前只有
+  生命周期辅助函数测试，工作台接线靠真实窗口 e2e）；真实运行对上游过期、模型出错与截断的覆盖；
+  既有孤儿流程行（会话已不存在）的清理扫描；在途保存与切换的更强取消/去重；后台 token 计数失败的
+  回退策略。侧边抽屉、读取失败的重试/备份恢复入口、token 计数阻断与在途竞态修复按评审意见列为
+  后续项，不在本批实现，也不声称已完成。
 
 ## 验证口径
 

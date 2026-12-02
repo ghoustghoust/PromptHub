@@ -8,7 +8,7 @@
 
 **Tech Stack:** Electron 33、React 18、TypeScript、Vitest、Playwright、SQLite（`packages/db`）、Zustand、i18next。
 
-**Spec:** [design.md](design.md)「分支 4：可交互单单元流程（2026-12-02 确认，未实施）」
+**Spec:** [design.md](design.md)「分支 4：可交互单单元流程（2026-12-02 确认，已实施）」
 
 ## Global Constraints
 

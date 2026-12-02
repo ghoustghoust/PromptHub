@@ -5006,7 +5006,7 @@
       "skip": "Skip step",
       "unskip": "Restore step",
       "finish": "Back to chat",
-      "finishHint": "Every step has text. The versions are saved.",
+      "finishHint": "All required steps are complete. The versions are saved.",
       "templateMissing": "This Skill does not declare a flow.",
       "templateInvalid": "The Skill flow could not be read.",
       "emptyStep": "Choose a step to start.",
@@ -5077,16 +5077,8 @@
         "provided": "Ready"
       }
     },
-    "flowName": "Script → storyboard → unit",
     "model": "Text model",
     "noModel": "No chat model configured",
-    "stage": "Stage",
-    "stageStatus": {
-      "done": "Done",
-      "next": "Next",
-      "stale": "Needs rewrite",
-      "empty": "Not started"
-    },
     "intent": "Step instruction",
     "intentPlaceholder": "What should this step produce?",
     "upstream": "Upstream material",

@@ -5004,7 +5004,7 @@
       "skip": "跳过此步",
       "unskip": "恢复此步",
       "finish": "回到对话",
-      "finishHint": "所有步骤都已有正文，版本已保存。",
+      "finishHint": "所有必需步骤均已完成，版本已保存。",
       "templateMissing": "当前 Skill 未声明制作流程。",
       "templateInvalid": "Skill 流程无法读取。",
       "emptyStep": "选择一个步骤开始。",
@@ -5075,16 +5075,8 @@
         "provided": "已就绪"
       }
     },
-    "flowName": "剧本 → 分镜 → 生成单元",
     "model": "文本模型",
     "noModel": "未配置对话模型",
-    "stage": "当前阶段",
-    "stageStatus": {
-      "done": "已完成",
-      "next": "下一步",
-      "stale": "需重写",
-      "empty": "未开始"
-    },
     "intent": "本步指令",
     "intentPlaceholder": "这一步要产出什么？",
     "upstream": "上游材料",

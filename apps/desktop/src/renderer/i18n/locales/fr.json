@@ -4847,7 +4847,7 @@
       "skip": "Ignorer cette étape",
       "unskip": "Rétablir cette étape",
       "finish": "Retour à la conversation",
-      "finishHint": "Chaque étape a un texte. Les versions sont enregistrées.",
+      "finishHint": "Toutes les étapes requises sont terminées. Les versions sont enregistrées.",
       "templateMissing": "Ce Skill ne déclare pas de flux.",
       "templateInvalid": "Le flux du Skill n'a pas pu être lu.",
       "emptyStep": "Choisissez une étape pour commencer.",
@@ -4918,16 +4918,8 @@
         "provided": "Prêt"
       }
     },
-    "flowName": "Scénario → storyboard → unité",
     "model": "Modèle texte",
     "noModel": "Aucun modèle de chat configuré",
-    "stage": "Étape",
-    "stageStatus": {
-      "done": "Terminé",
-      "next": "Suivant",
-      "stale": "À réécrire",
-      "empty": "Non commencé"
-    },
     "intent": "Instruction de l'étape",
     "intentPlaceholder": "Que doit produire cette étape ?",
     "upstream": "Matériau amont",

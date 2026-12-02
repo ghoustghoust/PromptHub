@@ -4846,7 +4846,7 @@
       "skip": "このステップをスキップ",
       "unskip": "このステップに戻す",
       "finish": "チャットに戻る",
-      "finishHint": "すべてのステップに本文があります。バージョンは保存済みです。",
+      "finishHint": "必須ステップはすべて完了しています。バージョンは保存済みです。",
       "templateMissing": "この Skill は制作フローを宣言していません。",
       "templateInvalid": "Skill フローを読み取れませんでした。",
       "emptyStep": "開始するステップを選んでください。",
@@ -4917,16 +4917,8 @@
         "provided": "準備完了"
       }
     },
-    "flowName": "脚本 → 絵コンテ → 生成ユニット",
     "model": "テキストモデル",
     "noModel": "チャットモデルが未設定です",
-    "stage": "現在のステージ",
-    "stageStatus": {
-      "done": "完了",
-      "next": "次へ",
-      "stale": "要書き直し",
-      "empty": "未開始"
-    },
     "intent": "このステップの指示",
     "intentPlaceholder": "このステップで何を生成しますか？",
     "upstream": "上流の素材",

@@ -4846,7 +4846,7 @@
       "skip": "略過此步",
       "unskip": "恢復此步",
       "finish": "回到對話",
-      "finishHint": "所有步驟都已有正文，版本已儲存。",
+      "finishHint": "所有必需步驟均已完成，版本已儲存。",
       "templateMissing": "目前的 Skill 未宣告製作流程。",
       "templateInvalid": "Skill 流程無法讀取。",
       "emptyStep": "選擇一個步驟開始。",
@@ -4917,16 +4917,8 @@
         "provided": "已就緒"
       }
     },
-    "flowName": "劇本 → 分鏡 → 生成單元",
     "model": "文字模型",
     "noModel": "尚未設定對話模型",
-    "stage": "目前階段",
-    "stageStatus": {
-      "done": "已完成",
-      "next": "下一步",
-      "stale": "需重寫",
-      "empty": "未開始"
-    },
     "intent": "本步指令",
     "intentPlaceholder": "這一步要產出什麼？",
     "upstream": "上游材料",

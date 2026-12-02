@@ -4846,7 +4846,7 @@
       "skip": "Schritt überspringen",
       "unskip": "Schritt wiederherstellen",
       "finish": "Zurück zum Chat",
-      "finishHint": "Jeder Schritt hat Text. Die Versionen sind gespeichert.",
+      "finishHint": "Alle erforderlichen Schritte sind abgeschlossen. Die Versionen sind gespeichert.",
       "templateMissing": "Dieser Skill deklariert keinen Ablauf.",
       "templateInvalid": "Der Skill-Ablauf konnte nicht gelesen werden.",
       "emptyStep": "Wähle einen Schritt zum Starten.",
@@ -4917,16 +4917,8 @@
         "provided": "Bereit"
       }
     },
-    "flowName": "Skript → Storyboard → Einheit",
     "model": "Textmodell",
     "noModel": "Kein Chatmodell konfiguriert",
-    "stage": "Phase",
-    "stageStatus": {
-      "done": "Fertig",
-      "next": "Weiter",
-      "stale": "Neu schreiben",
-      "empty": "Nicht begonnen"
-    },
     "intent": "Schritt-Anweisung",
     "intentPlaceholder": "Was soll dieser Schritt erzeugen?",
     "upstream": "Vorgelagertes Material",

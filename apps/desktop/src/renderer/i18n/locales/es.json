@@ -4846,7 +4846,7 @@
       "skip": "Omitir paso",
       "unskip": "Restaurar paso",
       "finish": "Volver al chat",
-      "finishHint": "Todos los pasos tienen texto. Las versiones están guardadas.",
+      "finishHint": "Todos los pasos obligatorios están completos. Las versiones están guardadas.",
       "templateMissing": "Este Skill no declara un flujo.",
       "templateInvalid": "No se pudo leer el flujo del Skill.",
       "emptyStep": "Elige un paso para empezar.",
@@ -4917,16 +4917,8 @@
         "provided": "Listo"
       }
     },
-    "flowName": "Guion → storyboard → unidad",
     "model": "Modelo de texto",
     "noModel": "No hay modelo de chat configurado",
-    "stage": "Etapa",
-    "stageStatus": {
-      "done": "Hecho",
-      "next": "Siguiente",
-      "stale": "Requiere reescritura",
-      "empty": "Sin empezar"
-    },
     "intent": "Instrucción del paso",
     "intentPlaceholder": "¿Qué debe producir este paso?",
     "upstream": "Material previo",

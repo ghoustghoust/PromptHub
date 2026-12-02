@@ -4875,6 +4875,7 @@
         "dependencyMissing": "Un paso anterior aún no tiene texto: {{steps}}",
         "model": "Elige un modelo de texto.",
         "skill": "Elige un Skill.",
+        "skillOwnerMismatch": "Este flujo pertenece al Skill anterior. Vuelve a ese Skill antes de generar o inicia una sesión nueva con este.",
         "upstream": "La etapa anterior aún no tiene texto.",
         "duration": "La duración de la unidad debe ser un número entero de 1 a 15 segundos.",
         "materials": "Faltan materiales de la unidad",

@@ -290,6 +290,21 @@ describe("session flow workspace", () => {
     ).toContain("A");
   });
 
+  it("blocks generation with a reason while the flow belongs to another Skill", async () => {
+    const props = workspaceProps({ flow: createPromptFlow(template) });
+    const view = await renderWithI18n(
+      <SessionFlowWorkspace {...props} flowOwnerMismatch />,
+    );
+    expect(screen.getByTestId("session-flow-step-run")).toBeDisabled();
+    expect(
+      screen.getByTestId("session-flow-step-blockers").textContent,
+    ).toContain(view.i18n.t("session.flow.blocker.skillOwnerMismatch"));
+
+    // Back with the Skill the flow was written for, the step runs again.
+    view.rerender(<SessionFlowWorkspace {...props} flowOwnerMismatch={false} />);
+    expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
+  });
+
   it("shows the unit settings of the current step and reports a duration edit", async () => {
     const onSettingsChange = vi.fn();
     await renderWithI18n(

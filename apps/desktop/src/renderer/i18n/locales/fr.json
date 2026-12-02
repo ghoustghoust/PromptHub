@@ -4876,6 +4876,7 @@
         "dependencyMissing": "Une étape précédente n'a pas encore de texte : {{steps}}",
         "model": "Choisissez un modèle de texte.",
         "skill": "Choisissez un Skill.",
+        "skillOwnerMismatch": "Ce flux appartient au Skill précédent. Revenez à ce Skill avant de générer, ou démarrez une nouvelle session avec celui-ci.",
         "upstream": "L'étape en amont n'a pas encore de texte.",
         "duration": "La durée de l'unité doit être un nombre entier de 1 à 15 secondes.",
         "materials": "Les ressources de l'unité sont incomplètes",

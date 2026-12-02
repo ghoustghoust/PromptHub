@@ -414,18 +414,18 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   }, []);
 
   /**
-   * Reads the flow a Skill declares. A Skill without `flow.json` clears the
-   * offer; a broken one reports the reason and keeps the previous offer.
+   * Reads the flow a Skill declares. The offer belongs to the Skill that was
+   * just selected, so it is dropped at the request: a broken Skill, a Skill
+   * without `flow.json` or a reply that never arrives leaves no offer, never the
+   * previous Skill's steps. A failed read also reports its reason.
    */
   const loadTemplate = useCallback(
     async (packId: string): Promise<PromptFlowTemplate | null> => {
       const id = packId.trim();
       templateRequest.current += 1;
       const token = templateRequest.current;
-      if (!id) {
-        setSkillTemplate(null);
-        return null;
-      }
+      setSkillTemplate(null);
+      if (!id) return null;
       try {
         const reply = await window.api.promptSession.flowTemplate(id);
         // A later Skill selection owns the offer.

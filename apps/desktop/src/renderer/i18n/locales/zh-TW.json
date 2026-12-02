@@ -4875,6 +4875,7 @@
         "dependencyMissing": "上一個步驟還沒有正文：{{steps}}",
         "model": "未選擇模型。",
         "skill": "未選擇 Skill。",
+        "skillOwnerMismatch": "目前流程屬於上一個 Skill。請切回該 Skill 後再生成，或以目前 Skill 開新會話。",
         "upstream": "缺少上游階段內容。",
         "duration": "單元時長需為 1–15 的整數秒。",
         "materials": "單元素材未補齊",

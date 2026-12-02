@@ -5035,6 +5035,7 @@
         "dependencyMissing": "An earlier step has no text yet: {{steps}}",
         "model": "Choose a text model.",
         "skill": "Choose a Skill.",
+        "skillOwnerMismatch": "This flow belongs to the previous Skill. Switch back to that Skill before generating, or start a new session with this one.",
         "upstream": "The upstream stage has no text yet.",
         "duration": "Unit length must be a whole number from 1 to 15 seconds.",
         "materials": "Unit materials are missing",

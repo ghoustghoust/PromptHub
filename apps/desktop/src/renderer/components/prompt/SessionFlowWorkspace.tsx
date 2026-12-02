@@ -29,9 +29,16 @@ import {
   withUnitMaterialSlot,
   withUnitMode,
   withUnitShotCount,
+  type FlowStepBlocker,
   type SessionFlowStepRunInput,
 } from "./session-flow-step-run";
 import { useSessionFlowStepRun } from "./useSessionFlowStepRun";
+
+/**
+ * Why a step waits while the flow on screen belongs to a Skill the user left:
+ * a run would send the selected Skill's instructions to another Skill's steps.
+ */
+const OWNER_MISMATCH_BLOCKER: FlowStepBlocker = "skillOwnerMismatch";
 
 export interface SessionFlowWorkspaceProps {
   flow: PromptFlow | null;
@@ -48,6 +55,11 @@ export interface SessionFlowWorkspaceProps {
   llmModelId: string;
   skillContent: string;
   skillSelected: boolean;
+  /**
+   * The flow on screen belongs to a Skill the user has left. Its steps may only
+   * run on the Skill that wrote them, so generation waits for that Skill.
+   */
+  flowOwnerMismatch?: boolean;
   materialsText: string;
   contextTokens: number;
   /** Prepares the selected Skill's text on demand, before a run without it. */
@@ -89,6 +101,7 @@ export function SessionFlowWorkspace({
   llmModelId,
   skillContent,
   skillSelected,
+  flowOwnerMismatch = false,
   materialsText,
   contextTokens,
   prepareSkill,
@@ -152,7 +165,13 @@ export function SessionFlowWorkspace({
         ...(flow ? { flow } : {}),
       }
     : null;
-  const blockers = runInput ? resolveFlowStepBlockers(runInput) : [];
+  // The mismatch comes first: no other fix makes another Skill's flow runnable.
+  const blockers = runInput
+    ? [
+        ...(flowOwnerMismatch ? [OWNER_MISMATCH_BLOCKER] : []),
+        ...resolveFlowStepBlockers(runInput),
+      ]
+    : [];
   const missingDependencies = step ? missingFlowDependencies(flow, step) : [];
   const railSteps = flow?.template.steps ?? template?.steps ?? [];
 
@@ -181,7 +200,9 @@ export function SessionFlowWorkspace({
   }
 
   async function generate(): Promise<void> {
-    if (!runInput || stepRun.running) return;
+    // The blocked button is the visible gate; this keeps a stale handler from
+    // starting a run after the Skill changed underneath it.
+    if (flowOwnerMismatch || !runInput || stepRun.running) return;
     const runStepId = runInput.step.id;
     let content = runInput.skillContent;
     if (!content.trim()) {

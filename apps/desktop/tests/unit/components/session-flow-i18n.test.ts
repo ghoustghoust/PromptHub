@@ -39,6 +39,7 @@ const TEMPLATE_VALUES: Record<string, readonly string[]> = {
   "session.flow.blocker.": [
     "model",
     "skill",
+    "skillOwnerMismatch",
     "dependency",
     "duration",
     "materials",

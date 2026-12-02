@@ -409,6 +409,8 @@ describe("usePromptFlow", () => {
     });
     expect(loaded).toBeNull();
     expect(result.current.error).toBe("flow.json is invalid");
+    // The broken Skill must not keep offering the previous Skill's steps.
+    expect(result.current.template).toBeNull();
 
     // A stored flow keeps the template it was written with.
     getFlow.mockImplementation(async () => ({
@@ -417,6 +419,34 @@ describe("usePromptFlow", () => {
     }));
     await act(async () => {
       await result.current.reload();
+    });
+    expect(result.current.template?.id).toBe("chain");
+  });
+
+  it("drops the previous Skill's template while the next one is read", async () => {
+    flowTemplate.mockImplementationOnce(async () => ({
+      ok: true,
+      data: template,
+    }));
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+    await act(async () => {
+      await result.current.loadTemplate("pack-1");
+    });
+    expect(result.current.template?.id).toBe("demo");
+
+    const switched = deferred<TemplateReply>();
+    flowTemplate.mockImplementationOnce(() => switched.promise);
+    let pending: Promise<PromptFlowTemplate | null> = Promise.resolve(null);
+    act(() => {
+      pending = result.current.loadTemplate("pack-2");
+    });
+    // The new selection owns the offer at the request, not when it answers.
+    expect(result.current.template).toBeNull();
+
+    await act(async () => {
+      switched.resolve({ ok: true, data: chainTemplate });
+      await pending;
     });
     expect(result.current.template?.id).toBe("chain");
   });

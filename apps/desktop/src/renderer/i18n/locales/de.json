@@ -4875,6 +4875,7 @@
         "dependencyMissing": "Ein früherer Schritt hat noch keinen Text: {{steps}}",
         "model": "Wähle ein Textmodell.",
         "skill": "Wähle einen Skill.",
+        "skillOwnerMismatch": "Dieser Ablauf gehört zum vorherigen Skill. Kehre vor dem Generieren zu diesem Skill zurück oder starte eine neue Sitzung mit dem aktuellen Skill.",
         "upstream": "Die vorherige Stufe hat noch keinen Text.",
         "duration": "Die Unit-Länge muss eine ganze Zahl von 1 bis 15 Sekunden sein.",
         "materials": "Unit-Materialien fehlen",

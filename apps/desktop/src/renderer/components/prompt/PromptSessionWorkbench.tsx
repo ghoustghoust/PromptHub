@@ -111,6 +111,13 @@ export function PromptSessionWorkbench() {
   useEffect(() => {
     if (!flow.flow) setFlowOwnerSkillId(null);
   }, [flow.flow]);
+  // Returning to the Skill the flow belongs to ends the notice: the flow is
+  // that Skill's own again, so its steps may run on its instructions.
+  useEffect(() => {
+    if (flowOwnerSkillId === session.selectedSkillId) {
+      setFlowOwnerSkillId(null);
+    }
+  }, [flowOwnerSkillId, session.selectedSkillId]);
   // The Skill's `flow.json` decides whether the flow surface is offered at all,
   // so it is read for the selected Skill and re-read on every Skill change.
   const loadSkillTemplate = flow.loadTemplate;
@@ -228,9 +235,15 @@ export function PromptSessionWorkbench() {
     await flow.flush();
     const previousSkillId = session.selectedSkillId;
     session.selectSkill(id);
+    if (!keepsDraftFlow) {
+      setFlowOwnerSkillId(null);
+      return;
+    }
     // The kept flow still belongs to the Skill it was written with; the notice
-    // says so instead of quietly rebuilding the flow from the new template.
-    setFlowOwnerSkillId(keepsDraftFlow ? previousSkillId : null);
+    // says so instead of quietly rebuilding the flow from the new template. The
+    // owner is armed once, so a later switch names the flow's Skill and not the
+    // one it just left.
+    setFlowOwnerSkillId((current) => current ?? previousSkillId);
   }
 
   // Installing a skill starts a fresh conversation, so it is a scope switch too.
@@ -619,6 +632,7 @@ export function PromptSessionWorkbench() {
           )}
           {flowOfOtherSkill && (
             <p
+              role="status"
               className="border-b border-border bg-amber-500/10 px-4 py-1 text-[11px] text-amber-700 dark:text-amber-400"
               data-testid="session-flow-previous-skill"
             >
@@ -639,6 +653,7 @@ export function PromptSessionWorkbench() {
               llmModelId={session.llmModelId}
               skillContent={session.prepared?.content ?? ""}
               skillSelected={Boolean(session.selectedSkillId)}
+              flowOwnerMismatch={flowOfOtherSkill}
               materialsText={materials.materialsText}
               contextTokens={session.budget.contextTokens}
               prepareSkill={(userMessage) =>

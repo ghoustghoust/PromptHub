@@ -40,6 +40,7 @@ export interface SessionFlowStepRunInput {
 export type FlowStepBlocker =
   | "model"
   | "skill"
+  | "skillOwnerMismatch"
   | "dependency"
   | "duration"
   | "materials";

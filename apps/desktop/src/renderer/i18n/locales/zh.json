@@ -5033,6 +5033,7 @@
         "dependencyMissing": "上一步还没有正文：{{steps}}",
         "model": "未选择模型。",
         "skill": "未选择 Skill。",
+        "skillOwnerMismatch": "当前流程属于上一个 Skill。请切回该 Skill 后再生成，或用当前 Skill 新建会话。",
         "upstream": "缺少上游阶段内容。",
         "duration": "单元时长需为 1–15 的整数秒。",
         "materials": "单元素材未补齐",

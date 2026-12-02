@@ -9,7 +9,10 @@ import {
   flowFromOtherSkill,
 } from "../../../src/renderer/components/prompt/session-flow-availability";
 import type { PromptFlowState } from "../../../src/renderer/components/prompt/usePromptFlow";
-import type { usePromptSession } from "../../../src/renderer/components/prompt/usePromptSession";
+import type {
+  PromptSessionPersistenceOptions,
+  usePromptSession,
+} from "../../../src/renderer/components/prompt/usePromptSession";
 import type { useSessionMaterials } from "../../../src/renderer/components/prompt/useSessionMaterials";
 import type { useLocalLlamaEngine } from "../../../src/renderer/components/settings/useLocalLlamaEngine";
 
@@ -214,16 +217,56 @@ function engineState(): EngineState {
 
 let currentSession: SessionState;
 let currentFlow: PromptFlowState;
+/** The persistence options of the last session-hook call, read back by tests. */
+let sessionOptions: PromptSessionPersistenceOptions | undefined;
 
 beforeEach(() => {
   vi.clearAllMocks();
   currentSession = sessionState();
   currentFlow = flowState();
-  hooks.session.mockImplementation(() => currentSession);
+  sessionOptions = undefined;
+  hooks.session.mockImplementation(
+    (...args: Parameters<typeof usePromptSession>) => {
+      sessionOptions = args[4];
+      return currentSession;
+    },
+  );
   hooks.flow.mockImplementation(() => currentFlow);
   hooks.materials.mockImplementation(() => materialsState());
   hooks.engine.mockImplementation(() => engineState());
 });
+
+type WorkbenchView = Awaited<ReturnType<typeof renderWithI18n>>;
+
+/**
+ * Chooses a Skill through the workbench's own selector. The mocked session hook
+ * mirrors `usePromptSession`, whose selection change is what the workbench reads.
+ */
+async function chooseSkill(
+  view: WorkbenchView,
+  id: string,
+  name: string,
+): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name: "Skill" }));
+  fireEvent.click(screen.getByRole("option", { name }));
+  await waitFor(() => expect(currentSession.selectedSkillId).toBe(id));
+  view.rerender(<PromptSessionWorkbench />);
+}
+
+/**
+ * Makes every Skill selection update the mocked session state, the way
+ * `usePromptSession.selectSkill` does, and renders that state.
+ */
+function trackSkillSelection(view: WorkbenchView): void {
+  const state = currentSession;
+  currentSession = {
+    ...state,
+    selectSkill: vi.fn((id: string) => {
+      currentSession = { ...currentSession, selectedSkillId: id };
+    }),
+  };
+  view.rerender(<PromptSessionWorkbench />);
+}
 
 describe("canOfferFlow", () => {
   it("requires a skill template or an existing flow", () => {
@@ -323,42 +366,101 @@ describe("PromptSessionWorkbench flow mode", () => {
 
   it("hands a freshly saved session the flow that was drafted before it", async () => {
     await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
-    const options = hooks.session.mock.calls[0]?.[4] as
-      | { onSessionCreated?: (id: string) => void }
-      | undefined;
-    expect(options?.onSessionCreated).toBeTypeOf("function");
+    expect(sessionOptions?.onSessionCreated).toBeTypeOf("function");
 
     // The session hook reports only a save that created a session, never a load.
-    options?.onSessionCreated?.("s1");
+    sessionOptions?.onSessionCreated?.("s1");
     expect(currentFlow.attachToSession).toHaveBeenCalledWith("s1");
   });
 
-  it("warns instead of replacing the flow when the Skill changes in chat", async () => {
+  it("reads the new Skill's template when the Skill changes", async () => {
     currentFlow = flowState({ template });
     const view = await renderWithI18n(<PromptSessionWorkbench />, {
       settleAsyncEffects: true,
     });
-    fireEvent.click(screen.getByTestId("session-mode-flow"));
-    fireEvent.click(screen.getByTestId("session-mode-chat"));
+    await waitFor(() =>
+      expect(currentFlow.loadTemplate).toHaveBeenCalledWith("skill-a"),
+    );
 
-    // The draft flow now exists and belongs to Skill A; selecting Skill B is a
-    // normal `usePromptSession` state change, mirrored here.
+    trackSkillSelection(view);
+    await chooseSkill(view, "skill-b", "Skill B");
+    await waitFor(() =>
+      expect(currentFlow.loadTemplate).toHaveBeenCalledWith("skill-b"),
+    );
+  });
+
+  it("warns instead of replacing the flow when the Skill changes in chat", async () => {
+    // A draft flow of Skill A is on screen; selecting Skill B is a normal
+    // `usePromptSession` state change, mirrored here.
     currentFlow = flowState({ flow: createPromptFlow(template), template });
-    const selectSkill = vi.fn((id: string) => {
-      currentSession = { ...currentSession, selectedSkillId: id };
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
     });
-    currentSession = sessionState({ selectSkill });
-    view.rerender(<PromptSessionWorkbench />);
+    trackSkillSelection(view);
 
-    fireEvent.click(screen.getByRole("button", { name: "Skill" }));
-    fireEvent.click(screen.getByRole("option", { name: "Skill B" }));
+    await chooseSkill(view, "skill-b", "Skill B");
 
-    await waitFor(() => expect(selectSkill).toHaveBeenCalledWith("skill-b"));
     expect(
-      await screen.findByTestId("session-flow-previous-skill"),
+      screen.getByTestId("session-flow-previous-skill"),
     ).toBeInTheDocument();
     // The kept flow is still the only flow; the new Skill's template does not
     // build a second one.
     expect(currentFlow.createFromTemplate).not.toHaveBeenCalled();
+  });
+
+  it("clears the previous-Skill notice once the flow's own Skill returns", async () => {
+    const stored = createPromptFlow(template);
+    currentFlow = flowState({ flow: stored, template });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    trackSkillSelection(view);
+    expect(screen.queryByTestId("session-flow-previous-skill")).toBeNull();
+
+    await chooseSkill(view, "skill-b", "Skill B");
+    expect(screen.getByTestId("session-flow-previous-skill")).toHaveAttribute(
+      "role",
+      "status",
+    );
+
+    // The flow keeps the Skill it was written with, so returning to that Skill
+    // ends the notice instead of handing the flow to the Skill being left.
+    await chooseSkill(view, "skill-a", "Skill A");
+    expect(screen.queryByTestId("session-flow-previous-skill")).toBeNull();
+
+    await chooseSkill(view, "skill-b", "Skill B");
+    expect(
+      screen.getByTestId("session-flow-previous-skill"),
+    ).toBeInTheDocument();
+  });
+
+  it("blocks step generation while the flow belongs to another Skill", async () => {
+    const stored = createPromptFlow(template);
+    currentFlow = flowState({ flow: stored, template });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    trackSkillSelection(view);
+
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+    expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
+
+    // A Skill switch is only possible in chat; the flow stays on screen.
+    fireEvent.click(screen.getByTestId("session-mode-chat"));
+    await chooseSkill(view, "skill-b", "Skill B");
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+
+    // The kept flow keeps its steps; the new Skill's instructions must not run
+    // them, so the run waits for the Skill the flow belongs to.
+    expect(screen.getByTestId("session-flow-step-run")).toBeDisabled();
+    expect(screen.getByTestId("session-flow-step-run")).toHaveAttribute(
+      "title",
+      view.i18n.t("session.flow.blocker.skillOwnerMismatch"),
+    );
+
+    fireEvent.click(screen.getByTestId("session-mode-chat"));
+    await chooseSkill(view, "skill-a", "Skill A");
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+    expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
   });
 });

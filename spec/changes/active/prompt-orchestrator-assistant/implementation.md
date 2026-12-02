@@ -1488,6 +1488,28 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   时长区间与设置、写边界拒收坏快照、坏快照/坏时长丢弃、JSON 往返一致）；根 `typecheck` 与桌面
   `typecheck:tests` 通过。未跑全量 unit 与生产构建；`packages/*` 无 ESLint 配置，改动文件不适用 ESLint。
 
+#### 5.68 阶段提示与阻断纯函数（2026-12-02）
+
+- **阶段契约**：`resolveStageContract(input, { plainText })` 新增可选
+  `plainText`；为真时剧本与分镜的契约文本省略 JSON 对象与 `completePrompt` 措辞，
+  保留台词完整性与分镜数量的强制规则，单元阶段文本不变。默认模式保持工作台所需的
+  JSON 交付措辞，现有编排运行不受影响。
+- **会话系统提示**：`buildSessionStageSystem` 以纯文本模式请求契约，与用户消息
+  “只写最终文案”一致，不再出现要求 JSON 对象的冲突指令；技能文本在前、契约在后。
+  契约只读取 `prompt`（供分镜数量解析）、`stage`、`shotCount`、`video`、
+  `unitMaterials`，因此输入不再携带模式、技能与输出形式，避免暗示单元阶段获得
+  它实际不使用的 H3 规则卡。
+- **素材分支**：`script-flow-run-input` 导出 `unitDeclaresMaterials`，工作台运行
+  字段与会话契约共用“单元且素材不是纯文本”的判定，纯文本素材不传素材槽。
+- **阻断顺序**：`resolveSessionStageBlockers` 按模型、技能、上游、时长、素材的
+  顺序返回，首项即界面上的下一步；时长与素材只在单元阶段检查，前三步不会因这两个
+  设置被阻断。
+- **验证**：core 阶段契约 15 例（默认/纯文本两种模式、单元不受模式影响）与编排
+  v2、共享语义、分镜告警 13 例通过；桌面阶段运行 11 例（纯文本契约、单元时长与
+  素材分支、仅单元阻断、阻断顺序、就绪为空）与运行字段 5 例通过；`@prompthub/core`
+  与 `apps/desktop` 的 `typecheck`、桌面 `typecheck:tests`、改动文件 ESLint 与
+  Prettier 通过。未跑全量 unit、生产构建与真实窗口，UI 调用方在后续批次接入。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

@@ -1802,7 +1802,9 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   （类型化 not-found）读成 null，缺包、路径越界、目录、坏 JSON、模板不合法都带 pack id 与字段
   抛错；模板只是数据，不执行 Skill 脚本、不写文件。渲染层经 `flowTemplate(packId)`
   （IPC `prompt:session:flow:template`）读取；读取失败时清空上一个 Skill 的模板并标记
-  `templateFailed`，横幅显示 `session.flow.templateInvalid`，而不是步骤运行错误。
+  `templateFailed`，横幅显示 `session.flow.templateInvalid`；之后的模板读取成功、流程读取成功或
+  任一流程操作成功/报错都会清掉该标记，横幅只在错误仍来自模板读取时显示模板文案，后续保存、运行或
+  读取失败显示各自的文案。
 - **制作模式界面**：顶部 `SessionModeTabs` 整块切换；只有当前 Skill 有模板或会话已有流程时才出现
   制作模式（`canOfferFlow`）。左轨按模板步骤显示 done/current/locked/skipped/stale，右侧
   `SessionFlowStepCard` 只放当前步（方法说明、上游依据、正文、生成/改写、保存、版本历史），
@@ -1819,28 +1821,35 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `materials` 迁到 `unit` 步；四步的方法说明由旧的 `resolveStageContract` 原文回填，迁移后生成
   质量不降；步骤标题等于 id，界面按 `session.flow.stage.*` 本地化。旧行读不全时按阶段与序号报错；
   任何写回都是 v2（迁移 e2e 关闭应用后用原始行断言 `schemaVersion: 2`）。
-- **真实 N 步运行**：用带 `flow.json` 的 `session-flow-demo`（brief → 可选 moodboard → prompts）
-  在本地 NInfer（`j27b`，`127.0.0.1:8080`，KV pool 11264）跑完一轮：对话 19 字 / 32.9 s 拿到会话
-  owner；brief 第 1 版 356 字 / 8.1 s；跳过 moodboard 后 prompts 第 1 版 421 字 / 4.1 s，`basedOn`
-  为空对象（被跳过的依赖不记）；三步状态 done / skipped / done；关闭重开后状态与跳过一致、版本号
-  仍为 1 / 1、正文长度一致（`versionsMatch: true`）；整轮 63.6 s（Playwright 计时 1.4 分钟）。
-  引擎不是本轮冷启动：8080 上已有上一轮遗留的引擎在监听，`start()` 直接接管（14 ms），因此没有
-  本 profile 的引擎日志。报告与截图在 `outputs/session-dual-mode-<stamp>/`（忽略目录、不入库），
-  只记步骤数、状态、版本号、字数与耗时。首轮（12:39）流程本身跑通，但在关闭重开前用
-  `app.evaluate` 调 `window.api` 停止引擎抛错（主进程没有 `window`），改为经渲染进程停止后重跑；
-  重开后的截图在无焦点窗口里可能落后于 DOM（步骤轨已是恢复后的流程，“对话”页签仍带旧选中底色），
-  恢复结论以 DOM 断言与报告状态为准。
-- **验证（本次批次）**：定向 vitest 5 文件 72 例通过（session-flow-workspace、use-prompt-flow、
-  session-flow-template-integration、prompt-session-flow-service、session-flow-template-service）；
-  i18n 2 文件 5 例通过（session-flow-i18n、renderer-i18n-smoke）；`session-flow-modes-ui.spec.ts`
-  与 `session-flow-legacy-ui.spec.ts` 4 例通过（1.5 分钟，legacy 41.2 s，modes 18.9 / 11.8 /
-  19.9 s）；live spec 1 例通过（1.4 分钟）；`pnpm typecheck`、`typecheck:tests`、`pnpm lint`
+- **真实 N 步运行**：用带 `flow.json` 的 `session-flow-demo`（brief → 可选 moodboard → prompts，
+  最后一步同时依赖 brief 与 moodboard）在本地 NInfer（`j27b`，`127.0.0.1:8080`，KV pool 11264）
+  跑完一轮：对话 19 字 / 33.4 s 拿到会话 owner；brief 第 1 版 67 字 / 8.1 s；此时最后一步被阻断
+  （真实窗口断言阻断提示可见且运行禁用），跳过 moodboard 后最后一步可运行，prompts 第 1 版 290 字 /
+  22.2 s，`basedOn` 为 `{brief: 1}`（被跳过的依赖不记，brief 仍计入），运行时上游上下文 74 字；
+  三步状态 done / skipped / done；关闭重开后状态与跳过一致、版本号仍为 1 / 1、正文长度一致
+  （`versionsMatch: true`）；整轮 84.5 s（Playwright 计时 1.7 分钟，报告
+  `outputs/session-dual-mode-2026-12-02T13-17-50-563Z/`）。引擎不是本轮冷启动：8080 上已有引擎在
+  监听，`start()` 直接接管（9 ms），因此没有本 profile 的引擎日志。报告与截图在
+  `outputs/session-dual-mode-<stamp>/`（忽略目录、不入库），只记步骤数、状态、版本号、字数与耗时，
+  不记正文。尝试记录：最初一次失败在引擎启动按钮于三秒状态轮询中脱离点击（既有偶发，不是本改动）；
+  12:39 一轮流程本身跑通，但在关闭重开前用 `app.evaluate` 调 `window.api` 停止引擎抛错（主进程没有
+  `window`），改为经渲染进程停止；12:44 用旧模板（最后一步只依赖被跳过的 moodboard）通过，`basedOn`
+  为空；改用最后一步依赖 brief 与 moodboard 的模板后，13:04、13:06 与 13:17 三轮均通过，13:17 为
+  记录轮。重开后的截图在无焦点窗口里可能落后于 DOM（步骤轨已是恢复后的流程，“对话”页签仍带旧选中
+  底色），恢复结论以 DOM 断言与报告状态为准。
+- **验证（本次批次）**：定向 vitest 7 文件 81 例通过（session-flow-workspace、use-prompt-flow、
+  session-flow-template-integration、prompt-session-flow-service、session-flow-template-service、
+  session-flow-i18n、renderer-i18n-smoke）；`session-flow-modes-ui.spec.ts` 与
+  `session-flow-legacy-ui.spec.ts` 4 例通过（1.6 分钟，legacy 41.4 s，modes 24.9 / 11.1 / 20.1 s）；
+  live spec 1 例通过（1.7 分钟，见上）；`pnpm typecheck`、`typecheck:tests`、`pnpm lint`
   （含文件行数门禁与桌面 ESLint）、桌面 `build`、`pnpm spec:test` 均通过。未跑全量 unit 与
   release harness。
 - **七语言与文案清理**：`session.mode.*` 3 个键与 `session.flow.*` 69 个键在七语言齐全且占位符一致，
   `session-flow-i18n.test.ts` 扫描工作台用到的 `t()` 并比对子树与占位符；本批删除已无引用的
   `session.flow.title`、`session.flow.status.*`、`session.flow.stageStatus`、
-  `session.flow.blocker.upstream`、`session.flow.unit.run` 与 `unit.runBlocked`。
+  `session.flow.blocker.upstream`、`session.flow.unit.run` 与 `unit.runBlocked`，以及会话级
+  `session.flowName`、`session.stage`、`session.stageStatus`。完成提示改为“所有必需步骤均已完成，
+  版本已保存”，不再暗示被跳过的可选步骤也有正文。
 - **边界（本期未做）**：多模态附件（图片引用、逆推、附件清单、对白参数）与上下文档位属 design
   第 4、5 节；编排助手流程、生图、视频生成入口的收缩属第 3 期，未做，底层数据保留。未覆盖：
   安装 Skill 时的“上一个 Skill”提示（`installSkill` 不回报安装的 pack id）；流程行不记录写入它的

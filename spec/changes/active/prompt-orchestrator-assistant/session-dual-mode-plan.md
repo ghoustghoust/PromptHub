@@ -10,6 +10,9 @@
 
 **Spec:** [design.md](design.md)「Session 双模式与可变流程（2026-12-02 确认，第 1 期已实施）」
 
+**Status:** 第 1 期 9 个任务已实施并本地提交（2026-12-02，未推送）；契约、真实运行证据与残余边界见
+implementation 5.76。
+
 ## Global Constraints
 
 - 本计划只做第 1 期：双模式 + Skill `flow.json` + N 步线性 + 可选跳过 + 旧流程迁移。
@@ -41,7 +44,7 @@
 **Interfaces:**
 - Produces a clean baseline: `prepareForStage` fix committed; new design committed; no behavior change in this task.
 
-- [ ] **Step 1: 检查工作区**
+- [x] **Step 1: 检查工作区**
 
 ```bash
 git status --short
@@ -50,7 +53,7 @@ git diff --stat
 
 Expected: 只看到 `prepareForStage` 相关文件和 design.md/本计划，无其他用户并行改动。
 
-- [ ] **Step 2: 跑基线验证**
+- [x] **Step 2: 跑基线验证**
 
 ```bash
 pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/session-stage-run.test.ts tests/unit/components/use-prompt-session.test.tsx
@@ -60,7 +63,7 @@ pnpm spec:test
 
 Expected: 24 例通过；类型与 spec 检查通过。
 
-- [ ] **Step 3: 分两个提交（需用户已授权提交）**
+- [x] **Step 3: 分两个提交（需用户已授权提交）**
 
 ```bash
 git add apps/desktop/src/renderer/components/prompt/usePromptSession.ts apps/desktop/src/renderer/components/prompt/PromptSessionWorkbench.tsx apps/desktop/src/renderer/components/prompt/session-stage-run.ts apps/desktop/tests/unit/components/session-stage-run.test.ts apps/desktop/tests/unit/components/use-prompt-session.test.tsx
@@ -69,7 +72,7 @@ git add spec/changes/active/prompt-orchestrator-assistant/design.md spec/changes
 git commit -m "docs(spec): define the session dual-mode and variable flow design"
 ```
 
-- [ ] **Step 4: 确认干净基线**
+- [x] **Step 4: 确认干净基线**
 
 ```bash
 git status --short
@@ -99,7 +102,7 @@ Expected: 空。
   - `parsePromptFlowTemplate(value: unknown): PromptFlowTemplate`（无效抛 `PromptFlowTemplateError`）
   - `PROMPT_FLOW_SCHEMA_VERSION = 2`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // packages/core/tests/prompt-flow-template.test.ts
@@ -168,12 +171,12 @@ describe("parsePromptFlowTemplate", () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run --root ../.. packages/core/tests/prompt-flow-template.test.ts`
 Expected: FAIL，模块不存在。
 
-- [ ] **Step 3: 实现类型与校验**
+- [x] **Step 3: 实现类型与校验**
 
 ```ts
 // packages/shared/types/prompt-flow.ts
@@ -308,12 +311,12 @@ export function parsePromptFlowTemplate(value: unknown): PromptFlowTemplate {
 
 在 `packages/core/src/index.ts` 增加 `export * from "./prompt-flow-template";`。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run --root ../.. packages/core/tests/prompt-flow-template.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: 检查点（需授权后才提交）**
+- [x] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
 git add packages/shared/types/prompt-flow.ts packages/shared/types/index.ts packages/core/src/prompt-flow-template.ts packages/core/src/index.ts packages/core/tests/prompt-flow-template.test.ts
@@ -342,7 +345,7 @@ git commit -m "feat(flow): define skill flow templates and validation"
   - `migrateLegacyScriptFlow(value: unknown): PromptFlow | null`
   - `LEGACY_FLOW_TEMPLATE: PromptFlowTemplate`（旧版四步）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // packages/core/tests/prompt-flow.test.ts
@@ -417,12 +420,12 @@ describe("prompt flow rules", () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run --root ../.. packages/core/tests/prompt-flow.test.ts`
 Expected: FAIL，模块不存在。
 
-- [ ] **Step 3: 实现规则与迁移**
+- [x] **Step 3: 实现规则与迁移**
 
 ```ts
 // packages/core/src/prompt-flow.ts
@@ -575,12 +578,12 @@ export function migrateLegacyScriptFlow(value: unknown): PromptFlow | null {
 
 在 `packages/core/src/index.ts` 增加 `export * from "./prompt-flow";`。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run --root ../.. packages/core/tests/prompt-flow.test.ts packages/core/tests/prompt-flow-template.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: 检查点（需授权后才提交）**
+- [x] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
 git add packages/core/src/prompt-flow.ts packages/core/src/index.ts packages/core/tests/prompt-flow.test.ts
@@ -609,7 +612,7 @@ git commit -m "feat(flow): add N-step flow rules and legacy migration"
   - 会话保存成功后的 `attachFlow(sessionId)` 把 `session-draft` 移到该 session id。
   - 会话删除 handler 已按原始 session id 删除 flow，因此继续覆盖已保存的 v2 行。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // apps/desktop/tests/unit/main/prompt-session-flow-service.test.ts
@@ -659,12 +662,12 @@ describe("session flow service", () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/main/prompt-session-flow-service.test.ts`
 Expected: FAIL，模块不存在。
 
-- [ ] **Step 3: 实现服务、通道与 preload**
+- [x] **Step 3: 实现服务、通道与 preload**
 
 ```ts
 // packages/shared/constants/ipc-channels.ts
@@ -749,12 +752,12 @@ attachFlow: (id: string) =>
   >,
 ```
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/main/prompt-session-flow-service.test.ts tests/unit/main/prompt-session-chat-cancel.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: 检查点（需授权后才提交）**
+- [x] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
 git add packages/shared/constants/ipc-channels.ts apps/desktop/src/main/services/prompt-session-flow-service.ts apps/desktop/src/main/ipc/prompt-session.ipc.ts apps/desktop/src/preload/api/prompt-session.ts apps/desktop/tests/unit/main/prompt-session-flow-service.test.ts
@@ -782,7 +785,7 @@ git commit -m "feat(session): store v2 session flows separately from the orchest
 - 非法模板抛出带文件路径/字段的英文错误；不执行任何脚本。
 - 只有“文件路径不存在”映射为 null，由文件读取方导出的类型化错误（`SESSION_SKILL_FILE_NOT_FOUND`）判定，不匹配提示文案；`flow.json` 是目录或不可读、pack 不存在、路径越界都报错，避免把损坏的 Skill 当成“未声明流程”。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // apps/desktop/tests/unit/main/session-flow-template-service.test.ts
@@ -879,12 +882,12 @@ describe("readSessionFlowTemplate", () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/main/session-flow-template-service.test.ts`
 Expected: FAIL，模块不存在。
 
-- [ ] **Step 3: 实现读取与校验**
+- [x] **Step 3: 实现读取与校验**
 
 ```ts
 // session-flow-template-service.ts
@@ -923,12 +926,12 @@ export function readSessionFlowTemplate(
 PROMPT_SESSION_FLOW_TEMPLATE: "prompt:session:flow:template",
 ```
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/main/session-flow-template-service.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: 检查点（需授权后才提交）**
+- [x] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
 git add apps/desktop/src/main/services/session-flow-template-service.ts packages/shared/constants/ipc-channels.ts apps/desktop/src/main/ipc/prompt-session.ipc.ts apps/desktop/src/preload/api/prompt-session.ts apps/desktop/tests/unit/main/session-flow-template-service.test.ts apps/desktop/tests/fixtures/session-flow-skill/flow.json
@@ -969,7 +972,7 @@ git commit -m "feat(session): load skill-declared flow templates"
 - `reload()` 保留未提交草稿重读；`reset()` 丢弃本地状态后重读；两者都不写库。`loadFailed` 期间 `saveVersion`/`skipStep`/`unskipStep`/`setStepSettings`/`createFromTemplate` 一律拒绝并保留读取错误文案。
 - 写入队列、代次令牌、`saving` 计数与移动前的在途写入等待都在 `prompt-flow-write-queue.ts`，并有独立单测；hook 只编排读取、状态与 core 规则。hook 仍约 490 行，其中约 90 行是导出的 `PromptFlowState` 合约类型，其余是必须原子更新的会话状态（flow、stepId、按步骤草稿、settings、template、loadFailed）；再拆会把同一状态分散到多个模块，后续行为继续按职责放进 write queue。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```tsx
 // apps/desktop/tests/unit/components/use-prompt-flow.test.tsx
@@ -1015,12 +1018,12 @@ describe("usePromptFlow", () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/use-prompt-flow.test.tsx`
 Expected: FAIL，模块不存在。
 
-- [ ] **Step 3: 实现 hook**
+- [x] **Step 3: 实现 hook**
 
 实现要点：
 
@@ -1104,12 +1107,12 @@ const settings = useCallback((id: string): PromptFlowStepSettings =>
 
 返回值包含 `template: flow?.template ?? null`、`versions: (id) => ...`、`canRun`（依赖满足或已跳过）、`nextStep: flow ? nextPromptFlowStep(flow) : null`、`loadFailed`、`error`、`saving`。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/use-prompt-flow.test.tsx tests/unit/components/use-script-flow-session.test.tsx`
 Expected: PASS。
 
-- [ ] **Step 5: 检查点（需授权后才提交）**
+- [x] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
 git add apps/desktop/src/renderer/components/prompt/usePromptFlow.ts apps/desktop/src/renderer/components/prompt/prompt-flow-write-queue.ts apps/desktop/tests/unit/components/use-prompt-flow.test.tsx apps/desktop/tests/unit/components/prompt-flow-write-queue.test.ts apps/desktop/tests/helpers/window.ts
@@ -1147,7 +1150,7 @@ git commit -m "feat(session): add the v2 flow state hook"
   - 只有 `flow.template` 或 `flow.flow` 存在时显示制作模式。
 - 旧的 `SessionStageCard` 测试改为 `SessionFlowStepCard`；旧的固定四阶段 strip 从 Session 移除，组件文件删除或保留给未迁移的测试前先确认无引用。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```tsx
 // apps/desktop/tests/unit/components/session-flow-workspace.test.tsx
@@ -1190,12 +1193,12 @@ it("switches full modes and renders N steps from the template", async () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/session-flow-workspace.test.tsx`
 Expected: FAIL，组件不存在。
 
-- [ ] **Step 3: 实现模式切换与工作区**
+- [x] **Step 3: 实现模式切换与工作区**
 
 `SessionModeTabs`：
 
@@ -1350,12 +1353,12 @@ export function resolveFlowStepBlockers(input: SessionFlowStepRunInput): string[
 
 `upstream` 由 `dependsOn` 中已完成的版本按顺序拼接（每段带步骤标题）；可选依赖被跳过时省略。旧四阶段模板可以在步骤 `guidance` 里放原阶段合同文本，保持现有影视质量；没有 guidance 的步骤使用通用“只输出本步正文”的说明。
 
-- [ ] **Step 4: 跑组件测试**
+- [x] **Step 4: 跑组件测试**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/session-flow-workspace.test.tsx tests/unit/components/session-flow-i18n.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: 检查点（需授权后才提交）**
+- [x] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
 git add apps/desktop/src/renderer/components/prompt apps/desktop/tests/unit/components
@@ -1382,7 +1385,7 @@ git commit -m "feat(session): switch between chat and the N-step flow workspace"
   - 制作模式禁用 Skill 切换；切回对话仍可改（但改后隐藏/警告：见边界）。
   - 最后一步完成后“回到对话”按钮，不改版本。
 
-- [ ] **Step 1: 写失败集成测试**
+- [x] **Step 1: 写失败集成测试**
 
 ```ts
 // apps/desktop/tests/unit/components/session-flow-template-integration.test.tsx
@@ -1410,12 +1413,12 @@ describe("canOfferFlow", () => {
 });
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/session-flow-template-integration.test.tsx`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现模板读取与迁移边界**
+- [x] **Step 3: 实现模板读取与迁移边界**
 
 ```ts
 // session-flow-availability.ts
@@ -1436,7 +1439,7 @@ export function canOfferFlow(
 - 制作模式 Skill 选择器 `disabled`；切回对话时可改，但若已有 flow 且新 Skill 没有模板，保留旧 flow 并提示“当前流程仍属于旧 Skill”。
 - 最后一屏显示 `session-flow-finish`，点击 setMode("chat")。
 
-- [ ] **Step 4: 跑测试与 e2e**
+- [x] **Step 4: 跑测试与 e2e**
 
 ```bash
 pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/session-flow-template-integration.test.tsx tests/unit/components/use-prompt-flow.test.tsx
@@ -1446,7 +1449,7 @@ pnpm --filter @prompthub/desktop exec playwright test tests/e2e/session-flow-mod
 
 e2e 至少覆盖：有模板 Skill 显示两个模式；无模板只显示对话；进入制作模式渲染 N 步；切回对话不丢消息；窄窗无横向滚动；旧流程迁移可打开。
 
-- [ ] **Step 5: 检查点（需授权后才提交）**
+- [x] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
 git add apps/desktop/src/renderer/components/prompt apps/desktop/tests
@@ -1472,11 +1475,11 @@ git commit -m "feat(session): gate flow mode on skill templates and migrate old 
   - `session.flow.unit.*` 按步骤
 - 文档记录：v2 数据、旧迁移、Skill flow.json 作者格式、模式边界、未做多模态/编排助手收缩。
 
-- [ ] **Step 1: 补七语言**
+- [x] **Step 1: 补七语言**
 
 每个键必须在 7 个 locale 非空且占位符一致；`session-flow-i18n.test.ts` 扫描全部 `t()`。
 
-- [ ] **Step 2: 本地验收（一次真实 N 步流程）**
+- [x] **Step 2: 本地验收（一次真实 N 步流程）**
 
 用带 `flow.json` 的测试 Skill：
 1. 新会话选择 Skill → 出现“制作流程”；
@@ -1489,7 +1492,7 @@ git commit -m "feat(session): gate flow mode on skill templates and migrate old 
 
 报告写到 `outputs/session-dual-mode-<stamp>/report.json`，只记步骤数、状态、版本号、恢复结果，不记正文。
 
-- [ ] **Step 3: 全量定向检查**
+- [x] **Step 3: 全量定向检查**
 
 ```bash
 pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/session-flow-workspace.test.tsx tests/unit/components/use-prompt-flow.test.tsx tests/unit/components/session-flow-template-integration.test.tsx tests/unit/main/prompt-session-flow-service.test.ts tests/unit/main/session-flow-template-service.test.ts
@@ -1501,7 +1504,7 @@ pnpm lint:file-size
 pnpm spec:test
 ```
 
-- [ ] **Step 4: 检查点（需授权后才提交）**
+- [x] **Step 4: 检查点（需授权后才提交）**
 
 ```bash
 git add apps/desktop/src/renderer/i18n spec/changes/active/prompt-orchestrator-assistant

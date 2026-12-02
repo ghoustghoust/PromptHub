@@ -5223,6 +5223,8 @@
     "generateSkill": "產生可重用 Skill",
     "picker": {
       "stateLabel": "詞條狀態",
+      "source": "來源",
+      "allSources": "全部來源",
       "examples": "語料例句",
       "examplesLoading": "正在載入例句…",
       "examplesEmpty": "語料庫中尚無使用此詞條的提示詞。",
@@ -5451,7 +5453,15 @@
       "lighting": "光線",
       "framing": "構圖",
       "grading": "調色",
-      "avoid": "避免"
+      "avoid": "避免",
+      "total": "共 {{count}} 張",
+      "pageOf": "第 {{page}} / {{pages}} 頁",
+      "prev": "上一頁",
+      "next": "下一頁"
+    },
+    "workspace": {
+      "corpus": "語料",
+      "corpusHint": "瀏覽社群語料，設為底稿或插入；組裝可繼續加詞條。"
     },
     "layout": {
       "lint": "檢查版面",

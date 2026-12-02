@@ -5224,6 +5224,8 @@
     "generateSkill": "Générer un Skill réutilisable",
     "picker": {
       "stateLabel": "État du terme",
+      "source": "Source",
+      "allSources": "Toutes les sources",
       "examples": "Exemples du corpus",
       "examplesLoading": "Chargement des exemples…",
       "examplesEmpty": "Aucun prompt du corpus n'utilise encore ce terme.",
@@ -5452,7 +5454,15 @@
       "lighting": "Lumière",
       "framing": "Cadrage",
       "grading": "Étalonnage",
-      "avoid": "À éviter"
+      "avoid": "À éviter",
+      "total": "{{count}} cartes",
+      "pageOf": "Page {{page}} / {{pages}}",
+      "prev": "Précédent",
+      "next": "Suivant"
+    },
+    "workspace": {
+      "corpus": "Corpus",
+      "corpusHint": "Parcourez les prompts communautaires comme brouillon ou insertion ; ouvrez l’assemblage pour ajouter des termes."
     },
     "layout": {
       "lint": "Vérifier la mise en page",

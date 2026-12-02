@@ -108,6 +108,10 @@ export function registerPromptOrchestratorIPC(
     (_, input: unknown) => reply(() => service.browseTerms(input)),
   );
   ipcMain.handle(
+    IPC_CHANNELS.PROMPT_ORCHESTRATOR_VOCABULARY_SOURCES,
+    () => reply(() => service.listVocabularySources()),
+  );
+  ipcMain.handle(
     IPC_CHANNELS.PROMPT_ORCHESTRATOR_VOCABULARY_RESOLVE,
     (_, input: unknown) => reply(() => service.resolveTerms(input)),
   );

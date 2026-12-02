@@ -5259,7 +5259,11 @@
       "lighting": "Light",
       "framing": "Framing",
       "grading": "Grading",
-      "avoid": "Avoid"
+      "avoid": "Avoid",
+      "total": "{{count}} cards",
+      "pageOf": "Page {{page}} / {{pages}}",
+      "prev": "Previous",
+      "next": "Next"
     },
     "categories": {
       "style": "Style",
@@ -5286,6 +5290,8 @@
     },
     "picker": {
       "stateLabel": "Term state",
+      "source": "Source",
+      "allSources": "All sources",
       "examples": "Corpus examples",
       "examplesLoading": "Loading examples…",
       "examplesEmpty": "No corpus prompts use this term yet.",
@@ -5415,6 +5421,8 @@
       "pageNumber": "Jump to page"
     },
     "workspace": {
+      "corpus": "Corpus",
+      "corpusHint": "Browse community prompts as base drafts or inserts; open assembly to add terms.",
       "picker": "Vocabulary",
       "gallery": "Asset gallery",
       "canvas": "Layout canvas",

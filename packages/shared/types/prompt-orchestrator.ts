@@ -654,6 +654,11 @@ export interface PromptVocabularyCategoryCount {
   count: number;
 }
 
+export interface PromptVocabularySourceCount {
+  source: string;
+  count: number;
+}
+
 export interface PromptVocabularySubcategoryCount {
   subcategory: string | null;
   count: number;

@@ -2,11 +2,13 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PromptReferenceItem } from "@prompthub/shared/types";
 import { CheckIcon, PlusIcon, XIcon } from "lucide-react";
+import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { LocalImage } from "../ui/LocalImage";
 
 const MAX_REFERENCES = 3;
+const PAGE_SIZE = 40;
 
 interface Props {
   items: PromptReferenceItem[];
@@ -34,6 +36,7 @@ export function PromptReferencePicker({
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [page, setPage] = useState(0);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const categories = useMemo(
     () => [...new Set(items.map((item) => item.category))].sort(),
@@ -56,9 +59,16 @@ export function PromptReferencePicker({
         .filter((item): item is PromptReferenceItem => Boolean(item)),
     [items, selectedIds],
   );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageItems = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   const previewItem = useMemo(
-    () => items.find((item) => item.id === previewId) ?? filtered[0] ?? null,
-    [items, previewId, filtered],
+    () =>
+      items.find((item) => item.id === previewId) ??
+      pageItems[0] ??
+      filtered[0] ??
+      null,
+    [items, previewId, pageItems, filtered],
   );
   const full = selectedIds.length >= MAX_REFERENCES;
   const details = (item: PromptReferenceItem): DetailRow[] =>
@@ -72,7 +82,12 @@ export function PromptReferencePicker({
   return (
     <div className="space-y-2 rounded-lg border border-border/70 p-3" data-testid="orchestrator-reference-picker">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-medium">{t("orchestrator.reference.title")}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-medium">{t("orchestrator.reference.title")}</span>
+          <span className="text-[11px] text-muted-foreground" data-testid="reference-total-count">
+            {t("orchestrator.reference.total", { count: filtered.length })}
+          </span>
+        </div>
         <span className="text-[11px] text-muted-foreground" data-testid="reference-selected-count">
           {t("orchestrator.reference.selected", {
             count: selectedIds.length,
@@ -88,7 +103,11 @@ export function PromptReferencePicker({
         <div className="min-w-0 flex-1">
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPreviewId(null);
+              setPage(0);
+            }}
             placeholder={t("orchestrator.reference.search")}
             aria-label={t("orchestrator.reference.search")}
             variant="outlined"
@@ -102,7 +121,11 @@ export function PromptReferencePicker({
               { value: "", label: t("orchestrator.reference.allCategories") },
               ...categories.map((name) => ({ value: name, label: name })),
             ]}
-            onChange={setCategory}
+            onChange={(value) => {
+              setCategory(value);
+              setPreviewId(null);
+              setPage(0);
+            }}
             disabled={disabled}
             presentation="compact"
             ariaLabel={t("orchestrator.reference.category")}
@@ -153,11 +176,50 @@ export function PromptReferencePicker({
       ) : (
         <div className="flex min-h-0 flex-col gap-3 lg:flex-row">
           <div className="min-w-0 flex-1">
+            {filtered.length > 0 && pageCount > 1 && (
+              <div
+                className="mb-2 flex items-center justify-between gap-2"
+                data-testid="reference-pagination"
+              >
+                <span className="text-[11px] text-muted-foreground">
+                  {t("orchestrator.reference.pageOf", {
+                    page: safePage + 1,
+                    pages: pageCount,
+                  })}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={safePage === 0}
+                    onClick={() => {
+                      setPreviewId(null);
+                      setPage(safePage - 1);
+                    }}
+                    data-testid="reference-page-prev"
+                  >
+                    {t("orchestrator.reference.prev")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={safePage >= pageCount - 1}
+                    onClick={() => {
+                      setPreviewId(null);
+                      setPage(safePage + 1);
+                    }}
+                    data-testid="reference-page-next"
+                  >
+                    {t("orchestrator.reference.next")}
+                  </Button>
+                </div>
+              </div>
+            )}
             <div
               className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:max-h-[26rem] xl:grid-cols-4"
               data-testid="reference-grid"
             >
-              {filtered.map((item) => {
+              {pageItems.map((item) => {
                 const selected = selectedIds.includes(item.id);
                 const previewed = previewItem?.id === item.id;
                 return (

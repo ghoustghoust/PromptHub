@@ -24,6 +24,7 @@ import type {
   PromptVocabularyBrowseResult,
   PromptVocabularySearchInput,
   PromptVocabularySearchItem,
+  PromptVocabularySourceCount,
 } from "@prompthub/shared/types";
 
 interface PromptTermRow {
@@ -639,6 +640,18 @@ export class PromptVocabDB {
       ],
       params: [...filter.params],
     };
+  }
+
+  /** Distinct import sources with their active term counts, for picker filters. */
+  listSources(): PromptVocabularySourceCount[] {
+    const rows = this.db
+      .prepare(
+        `SELECT source, COUNT(*) AS count FROM prompt_terms
+         WHERE validation_status <> 'deprecated'
+         GROUP BY source ORDER BY count DESC, source ASC`,
+      )
+      .all() as Array<{ source: string; count: number }>;
+    return rows.map((row) => ({ source: row.source, count: Number(row.count) }));
   }
 
   searchTerms(input: PromptVocabularySearchInput): PromptVocabularySearchItem[] {

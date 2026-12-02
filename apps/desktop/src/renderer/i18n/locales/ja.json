@@ -5223,6 +5223,8 @@
     "generateSkill": "再利用可能な Skill を生成",
     "picker": {
       "stateLabel": "語彙の状態",
+      "source": "ソース",
+      "allSources": "すべてのソース",
       "examples": "コーパス例文",
       "examplesLoading": "例文を読み込み中…",
       "examplesEmpty": "この語彙を使ったプロンプトはまだありません。",
@@ -5451,7 +5453,15 @@
       "lighting": "光",
       "framing": "構図",
       "grading": "グレーディング",
-      "avoid": "避ける"
+      "avoid": "避ける",
+      "total": "{{count}} 枚",
+      "pageOf": "{{page}} / {{pages}} ページ",
+      "prev": "前へ",
+      "next": "次へ"
+    },
+    "workspace": {
+      "corpus": "コーパス",
+      "corpusHint": "コミュニティのプロンプトを閲覧し、下書きまたは挿入。組み立てで語彙を追加できます。"
     },
     "layout": {
       "lint": "レイアウト検査",

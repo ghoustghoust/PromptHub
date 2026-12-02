@@ -48,6 +48,7 @@ function createWindowApiDefaults() {
       run: vi.fn(),
       generateSkill: vi.fn(),
       listSeries: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+      listVocabularySources: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       searchTerms: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       browseTerms: vi.fn().mockResolvedValue({
         ok: true,

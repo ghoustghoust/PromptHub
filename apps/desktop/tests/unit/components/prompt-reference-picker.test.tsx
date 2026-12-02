@@ -55,4 +55,27 @@ describe("PromptReferencePicker", () => {
     expect(screen.getByTestId("reference-preview-palette")).toBeTruthy();
     expect(onToggle).not.toHaveBeenCalled();
   });
+
+  it("shows the total and pages the grid without losing cards", async () => {
+    await renderWithI18n(
+      <PromptReferencePicker
+        items={Array.from({ length: 45 }, (_, index) => reference(index + 1))}
+        selectedIds={[]}
+        onToggle={vi.fn()}
+      />,
+      { language: "en" },
+    );
+
+    expect(screen.getByTestId("reference-total-count").textContent).toContain("45");
+    expect(screen.getAllByTestId(/^reference-card-/)).toHaveLength(40);
+    expect(screen.getByTestId("reference-pagination").textContent).toContain("1 / 2");
+
+    fireEvent.click(screen.getByTestId("reference-page-next"));
+    expect(screen.getAllByTestId(/^reference-card-/)).toHaveLength(5);
+    expect(screen.getByTestId("reference-pagination").textContent).toContain("2 / 2");
+    expect(screen.getByTestId("reference-card-ref-41")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("reference-page-prev"));
+    expect(screen.getAllByTestId(/^reference-card-/)).toHaveLength(40);
+  });
 });

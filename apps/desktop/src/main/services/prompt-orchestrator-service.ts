@@ -559,6 +559,10 @@ export class DesktopPromptOrchestratorService {
     return this.vocabulary.listSeries();
   }
 
+  listVocabularySources() {
+    return this.vocabulary.listSources();
+  }
+
   searchTerms(value: unknown): PromptVocabularySearchItem[] {
     if (!isRecord(value)) throw new Error("Vocabulary search input must be an object");
     return this.vocabulary.searchTerms(value as PromptVocabularySearchInput);

@@ -17,9 +17,11 @@ import type {
   PromptTermDomain,
   PromptVocabularyBrowseResult,
   PromptVocabularySearchItem,
+  PromptVocabularySourceCount,
 } from "@prompthub/shared/types";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { Select } from "../ui/Select";
 import { formatTermLabel, PromptTermChip } from "./PromptTermChip";
 import { PromptVocabularyPackBrowser } from "./PromptVocabularyPackBrowser";
 import { PromptVocabularyPresetBrowser } from "./PromptVocabularyPresetBrowser";
@@ -90,10 +92,6 @@ export function PromptTermPicker({
   onToggleExpanded,
 }: PromptTermPickerProps) {
   const { t } = useTranslation();
-  // `series` alone also matches rows without a series, so the atlas series
-  // additionally pins the import source to keep other vocabularies out.
-  const sourceFilter =
-    series === APPEARANCE_ATLAS_SERIES ? { source: APPEARANCE_ATLAS_SOURCE } : {};
   const [pools, setPools] = useState<Pool[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>("style");
   const [activeSubcategory, setActiveSubcategory] = useState<string | null>(null);
@@ -104,6 +102,8 @@ export function PromptTermPicker({
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"fields" | "packs" | "presets">("fields");
   const [domain, setDomain] = useState<"all" | PromptTermDomain>("all");
+  const [source, setSource] = useState("");
+  const [sources, setSources] = useState<PromptVocabularySourceCount[]>([]);
   const [packCatalog, setPackCatalog] = useState<PromptVocabularySearchItem[]>([]);
   const [presetRows, setPresetRows] = useState<PromptVocabularySearchItem[]>([]);
   const [browseResult, setBrowseResult] = useState<PromptVocabularyBrowseResult | null>(null);
@@ -113,10 +113,32 @@ export function PromptTermPicker({
   /** Bumped after a vocabulary import so the pool queries run again. */
   const [vocabularyRevision, setVocabularyRevision] = useState(0);
 
+  // `series` alone also matches rows without a series, so the atlas series
+  // additionally pins the import source to keep other vocabularies out.
+  const sourceFilter =
+    series === APPEARANCE_ATLAS_SERIES
+      ? { source: APPEARANCE_ATLAS_SOURCE }
+      : source
+        ? { source }
+        : {};
+
   const selectedIds = useMemo(
     () => new Set(selectedTerms.map((term) => term.id)),
     [selectedTerms],
   );
+
+  useEffect(() => {
+    let active = true;
+    void window.api.promptOrchestrator
+      .listVocabularySources()
+      .then((reply) => {
+        if (active && reply.ok === true) setSources(reply.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [vocabularyRevision]);
 
   /** listSeries falls back to category names, so only keep genuine series here. */
   const realSeries = useMemo(
@@ -159,7 +181,7 @@ export function PromptTermPicker({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [activeCategory, domain, globalQuery, series, vocabularyRevision]);
+  }, [activeCategory, domain, globalQuery, series, source, vocabularyRevision]);
 
   useEffect(() => {
     if (globalQuery.trim()) return;
@@ -191,16 +213,16 @@ export function PromptTermPicker({
     return () => {
       cancelled = true;
     };
-  }, [activeCategory, activeSubcategory, domain, globalQuery, series, sort, page, vocabularyRevision]);
+  }, [activeCategory, activeSubcategory, domain, globalQuery, series, source, sort, page, vocabularyRevision]);
 
   useEffect(() => {
     setActiveSubcategory(null);
-  }, [activeCategory, domain, globalQuery, series]);
+  }, [activeCategory, domain, globalQuery, series, source]);
 
   // A new filter or order starts from the first page again.
   useEffect(() => {
     setPage(0);
-  }, [activeCategory, activeSubcategory, domain, series, sort, globalQuery]);
+  }, [activeCategory, activeSubcategory, domain, series, source, sort, globalQuery]);
 
   /**
    * Packs and presets are projections of the same vocabulary. Load the three
@@ -465,6 +487,31 @@ export function PromptTermPicker({
             variant="outlined"
             data-testid="term-picker-search"
           />
+        )}
+        {mode === "fields" && sources.length > 0 && series !== APPEARANCE_ATLAS_SERIES && (
+          <div className="flex items-center gap-1.5" data-testid="term-picker-sources">
+            <span className="shrink-0 text-[11px] text-muted-foreground">
+              {t("orchestrator.picker.source")}
+            </span>
+            <div className="w-full max-w-72">
+              <Select
+                value={source}
+                options={[
+                  { value: "", label: t("orchestrator.picker.allSources") },
+                  ...sources.map((entry) => ({
+                    value: entry.source,
+                    label: `${entry.source.replace(/[-_]+/g, " ")} (${entry.count})`,
+                  })),
+                ]}
+                onChange={(value) => {
+                  setSource(value);
+                  setPage(0);
+                }}
+                presentation="compact"
+                ariaLabel={t("orchestrator.picker.source")}
+              />
+            </div>
+          </div>
         )}
         {mode === "fields" && realSeries.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto pb-0.5" data-testid="term-picker-series">

@@ -5257,7 +5257,11 @@
       "lighting": "光线",
       "framing": "构图",
       "grading": "调色",
-      "avoid": "避免"
+      "avoid": "避免",
+      "total": "共 {{count}} 张",
+      "pageOf": "第 {{page}} / {{pages}} 页",
+      "prev": "上一页",
+      "next": "下一页"
     },
     "categories": {
       "style": "风格",
@@ -5284,6 +5288,8 @@
     },
     "picker": {
       "stateLabel": "词条状态",
+      "source": "来源",
+      "allSources": "全部来源",
       "examples": "语料例句",
       "examplesLoading": "正在加载例句…",
       "examplesEmpty": "语料库中还没有使用该词条的提示词。",
@@ -5413,6 +5419,8 @@
       "pageNumber": "跳转页码"
     },
     "workspace": {
+      "corpus": "语料",
+      "corpusHint": "浏览社区语料，设为底稿或插入；组装可继续加词条。",
       "picker": "词条选材",
       "gallery": "素材图库",
       "canvas": "版面画布",

@@ -20,6 +20,7 @@ import type {
   PromptVocabularyBrowseInput,
   PromptVocabularyBrowseResult,
   PromptVocabularySearchInput,
+  PromptVocabularySourceCount,
   PromptVocabularySearchItem,
   PromptVocabularyResolveInput,
   PromptWritingLayerBudgetPreview,
@@ -69,6 +70,10 @@ export const promptOrchestratorApi = {
       IPC_CHANNELS.PROMPT_ORCHESTRATOR_VOCABULARY_SEARCH,
       input,
     ) as Promise<PromptOrchestratorIPCReply<PromptVocabularySearchItem[]>>,
+  listVocabularySources: () =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ORCHESTRATOR_VOCABULARY_SOURCES) as Promise<
+      PromptOrchestratorIPCReply<PromptVocabularySourceCount[]>
+    >,
   browseTerms: (input: PromptVocabularyBrowseInput) =>
     ipcRenderer.invoke(
       IPC_CHANNELS.PROMPT_ORCHESTRATOR_VOCABULARY_BROWSE,

@@ -441,6 +441,22 @@ describe("PromptVocabDB (in-memory SQLite)", () => {
     ).toEqual(["ink", "watercolor"]);
   });
 
+  it("lists active term counts per import source and drops deprecated rows", () => {
+    const insert = rawDb.prepare(
+      `INSERT INTO prompt_terms (id, category, en, source, validation_status, created_at)
+       VALUES (?, 'style', ?, ?, ?, 1)`,
+    );
+    insert.run("hf-1", "a", "hf-photoreal-prompts", "unvalidated");
+    insert.run("hf-2", "b", "hf-photoreal-prompts", "validated");
+    insert.run("hf-3", "c", "hf-photoreal-prompts", "deprecated");
+    insert.run("atlas-1", "d", "portrait-prompt-atlas", "unvalidated");
+
+    expect(db.listSources()).toEqual([
+      { source: "hf-photoreal-prompts", count: 2 },
+      { source: "portrait-prompt-atlas", count: 1 },
+    ]);
+  });
+
   it("stores relations idempotently and resolves conflicts in both directions", () => {
     const a = addTerm({ id: "term-a", en: "term a" });
     const b = addTerm({ id: "term-b", en: "term b" });

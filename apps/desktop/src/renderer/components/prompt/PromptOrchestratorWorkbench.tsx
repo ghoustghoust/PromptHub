@@ -27,6 +27,7 @@ import { PromptReferenceImageInput } from "./PromptReferenceImageInput";
 import { PromptVideoFields } from "./PromptVideoFields";
 import { PromptOrchestratorPickerTab } from "./PromptOrchestratorPickerTab";
 import { PromptAssetGallery } from "./PromptAssetGallery";
+import { PromptCorpusPicker } from "./PromptCorpusPicker";
 import { ScriptFlowPanel } from "./ScriptFlowPanel";
 import { StepContextPanel } from "./StepContextPanel";
 import { PromptMossLayoutCanvas } from "./PromptMossLayoutCanvas";
@@ -231,7 +232,7 @@ export function PromptOrchestratorWorkbench() {
   const [resultOpen, setResultOpen] = useState(false);
   const [pickerExpanded, setPickerExpanded] = useState(false);
   const [intentCollapsed, setIntentCollapsed] = useState(false);
-  const [workspaceTab, setWorkspaceTab] = useState<"picker" | "canvas" | "gallery">("picker");
+  const [workspaceTab, setWorkspaceTab] = useState<"picker" | "corpus" | "canvas" | "gallery">("picker");
   const [resultWidth, setResultWidth] = useState(520);
   const [wideLayout, setWideLayout] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(min-width: 1440px)").matches,
@@ -758,8 +759,8 @@ export function PromptOrchestratorWorkbench() {
                   data-testid="orchestrator-workspace-tabs"
                 >
                   {(layoutMode
-                    ? (["picker", "gallery", "canvas"] as const)
-                    : (["picker", "gallery"] as const)
+                    ? (["picker", "corpus", "gallery", "canvas"] as const)
+                    : (["picker", "corpus", "gallery"] as const)
                   ).map((tab) => (
                     <button
                       key={tab}
@@ -780,9 +781,11 @@ export function PromptOrchestratorWorkbench() {
                   <span className="ml-auto truncate text-[11px] text-muted-foreground">
                     {workspaceTab === "gallery"
                       ? t("orchestrator.assetLibrary.hint")
-                      : layoutMode
-                        ? t("orchestrator.workspace.layoutHint")
-                        : ""}
+                      : workspaceTab === "corpus"
+                        ? t("orchestrator.workspace.corpusHint")
+                        : layoutMode
+                          ? t("orchestrator.workspace.layoutHint")
+                          : ""}
                   </span>
                 </div>
                 <div className="flex min-h-[420px] flex-1 flex-col">
@@ -833,6 +836,18 @@ export function PromptOrchestratorWorkbench() {
                         />
                       </div>
                     </>
+                  ) : workspaceTab === "corpus" ? (
+                    <div className="min-h-0 flex-1 p-3">
+                      <PromptCorpusPicker
+                        onInsert={(text) =>
+                          state.setPrompt(
+                            state.prompt.trim() ? `${state.prompt.trimEnd()}
+${text}` : text,
+                          )
+                        }
+                        onUseAsDraft={(entry) => state.setPrompt(entry.positive)}
+                      />
+                    </div>
                   ) : workspaceTab === "gallery" ? (
                     <PromptAssetGallery disabled={state.isRunning} />
                   ) : (

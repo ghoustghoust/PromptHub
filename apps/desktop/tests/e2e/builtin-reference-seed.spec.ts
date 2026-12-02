@@ -199,13 +199,16 @@ async function openReferences(page: Page): Promise<void> {
 }
 
 async function expectLoadedLibrary(page: Page): Promise<void> {
-  await expect(page.locator('[data-testid^="reference-card-"]')).toHaveCount(
-    EXPECTED_CARDS,
+  await expect(page.getByTestId("reference-total-count")).toContainText(
+    String(EXPECTED_CARDS),
     { timeout: 60_000 },
   );
+  await expect(page.locator('[data-testid^="reference-card-"]')).toHaveCount(40, {
+    timeout: 60_000,
+  });
   await expect(
     page.locator('[data-testid^="reference-card-"] img'),
-  ).toHaveCount(EXPECTED_CARDS);
+  ).toHaveCount(40);
   await expect
     .poll(
       async () =>
@@ -220,7 +223,7 @@ async function expectLoadedLibrary(page: Page): Promise<void> {
           ),
       { timeout: 60_000 },
     )
-    .toBe(EXPECTED_CARDS);
+    .toBe(40);
 }
 
 /**

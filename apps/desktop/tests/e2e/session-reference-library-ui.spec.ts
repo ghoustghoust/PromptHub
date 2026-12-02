@@ -53,10 +53,13 @@ async function openReferences(page: Page): Promise<void> {
 }
 
 async function expectLoadedLibrary(page: Page): Promise<void> {
-  await expect(page.locator('[data-testid^="reference-card-"]')).toHaveCount(200, {
+  await expect(page.getByTestId("reference-total-count")).toContainText("200", {
     timeout: 60_000,
   });
-  await expect(page.locator('[data-testid^="reference-card-"] img')).toHaveCount(200);
+  await expect(page.locator('[data-testid^="reference-card-"]')).toHaveCount(40, {
+    timeout: 60_000,
+  });
+  await expect(page.locator('[data-testid^="reference-card-"] img')).toHaveCount(40);
   await expect
     .poll(
       async () =>
@@ -67,7 +70,7 @@ async function expectLoadedLibrary(page: Page): Promise<void> {
           ),
       { timeout: 60_000 },
     )
-    .toBe(200);
+    .toBe(40);
 }
 
 test("reference library keeps 200 director cards across restart and data migration", async () => {

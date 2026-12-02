@@ -59,6 +59,13 @@ beforeEach(() => {
   Object.assign(window, {
     api: {
       promptOrchestrator: {
+        listVocabularySources: vi.fn(async () => ({
+          ok: true as const,
+          data: [
+            { source: "female-appearance-atlas", count: 2 },
+            { source: "hf-photoreal-prompts", count: 1 },
+          ],
+        })),
         searchTerms: vi.fn(async (input: { category?: string; query?: string }) => ({
           ok: true as const,
           data: input.category ? (byCategory[input.category] ?? []) : [],
@@ -115,6 +122,32 @@ describe("PromptTermPicker", () => {
     });
   });
 
+  it("filters field results by import source and shows per-source counts", async () => {
+    await renderWithI18n(
+      <PromptTermPicker
+        series=""
+        seriesOptions={[]}
+        selectedTerms={[]}
+        onSeriesChange={() => undefined}
+        onAdd={() => undefined}
+        onRemove={() => undefined}
+        onClear={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("term-picker-sources")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Source" }).textContent).toContain("All sources");
+
+    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    fireEvent.click(screen.getByRole("option", { name: "hf photoreal prompts (1)" }));
+
+    await waitFor(() => {
+      expect(window.api.promptOrchestrator.browseTerms).toHaveBeenLastCalledWith(
+        expect.objectContaining({ source: "hf-photoreal-prompts" }),
+      );
+    });
+  });
+
   it("locks on click and unlocks when the chip is already selected", async () => {
     const onAdd = vi.fn();
     const onRemove = vi.fn();
@@ -144,6 +177,7 @@ describe("PromptTermPicker", () => {
     Object.assign(window, {
       api: {
         promptOrchestrator: {
+          listVocabularySources: vi.fn(async () => ({ ok: true as const, data: [] })),
           searchTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
           browseTerms,
           resolveTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
@@ -236,6 +270,7 @@ describe("PromptTermPicker collections", () => {
     Object.assign(window, {
       api: {
         promptOrchestrator: {
+          listVocabularySources: vi.fn(async () => ({ ok: true as const, data: [] })),
           searchTerms: vi.fn(async (input: { category?: string }) => ({
             ok: true as const,
             data: input.category === "style" ? stylePool : [],
@@ -278,6 +313,7 @@ describe("PromptTermPicker collections", () => {
     Object.assign(window, {
       api: {
         promptOrchestrator: {
+          listVocabularySources: vi.fn(async () => ({ ok: true as const, data: [] })),
           searchTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
           browseTerms: mockBrowseTerms({}),
           resolveTerms: vi.fn(async () => ({
@@ -381,6 +417,7 @@ describe("PromptTermPicker vocabulary import", () => {
     Object.assign(window, {
       api: {
         promptOrchestrator: {
+          listVocabularySources: vi.fn(async () => ({ ok: true as const, data: [] })),
           searchTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
           browseTerms,
           resolveTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
@@ -423,6 +460,7 @@ describe("PromptTermPicker vocabulary import", () => {
     Object.assign(window, {
       api: {
         promptOrchestrator: {
+          listVocabularySources: vi.fn(async () => ({ ok: true as const, data: [] })),
           searchTerms: vi.fn(async () => ({ ok: true as const, data: [] })),
           browseTerms: mockBrowseTerms({}),
           resolveTerms: vi.fn(async () => ({ ok: true as const, data: [] })),

@@ -5223,6 +5223,8 @@
     "generateSkill": "Wiederverwendbaren Skill generieren",
     "picker": {
       "stateLabel": "Termstatus",
+      "source": "Quelle",
+      "allSources": "Alle Quellen",
       "examples": "Korpus-Beispiele",
       "examplesLoading": "Beispiele werden geladen…",
       "examplesEmpty": "Noch keine Korpus-Prompts verwenden diesen Begriff.",
@@ -5451,7 +5453,15 @@
       "lighting": "Licht",
       "framing": "Bildaufbau",
       "grading": "Grading",
-      "avoid": "Vermeiden"
+      "avoid": "Vermeiden",
+      "total": "{{count}} Karten",
+      "pageOf": "Seite {{page}} / {{pages}}",
+      "prev": "Zurück",
+      "next": "Weiter"
+    },
+    "workspace": {
+      "corpus": "Korpus",
+      "corpusHint": "Community-Prompts als Entwurf oder Einfügung durchsuchen; im Assemblieren Begriffe ergänzen."
     },
     "layout": {
       "lint": "Layout prüfen",

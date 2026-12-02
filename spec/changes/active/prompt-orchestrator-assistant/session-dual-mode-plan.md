@@ -953,8 +953,13 @@ git commit -m "feat(session): load skill-declared flow templates"
   - `settings(stepId): PromptFlowStepSettings`、`setStepSettings(stepId, patch)`
   - `skipStep(id)`、`unskipStep(id)`、`canRun(stepId)`、`nextStep`
   - `createFromTemplate(template)`（新会话进入制作模式时）
+  - `loadTemplate(packId)`、`attachToSession(id)`、`reload()`、`reset()`（Task 8 接入）
 - 未保存会话用 `null` id（服务内部映射 `session-draft`）；已保存用 session id。
 - 切换 flowId 时清空当前状态并重载；读取失败冻结写入。
+- `template` 先取 flow 自带模板，再取当前 Skill 的 `flow.json`；`beginScope` 不清 Skill 模板，它属于所选 Skill 而非某个会话。
+- `saveVersion` 在写入前先采用新版本，并发的设置写入才不会基于旧文档把该版本丢掉；只把被保存步骤的草稿更新为版本正文；写入未落地时切换 flowId 的回包按代次丢弃。失败时本地仍保留该版本，重试会追加下一个版本号。
+- `attachToSession` 先等待在途写入再移动 draft，避免移动后又被旧 id 的写入重建；移动后按切换 id 的规则清空本地草稿，并以移动回包作为该会话的权威流程状态，不再二次读取。
+- `reload()` 保留未提交草稿重读；`reset()` 丢弃本地状态后重读；两者都不写库。`loadFailed` 期间 `saveVersion`/`skipStep`/`unskipStep`/`setStepSettings`/`createFromTemplate` 一律拒绝并保留读取错误文案。
 
 - [ ] **Step 1: 写失败测试**
 

@@ -123,6 +123,20 @@ function canStartStep(flow: PromptFlow, step: PromptFlowStep): boolean {
 }
 
 /**
+ * The one start gate: recording a version and every surface that offers a step
+ * ask this function, so a step cannot be shown as runnable and then refused. An
+ * unknown step never starts.
+ */
+export function canStartPromptFlowStep(
+  flow: PromptFlow,
+  stepId: string,
+): boolean {
+  const step = stepById(flow, stepId);
+  if (!step) return false;
+  return canStartStep(flow, step);
+}
+
+/**
  * Materials and run facts are copied by value: a version keeps the branch and
  * the run it was written from even after those objects are edited in place.
  */
@@ -151,7 +165,7 @@ export function recordPromptFlowStep(
   if (!step) throw new Error(`Unknown flow step: ${input.stepId}`);
   const text = input.text.trim();
   if (!text) throw new Error(`Flow step ${step.id} needs text`);
-  if (!canStartStep(flow, step)) {
+  if (!canStartPromptFlowStep(flow, step.id)) {
     throw new Error(`Flow step ${step.id} has unfinished dependencies`);
   }
   const list = flow.versions[step.id] ?? [];

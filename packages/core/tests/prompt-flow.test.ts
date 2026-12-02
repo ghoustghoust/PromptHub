@@ -6,6 +6,7 @@ import type {
 } from "@prompthub/shared/types";
 import {
   LEGACY_FLOW_TEMPLATE,
+  canStartPromptFlowStep,
   createPromptFlow,
   currentPromptFlowVersion,
   migrateLegacyScriptFlow,
@@ -173,6 +174,38 @@ describe("prompt flow rules", () => {
       slots: [{ kind: "reference", index: 1, label: "first.png" }],
     });
     expect(recorded.flow.versions.unit[0].materials?.slots).toHaveLength(1);
+  });
+});
+
+describe("prompt flow start gate", () => {
+  it("starts a step once every dependency has a version or was skipped", () => {
+    const empty = createPromptFlow(template);
+    expect(canStartPromptFlowStep(empty, "outline")).toBe(true);
+    expect(canStartPromptFlowStep(empty, "draft")).toBe(false);
+
+    const outlined = recordPromptFlowStep(empty, {
+      stepId: "outline",
+      text: "A",
+    }).flow;
+    expect(canStartPromptFlowStep(outlined, "draft")).toBe(true);
+
+    const skipped = skipPromptFlowStep(outlined, "draft");
+    expect(canStartPromptFlowStep(skipped, "polish")).toBe(true);
+  });
+
+  it("keeps a required step that is listed as skipped from starting", () => {
+    // Only a stored document can carry this shape: the skip rules refuse it, so
+    // the gate must refuse it too instead of showing the step as runnable.
+    const flow: PromptFlow = { ...createPromptFlow(template), skipped: ["unit"] };
+    expect(canStartPromptFlowStep(flow, "unit")).toBe(false);
+    expect(flow.template.steps.find((step) => step.id === "unit")?.optional).toBeUndefined();
+    expect(() =>
+      recordPromptFlowStep(flow, { stepId: "unit", text: "U" }),
+    ).toThrow(/unfinished dependencies/i);
+  });
+
+  it("does not start a step the flow does not have", () => {
+    expect(canStartPromptFlowStep(createPromptFlow(template), "missing")).toBe(false);
   });
 });
 

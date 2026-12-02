@@ -1,0 +1,59 @@
+import type {
+  PromptScriptRunSnapshot,
+  PromptUnitMaterials,
+} from "./prompt-orchestrator";
+
+/** Version of the Skill-owned flow template contract stored in `flow.json`. */
+export const PROMPT_FLOW_SCHEMA_VERSION = 2;
+
+export type PromptFlowStepKind = "text" | "unit";
+
+export interface PromptFlowStep {
+  id: string;
+  title: string;
+  kind: PromptFlowStepKind;
+  /** A skipped optional step does not block later steps. */
+  optional?: boolean;
+  /** Ids of earlier steps only; templates are linear. */
+  dependsOn: string[];
+  guidance?: string;
+}
+
+export interface PromptFlowTemplate {
+  id: string;
+  title: string;
+  version: number;
+  steps: PromptFlowStep[];
+}
+
+export interface PromptFlowVersion {
+  version: number;
+  text: string;
+  createdAt: string;
+  /** Upstream step ids mapped to the version each text was written against. */
+  basedOn?: Record<string, number>;
+  /** Unit step only: the material branch this version was planned for. */
+  materials?: PromptUnitMaterials;
+  /** Unit step only: what produced this text, kept for audit and re-run. */
+  run?: PromptScriptRunSnapshot;
+}
+
+export interface PromptFlowStepSettings {
+  /** Shots a storyboard step must produce (1–60). */
+  shotCount?: number;
+  /** Target clip length of one unit in whole seconds (1–15). */
+  durationSeconds?: number;
+  /** Material branch for a unit step, with the state of each slot. */
+  materials?: PromptUnitMaterials;
+}
+
+export interface PromptFlow {
+  schemaVersion: typeof PROMPT_FLOW_SCHEMA_VERSION;
+  template: PromptFlowTemplate;
+  /** One version chain per step id; old versions stay in place. */
+  versions: Record<string, PromptFlowVersion[]>;
+  /** Scene settings that belong to the flow rather than to one version. */
+  settings?: Record<string, PromptFlowStepSettings>;
+  /** Step ids the user chose to skip. */
+  skipped?: string[];
+}

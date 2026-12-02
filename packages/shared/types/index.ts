@@ -23,6 +23,7 @@ export * from "./prompt-vocab";
 export * from "./prompt-appearance-atlas";
 export * from "./prompt-orchestrator";
 export * from "./prompt-session";
+export * from "./prompt-flow";
 export * from "./prompt-task-contract";
 export * from "./prompt-writing-preset";
 export * from "./prompt-moss-layout";

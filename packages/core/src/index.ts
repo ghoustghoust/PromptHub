@@ -71,3 +71,5 @@ export * from "./portable-canonical-consistency";
 export * from "./prompt-craft-lexicon";
 
 export * from "./prompt-corpus-term-links";
+
+export * from "./prompt-flow-template";

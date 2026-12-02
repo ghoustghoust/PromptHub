@@ -21,12 +21,16 @@ import {
  * Task 11a: five real single-unit flow runs against the local NInfer engine.
  *
  * The spec imports a disposable synthetic skill, runs outline -> script ->
- * storyboard -> unit five times with different material branches, exercises a
- * stopped run, attempts a truncation, then closes and reopens the app to prove
- * the session flows and their versions restore.
+ * storyboard -> unit five times with different material branches, stops one
+ * script run, records whether any stage reported truncation, then closes and
+ * reopens the app to prove the session flows and their versions restore.
  *
  * Set PROMPTHUB_SESSION_FLOW_LIVE=1 to run it. PROMPTHUB_SESSION_FLOW_LIVE_RUNS
  * limits the run count for a smoke pass; the acceptance evidence uses all five.
+ * Only the five-run pass asserts the full aggregate: all four material modes,
+ * a named missing slot blocking its run, and a stopped run without a version.
+ * A smoke pass asserts the invariants every run count can satisfy: one recorded
+ * run per plan, all four stages at version 1, the basedOn chain, and restore.
  */
 const REPO_ROOT = path.resolve(__dirname, "../../../..");
 
@@ -454,8 +458,11 @@ async function generateStage(
     })
     .toBe(expectedVersions);
   // The truncation mark is run state; it is cleared when the stage changes, so
-  // it is read here rather than after switching tabs.
-  const truncated = (await page.getByTestId("session-stage-truncated").count()) > 0;
+  // it is read here rather than after switching tabs. Reading it inside the
+  // stage card keeps the mark of an earlier stage out of this run's record.
+  const truncated =
+    (await page.getByTestId("session-stage-card").getByTestId("session-stage-truncated").count()) >
+    0;
   return { elapsedMs: Date.now() - startedAt, truncated };
 }
 
@@ -1004,15 +1011,22 @@ test("five live session unit-flow runs keep versions, materials and restore", as
     report.finishedAt = new Date().toISOString();
     writeReport(report);
 
+    // Invariants every run count satisfies: one record per plan, four stages at
+    // their first version with the upstream chain, and a restored profile.
     expect(report.aggregates.runCount).toBe(plans.length);
-    expect(report.aggregates.materialModes).toEqual(
-      expect.arrayContaining(["text", "first-frame", "first-last", "references"]),
-    );
     expect(report.aggregates.allFourStagesDone).toBe(true);
     expect(report.aggregates.basedOnChains).toBe(true);
-    expect(report.aggregates.blockedSlotNamed).toBe(true);
-    expect(report.aggregates.stoppedRun).toBe(true);
     expect(restoreVerified).toBe(true);
+    // Acceptance-only assertions: the four material modes, a blocking missing
+    // slot and a stopped run all come from the full five-run plan, so a smoke
+    // pass over fewer runs must not require them.
+    if (RUN_COUNT === 5) {
+      expect(report.aggregates.materialModes).toEqual(
+        expect.arrayContaining(["text", "first-frame", "first-last", "references"]),
+      );
+      expect(report.aggregates.blockedSlotNamed).toBe(true);
+      expect(report.aggregates.stoppedRun).toBe(true);
+    }
   } finally {
     const logPath = path.join(profile, "logs", "local-llama-engine.log");
     if (fs.existsSync(logPath)) {

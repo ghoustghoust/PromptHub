@@ -151,3 +151,6 @@ graphify-out/
 /local-engine/
 /Qwen3.5-9B-*.gguf
 /local-llama*.json
+
+# Superpowers / isolated worktrees
+.worktrees/

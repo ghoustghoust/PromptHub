@@ -1,25 +1,40 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createUnitMaterials } from "@prompthub/core/prompt-script-flow";
+import type { PromptFlowStep } from "@prompthub/shared/types";
 import { SESSION_STAGE_OVER_BUDGET } from "../../../src/renderer/components/prompt/session-flow-error";
-import { useSessionStageRun } from "../../../src/renderer/components/prompt/useSessionStageRun";
+import type { SessionFlowStepRunInput } from "../../../src/renderer/components/prompt/session-flow-step-run";
+import { useSessionFlowStepRun } from "../../../src/renderer/components/prompt/useSessionFlowStepRun";
 import { installWindowMocks } from "../../helpers/window";
 
-const input = {
-  stage: "outline" as const,
+const textStep: PromptFlowStep = {
+  id: "outline",
+  title: "Outline",
+  kind: "text",
+  dependsOn: [],
+};
+
+const unitStep: PromptFlowStep = {
+  id: "unit",
+  title: "Unit",
+  kind: "unit",
+  dependsOn: [],
+};
+
+const input: SessionFlowStepRunInput = {
+  step: textStep,
   skillContent: "# Skill\nFollow the method.",
+  skillSelected: true,
   upstream: "",
   draft: "",
-  shotCount: 6,
-  durationSeconds: 8,
-  materials: createUnitMaterials("text"),
+  settings: {},
   llmModelId: "model-a",
 };
 
 function install(api: Parameters<typeof installWindowMocks>[0]["api"]) {
   installWindowMocks({ api });
   return renderHook(() =>
-    useSessionStageRun({
+    useSessionFlowStepRun({
       llmModelId: "model-a",
       materialsText: "materials",
       contextTokens: 32768,
@@ -31,7 +46,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("useSessionStageRun", () => {
+describe("useSessionFlowStepRun", () => {
   it("reports a finished reply through onComplete and marks truncation", async () => {
     const onComplete = vi.fn();
     const { result } = install({
@@ -61,6 +76,38 @@ describe("useSessionStageRun", () => {
     expect(payload.run.modelId).toBe("model-a");
     expect(payload.run.truncated).toBe(true);
     expect(result.current.stats?.truncated).toBe(true);
+  });
+
+  it("records the unit length on the run snapshot of a unit step only", async () => {
+    const onComplete = vi.fn();
+    const { result } = install({
+      promptSession: {
+        countTokens: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { tokens: 120, method: "estimate" },
+        }),
+        chat: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { content: "A finished unit." },
+        }),
+      },
+    });
+
+    await act(async () => {
+      await result.current.run(
+        {
+          ...input,
+          step: unitStep,
+          settings: {
+            durationSeconds: 9,
+            materials: createUnitMaterials("text"),
+          },
+        },
+        onComplete,
+      );
+    });
+
+    expect(onComplete.mock.calls[0][0].run.durationSeconds).toBe(9);
   });
 
   it("keeps streamed text when the run reports canceled", async () => {

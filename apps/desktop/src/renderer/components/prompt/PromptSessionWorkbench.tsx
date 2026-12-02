@@ -23,6 +23,7 @@ import {
   ZapIcon,
 } from "lucide-react";
 import { AgentConversationMarkdown } from "../agent/AgentConversationMarkdown";
+import { promptFlowHasContent } from "@prompthub/core/prompt-flow";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
@@ -33,26 +34,26 @@ import { useUIStore } from "../../stores/ui.store";
 import { useLocalLlamaEngine } from "../settings/useLocalLlamaEngine";
 import { PromptReferencePicker } from "./PromptReferencePicker";
 import { PromptTermPicker } from "./PromptTermPicker";
-import { SessionFlowStrip } from "./SessionFlowStrip";
-import { SessionStageCard } from "./SessionStageCard";
-import { previousStageText } from "./script-flow-view";
+import { SessionFlowWorkspace } from "./SessionFlowWorkspace";
+import { SessionModeTabs } from "./SessionModeTabs";
 import { sessionFlowErrorKey } from "./session-flow-error";
-import { deleteSessionWithFlow, startNewSessionWithGuard } from "./session-flow-lifecycle";
-import { planStageCompletion } from "./session-stage-completion";
-import { usePromptSession } from "./usePromptSession";
-import { useSessionFlow } from "./useSessionFlow";
-import { useSessionMaterials } from "./useSessionMaterials";
-import { useSessionStageRun } from "./useSessionStageRun";
+import { canOfferFlow, type SessionMode } from "./session-flow-availability";
 import {
-  buildSessionStageUserMessage,
-  resolveSessionStageBlockers,
-  type SessionStageRunInput,
-} from "./session-stage-run";
-import { MAX_SESSION_REFERENCES, type SessionTermState } from "./session-materials";
+  deleteSessionWithFlow,
+  startNewSessionWithGuard,
+} from "./session-flow-lifecycle";
+import { usePromptSession } from "./usePromptSession";
+import { usePromptFlow } from "./usePromptFlow";
+import { useSessionMaterials } from "./useSessionMaterials";
+import {
+  MAX_SESSION_REFERENCES,
+  type SessionTermState,
+} from "./session-materials";
 
 const TERM_STATE_CLASS: Record<SessionTermState, string> = {
   locked: "border-primary/40 bg-primary/10 text-primary",
-  recommended: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  recommended:
+    "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   reference: "border-border bg-muted text-muted-foreground",
   excluded: "border-border bg-transparent text-muted-foreground line-through",
 };
@@ -68,7 +69,7 @@ export function PromptSessionWorkbench() {
   );
   // The flow hook needs the session id, and the session needs to hand its first
   // saved id back to the flow. The ref breaks that order without a second hook.
-  const sessionFlowRef = useRef<ReturnType<typeof useSessionFlow> | null>(null);
+  const sessionFlowRef = useRef<ReturnType<typeof usePromptFlow> | null>(null);
   const session = usePromptSession(
     localWindow,
     engine.status?.kvPoolTokens ?? engine.config?.inferPoolTokens ?? null,
@@ -82,37 +83,20 @@ export function PromptSessionWorkbench() {
       },
     },
   );
-  const flow = useSessionFlow(session.activeSessionId);
+  const flow = usePromptFlow(session.activeSessionId);
   useEffect(() => {
     sessionFlowRef.current = flow;
   }, [flow]);
-  const stageRun = useSessionStageRun({
-    llmModelId: session.llmModelId,
-    materialsText: materials.materialsText,
-    contextTokens: session.budget.contextTokens,
-  });
-  // The upstream stage is the flow's own latest version, not a value the session
-  // writes: the draft and a saved session both derive it the same way.
-  const upstream = previousStageText(flow.flow, flow.stage);
-  const stageRunInput: SessionStageRunInput = {
-    stage: flow.stage,
-    skillContent: session.prepared?.content ?? "",
-    upstream,
-    draft: flow.draft,
-    shotCount: flow.shotCount,
-    durationSeconds: flow.durationSeconds,
-    materials: flow.materials,
-    llmModelId: session.llmModelId,
-    skillSelected: Boolean(session.selectedSkillId),
-  };
-  const stageBlockers = resolveSessionStageBlockers(stageRunInput);
-  // A run belongs to the stage it started on; its error and truncation mark must
-  // not sit over the next stage the user opened.
-  const resetStageRun = stageRun.reset;
+  const [mode, setMode] = useState<SessionMode>("chat");
+  const hasFlow = canOfferFlow(flow.template, flow.flow);
+  // A flow the user left (another Skill, a removed session) must not keep the
+  // workspace on screen; the chat it replaced is still there.
   useEffect(() => {
-    resetStageRun();
-  }, [flow.stage, resetStageRun]);
-  const requestSettingsSection = useUIStore((state) => state.requestSettingsSection);
+    if (mode === "flow" && !hasFlow) setMode("chat");
+  }, [hasFlow, mode]);
+  const requestSettingsSection = useUIStore(
+    (state) => state.requestSettingsSection,
+  );
   const [composer, setComposer] = useState("");
   const [showOriginal, setShowOriginal] = useState(false);
   const [showMaterials, setShowMaterials] = useState(false);
@@ -120,13 +104,16 @@ export function PromptSessionWorkbench() {
   const [historyQuery, setHistoryQuery] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
-  const [materialTab, setMaterialTab] = useState<"terms" | "references">("terms");
+  const [materialTab, setMaterialTab] = useState<"terms" | "references">(
+    "terms",
+  );
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const localSelected = session.llmModelId === session.localModelId;
   const localRunning = engine.status?.phase === "running";
   const localStarting = engine.status?.phase === "starting" || engine.busy;
   const localBlocked = localSelected && !localRunning;
-  const canSend = session.canSend(composer) && !session.overBudget && !localBlocked;
+  const canSend =
+    session.canSend(composer) && !session.overBudget && !localBlocked;
   const localStatusLabel = localRunning
     ? t("session.localEngine.running")
     : localStarting
@@ -140,16 +127,25 @@ export function PromptSessionWorkbench() {
     ...(localBlocked ? [t("session.blocker.localEngine")] : []),
     ...(session.overBudget ? [t("session.blocker.budget")] : []),
   ];
-  const activeTerms = materials.terms.filter((term) => term.state !== "excluded");
-  const budgetUsed = Math.max(0, session.budget.total - session.budget.outputReserve);
+  const activeTerms = materials.terms.filter(
+    (term) => term.state !== "excluded",
+  );
+  const budgetUsed = Math.max(
+    0,
+    session.budget.total - session.budget.outputReserve,
+  );
   const budgetPct = Math.min(
     100,
     Math.round((session.budget.total / session.budget.contextTokens) * 100),
   );
-  const budgetFree = Math.max(0, session.budget.contextTokens - session.budget.total);
-  const streamFirst = session.firstTokenMs !== null
-    ? `${(session.firstTokenMs / 1000).toFixed(2)}s`
-    : "—";
+  const budgetFree = Math.max(
+    0,
+    session.budget.contextTokens - session.budget.total,
+  );
+  const streamFirst =
+    session.firstTokenMs !== null
+      ? `${(session.firstTokenMs / 1000).toFixed(2)}s`
+      : "—";
   const streamSpeed = session.streamStats?.tokensPerSecond
     ? session.streamStats.tokensPerSecond.toFixed(1)
     : "—";
@@ -212,19 +208,34 @@ export function PromptSessionWorkbench() {
     await session.installSkill();
   }
 
+  // Entering the flow creates it from the Skill template when nothing is stored;
+  // leaving it only changes the surface, so drafts and the chat stay where they
+  // are. A stored flow always wins over the template.
+  function switchMode(next: SessionMode): void {
+    if (next === "flow" && !flow.flow && flow.template) {
+      flow.createFromTemplate(flow.template);
+    }
+    setMode(next);
+  }
+
   // An unattached draft is the only flow a new session would drop; a saved
   // session keeps its own row, so it starts without asking.
   async function beginNewSession(): Promise<void> {
     await startNewSessionWithGuard({
-      flow: flow.flow,
       activeSessionId: session.activeSessionId,
+      draftHasContent: promptFlowHasContent(flow.flow),
       flushFlow: flow.flush,
       confirmDiscard: () =>
         requestConfirmation({
           message: t("session.flow.discardDraft"),
           variant: "destructive",
         }),
-      resetDraft: flow.resetDraft,
+      // The draft starts over from its own template, which clears the versions
+      // the user confirmed to drop. A draft without a template holds no work.
+      discardDraft: () => {
+        const template = flow.template ?? flow.flow?.template;
+        if (template) flow.createFromTemplate(template);
+      },
       startNewSession: session.startNewSession,
     });
   }
@@ -241,7 +252,8 @@ export function PromptSessionWorkbench() {
     const query = historyQuery.trim().toLowerCase();
     if (!query) return true;
     const skillName =
-      session.skills.find((skill) => skill.id === entry.skillPackId)?.name ?? entry.skillPackId;
+      session.skills.find((skill) => skill.id === entry.skillPackId)?.name ??
+      entry.skillPackId;
     return (
       entry.title.toLowerCase().includes(query) ||
       skillName.toLowerCase().includes(query)
@@ -252,23 +264,38 @@ export function PromptSessionWorkbench() {
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          <ClapperboardIcon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <ClapperboardIcon
+            className="h-5 w-5 shrink-0 text-primary"
+            aria-hidden="true"
+          />
           <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold">{t("session.title")}</h1>
+            <h1 className="truncate text-sm font-semibold">
+              {t("session.title")}
+            </h1>
             <p className="truncate text-[11px] text-muted-foreground">
               {session.sessionTitle || t("session.skillFlowHint")}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <SessionModeTabs
+            mode={mode}
+            hasFlow={hasFlow}
+            onModeChange={switchMode}
+          />
           <Select
             value={session.selectedSkillId}
             onChange={(id) => void switchSkill(id)}
-            options={session.skills.map((skill) => ({ value: skill.id, label: skill.name }))}
+            options={session.skills.map((skill) => ({
+              value: skill.id,
+              label: skill.name,
+            }))}
             placeholder={t("session.noSkill")}
             ariaLabel={t("session.skill")}
             presentation="compact"
-            disabled={session.running || session.skills.length === 0}
+            disabled={
+              session.running || session.skills.length === 0 || mode === "flow"
+            }
           />
           <Select
             value={session.llmModelId}
@@ -307,7 +334,10 @@ export function PromptSessionWorkbench() {
             data-testid="session-install-skill"
           >
             {session.installingSkill ? (
-              <LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircleIcon
+                className="h-3.5 w-3.5 animate-spin"
+                aria-hidden="true"
+              />
             ) : (
               <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
@@ -323,7 +353,12 @@ export function PromptSessionWorkbench() {
             <Settings2Icon className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
           {session.running && (
-            <Button size="sm" variant="secondary" disabled data-testid="session-stop">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled
+              data-testid="session-stop"
+            >
               <SquareIcon className="h-3.5 w-3.5" aria-hidden="true" />
               {t("session.thinking")}
             </Button>
@@ -335,7 +370,11 @@ export function PromptSessionWorkbench() {
         <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/20 px-4 py-1.5 text-[11px]">
           <span className="font-medium">{t("session.localEngine.label")}</span>
           <span
-            className={localRunning ? "text-emerald-600 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}
+            className={
+              localRunning
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-amber-700 dark:text-amber-400"
+            }
             data-testid="session-local-engine-status"
           >
             {localStatusLabel}
@@ -349,7 +388,10 @@ export function PromptSessionWorkbench() {
               data-testid="session-local-engine-start"
             >
               {localStarting ? (
-                <LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <LoaderCircleIcon
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
@@ -357,20 +399,30 @@ export function PromptSessionWorkbench() {
             </Button>
           )}
           {engine.status?.kvPoolTokens && (
-            <span className="text-muted-foreground" data-testid="session-kv-pool">
+            <span
+              className="text-muted-foreground"
+              data-testid="session-kv-pool"
+            >
               {t("session.kvPool", {
                 pool: engine.status.kvPoolTokens,
-                requested: engine.status.kvPoolRequestedTokens ?? engine.status.kvPoolTokens,
+                requested:
+                  engine.status.kvPoolRequestedTokens ??
+                  engine.status.kvPoolTokens,
               })}
             </span>
           )}
           {engine.error && (
-            <span className="text-destructive" data-testid="session-local-engine-error">
+            <span
+              className="text-destructive"
+              data-testid="session-local-engine-error"
+            >
               {engine.error}
             </span>
           )}
           {session.chatModels.length <= 1 && (
-            <span className="text-muted-foreground">{t("session.onlyLocalModel")}</span>
+            <span className="text-muted-foreground">
+              {t("session.onlyLocalModel")}
+            </span>
           )}
         </div>
       )}
@@ -422,7 +474,9 @@ export function PromptSessionWorkbench() {
                 </Button>
               </>
             ) : (
-              <p className="mt-2 text-[11px] text-muted-foreground">{t("session.noSkill")}</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {t("session.noSkill")}
+              </p>
             )}
           </section>
 
@@ -481,7 +535,9 @@ export function PromptSessionWorkbench() {
                     className="flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[11px] text-primary"
                     data-testid={`session-material-reference-${item.id}`}
                   >
-                    <span className="min-w-0 flex-1 truncate">{item.nameZh}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {item.nameZh}
+                    </span>
                     <button
                       type="button"
                       aria-label={`${t("session.materials.removeReference")} ${item.nameZh}`}
@@ -505,7 +561,10 @@ export function PromptSessionWorkbench() {
               {t("session.materials.open")}
             </Button>
             {materials.error && (
-              <p className="mt-2 text-[11px] text-destructive" data-testid="session-materials-error">
+              <p
+                className="mt-2 text-[11px] text-destructive"
+                data-testid="session-materials-error"
+              >
                 {materials.error}
               </p>
             )}
@@ -513,56 +572,6 @@ export function PromptSessionWorkbench() {
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <SessionFlowStrip
-            flow={flow.flow}
-            stage={flow.stage}
-            onStageChange={flow.setStage}
-          />
-          <SessionStageCard
-            stage={flow.stage}
-            draft={stageRun.running ? stageRun.draftText : flow.draft}
-            upstream={upstream}
-            versions={flow.versions}
-            blockers={stageBlockers}
-            durationSeconds={flow.durationSeconds}
-            materials={flow.materials}
-            running={stageRun.running}
-            saving={flow.saving}
-            error={stageRun.error}
-            loadFailed={flow.loadFailed}
-            stats={stageRun.stats}
-            onDraftChange={flow.setDraft}
-            onGenerate={() =>
-              void (async () => {
-                let skillContent = stageRunInput.skillContent;
-                if (!skillContent.trim()) {
-                  const prepared = await session.prepareForStage(
-                    buildSessionStageUserMessage(stageRunInput),
-                  );
-                  if (!prepared) return;
-                  skillContent = prepared.content;
-                }
-                await stageRun.run({ ...stageRunInput, skillContent }, async (result) => {
-                  const completion = planStageCompletion(result);
-                  // A canceled run keeps its streamed text as a draft; it never
-                  // writes a version the model did not finish.
-                  if (completion.action === "keep-draft") {
-                    flow.setDraft(completion.draft);
-                    return;
-                  }
-                  await flow.saveVersion(completion.text, completion.run);
-                });
-              })()
-            }
-            onCancel={() => void stageRun.cancel()}
-            onSave={() => void flow.saveVersion()}
-            onLoadVersion={flow.loadVersionToDraft}
-            onDurationChange={flow.setDurationSeconds}
-            onMaterialMode={flow.setMaterialMode}
-            onFillSlot={(kind, index) => void flow.fillMaterialSlot(kind, index)}
-            onClearSlot={flow.clearMaterialSlot}
-            onReset={() => void flow.resetFlow()}
-          />
           {flow.error && !flow.loadFailed && (
             <p
               className="border-b border-border bg-destructive/10 px-4 py-1 text-[11px] text-destructive"
@@ -571,141 +580,227 @@ export function PromptSessionWorkbench() {
               {t(sessionFlowErrorKey(flow.error))}
             </p>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto p-4" data-testid="session-messages">
-            {session.plan && (
+          {mode === "flow" && hasFlow ? (
+            <SessionFlowWorkspace
+              flow={flow.flow}
+              template={flow.template}
+              step={flow.step}
+              stepId={flow.stepId}
+              draft={flow.draft}
+              versions={flow.versions(flow.stepId)}
+              settings={flow.settings(flow.stepId)}
+              loadFailed={flow.loadFailed}
+              saving={flow.saving}
+              llmModelId={session.llmModelId}
+              skillContent={session.prepared?.content ?? ""}
+              skillSelected={Boolean(session.selectedSkillId)}
+              materialsText={materials.materialsText}
+              contextTokens={session.budget.contextTokens}
+              prepareSkill={(userMessage) =>
+                session.prepareForStage(userMessage)
+              }
+              onSelectStep={flow.setStep}
+              onDraftChange={flow.setDraft}
+              onLoadVersion={flow.loadVersionToDraft}
+              onSave={flow.saveVersion}
+              onSkip={flow.skipStep}
+              onUnskip={flow.unskipStep}
+              onSettingsChange={(patch) => {
+                if (!flow.stepId) return;
+                flow.setStepSettings(flow.stepId, patch);
+              }}
+              onReset={() => void flow.reset()}
+              onFinish={() => setMode("chat")}
+            />
+          ) : (
+            <>
               <div
-                className="mx-auto mb-3 max-w-3xl rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-[11px] text-primary"
-                data-testid="session-skill-plan"
+                className="min-h-0 flex-1 overflow-y-auto p-4"
+                data-testid="session-messages"
               >
-                {session.plan}
-              </div>
-            )}
-            {session.messages.length === 0 ? (
-              <div className="mx-auto max-w-2xl rounded-lg border border-dashed border-border/60 p-6 text-center">
-                <p className="text-sm font-medium">{t("session.emptyChat")}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {t("session.emptyChatHint")}
-                </p>
-              </div>
-            ) : (
-              <div className="mx-auto max-w-3xl space-y-3">
-                {session.messages.map((message) => (
+                {session.plan && (
                   <div
-                    key={message.id}
-                    className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
-                    data-testid={`session-message-${message.role}`}
+                    className="mx-auto mb-3 max-w-3xl rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-[11px] text-primary"
+                    data-testid="session-skill-plan"
                   >
-                    <div
-                      className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${
-                        message.role === "user"
-                          ? "whitespace-pre-wrap bg-primary text-primary-foreground"
-                          : "border border-border/60 bg-muted/20"
-                      }`}
-                    >
-                      {message.role === "user" ? (
-                        <span data-testid="session-message-text">{message.text}</span>
-                      ) : (
-                        <div data-testid="session-message-text" className="min-w-0">
-                          <AgentConversationMarkdown content={message.text} />
-                        </div>
-                      )}
-                      {message.role === "assistant" && session.truncatedMessageIds[message.id] && (
-                        <div
-                          className="mt-2 flex flex-wrap items-center gap-2"
-                          data-testid="session-truncated"
-                        >
-                          <span className="text-[10px] text-amber-700 dark:text-amber-400">
-                            {t("session.truncated")}
-                          </span>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 px-2 py-1 text-[10px] text-amber-700 transition-colors hover:bg-amber-500/10 disabled:opacity-60 dark:text-amber-400"
-                            onClick={() => void session.sendMessage(t("session.continuePrompt"))}
-                            disabled={session.running || session.overBudget || localBlocked}
-                            data-testid="session-continue"
-                          >
-                            <PlayIcon className="h-3 w-3" aria-hidden="true" />
-                            {t("session.continue")}
-                          </button>
-                        </div>
-                      )}
-                      {message.role === "assistant" && message.text.trim() && (
-                        <div className="mt-2 flex justify-end">
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1 rounded-md border border-border/60 px-2 py-1 text-[10px] text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
-                            onClick={() => void session.saveMessageAsPrompt(message)}
-                            disabled={session.savingMessageId === message.id || Boolean(session.savedPromptIds[message.id])}
-                            data-testid="session-save-message"
-                          >
-                            {session.savedPromptIds[message.id] ? (
-                              <CheckIcon className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                            ) : (
-                              <SaveIcon className="h-3 w-3" aria-hidden="true" />
-                            )}
-                            {session.savedPromptIds[message.id]
-                              ? t("session.saved")
-                              : session.savingMessageId === message.id
-                                ? t("session.saving")
-                                : t("session.saveToPrompt")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    {session.plan}
                   </div>
-                ))}
-                {(session.running || session.routing) && (
-                  <p className="text-[11px] text-muted-foreground" data-testid="session-thinking">
-                    {session.routing ? t("session.routing") : t("session.thinking")}
+                )}
+                {session.messages.length === 0 ? (
+                  <div className="mx-auto max-w-2xl rounded-lg border border-dashed border-border/60 p-6 text-center">
+                    <p className="text-sm font-medium">
+                      {t("session.emptyChat")}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {t("session.emptyChatHint")}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mx-auto max-w-3xl space-y-3">
+                    {session.messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                        data-testid={`session-message-${message.role}`}
+                      >
+                        <div
+                          className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                            message.role === "user"
+                              ? "whitespace-pre-wrap bg-primary text-primary-foreground"
+                              : "border border-border/60 bg-muted/20"
+                          }`}
+                        >
+                          {message.role === "user" ? (
+                            <span data-testid="session-message-text">
+                              {message.text}
+                            </span>
+                          ) : (
+                            <div
+                              data-testid="session-message-text"
+                              className="min-w-0"
+                            >
+                              <AgentConversationMarkdown
+                                content={message.text}
+                              />
+                            </div>
+                          )}
+                          {message.role === "assistant" &&
+                            session.truncatedMessageIds[message.id] && (
+                              <div
+                                className="mt-2 flex flex-wrap items-center gap-2"
+                                data-testid="session-truncated"
+                              >
+                                <span className="text-[10px] text-amber-700 dark:text-amber-400">
+                                  {t("session.truncated")}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 px-2 py-1 text-[10px] text-amber-700 transition-colors hover:bg-amber-500/10 disabled:opacity-60 dark:text-amber-400"
+                                  onClick={() =>
+                                    void session.sendMessage(
+                                      t("session.continuePrompt"),
+                                    )
+                                  }
+                                  disabled={
+                                    session.running ||
+                                    session.overBudget ||
+                                    localBlocked
+                                  }
+                                  data-testid="session-continue"
+                                >
+                                  <PlayIcon
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  {t("session.continue")}
+                                </button>
+                              </div>
+                            )}
+                          {message.role === "assistant" &&
+                            message.text.trim() && (
+                              <div className="mt-2 flex justify-end">
+                                <button
+                                  type="button"
+                                  className="inline-flex items-center gap-1 rounded-md border border-border/60 px-2 py-1 text-[10px] text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                                  onClick={() =>
+                                    void session.saveMessageAsPrompt(message)
+                                  }
+                                  disabled={
+                                    session.savingMessageId === message.id ||
+                                    Boolean(session.savedPromptIds[message.id])
+                                  }
+                                  data-testid="session-save-message"
+                                >
+                                  {session.savedPromptIds[message.id] ? (
+                                    <CheckIcon
+                                      className="h-3 w-3 text-emerald-600 dark:text-emerald-400"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <SaveIcon
+                                      className="h-3 w-3"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  {session.savedPromptIds[message.id]
+                                    ? t("session.saved")
+                                    : session.savingMessageId === message.id
+                                      ? t("session.saving")
+                                      : t("session.saveToPrompt")}
+                                </button>
+                              </div>
+                            )}
+                        </div>
+                      </div>
+                    ))}
+                    {(session.running || session.routing) && (
+                      <p
+                        className="text-[11px] text-muted-foreground"
+                        data-testid="session-thinking"
+                      >
+                        {session.routing
+                          ? t("session.routing")
+                          : t("session.thinking")}
+                      </p>
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-border p-3">
+                {session.error && (
+                  <p
+                    className="mb-2 text-xs text-destructive"
+                    data-testid="session-error"
+                  >
+                    {session.error}
                   </p>
                 )}
-                <div ref={messagesEndRef} />
+                <div className="mx-auto flex w-full max-w-3xl items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Textarea
+                      value={composer}
+                      onChange={(event) => setComposer(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" && !event.shiftKey) {
+                          event.preventDefault();
+                          void send();
+                        }
+                      }}
+                      placeholder={t("session.composerPlaceholder")}
+                      rows={2}
+                      disabled={session.running}
+                      data-testid="session-composer"
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => void send()}
+                    disabled={!canSend}
+                    title={blockerText.join(" · ") || undefined}
+                    data-testid="session-send"
+                  >
+                    <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("session.send")}
+                  </Button>
+                </div>
               </div>
-            )}
-          </div>
-
-          <div className="border-t border-border p-3">
-            {session.error && (
-              <p className="mb-2 text-xs text-destructive" data-testid="session-error">
-                {session.error}
-              </p>
-            )}
-            <div className="mx-auto flex w-full max-w-3xl items-end gap-2">
-              <div className="min-w-0 flex-1">
-                <Textarea
-                  value={composer}
-                  onChange={(event) => setComposer(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      event.preventDefault();
-                      void send();
-                    }
-                  }}
-                  placeholder={t("session.composerPlaceholder")}
-                  rows={2}
-                  disabled={session.running}
-                  data-testid="session-composer"
-                />
-              </div>
-              <Button
-                size="sm"
-                onClick={() => void send()}
-                disabled={!canSend}
-                title={blockerText.join(" · ") || undefined}
-                data-testid="session-send"
-              >
-                <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                {t("session.send")}
-              </Button>
-            </div>
-          </div>
+            </>
+          )}
         </main>
 
         <aside className="shrink-0 space-y-3 overflow-y-auto border-t border-border bg-muted/5 p-3 lg:w-[340px] lg:border-l lg:border-t-0">
-          <section className="rounded-xl border border-border/70 bg-card p-3 shadow-sm" data-testid="session-budget">
+          <section
+            className="rounded-xl border border-border/70 bg-card p-3 shadow-sm"
+            data-testid="session-budget"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-medium">
-                <GaugeIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                <GaugeIcon
+                  className="h-3.5 w-3.5 text-muted-foreground"
+                  aria-hidden="true"
+                />
                 {t("session.budgetTitle")}
               </div>
               <span
@@ -715,11 +810,15 @@ export function PromptSessionWorkbench() {
                     : "bg-primary/10 text-primary"
                 }`}
               >
-                {session.overBudget ? t("session.budgetOverBadge") : `${budgetPct}%`}
+                {session.overBudget
+                  ? t("session.budgetOverBadge")
+                  : `${budgetPct}%`}
               </span>
             </div>
             <div className="mt-3 flex items-baseline gap-1">
-              <span className="text-xl font-semibold tabular-nums">{budgetUsed}</span>
+              <span className="text-xl font-semibold tabular-nums">
+                {budgetUsed}
+              </span>
               <span className="text-[11px] text-muted-foreground">
                 / {session.budget.contextTokens} tokens
               </span>
@@ -727,23 +826,37 @@ export function PromptSessionWorkbench() {
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
               <div
                 className={`h-full ${
-                  session.overBudget ? "bg-destructive" : budgetPct > 85 ? "bg-amber-500" : "bg-primary"
+                  session.overBudget
+                    ? "bg-destructive"
+                    : budgetPct > 85
+                      ? "bg-amber-500"
+                      : "bg-primary"
                 }`}
                 style={{ width: `${budgetPct}%` }}
               />
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-1.5 text-[11px]">
               <div className="rounded-lg bg-muted/30 px-2 py-1.5">
-                <dt className="text-[10px] text-muted-foreground">{t("session.budgetPrompt")}</dt>
+                <dt className="text-[10px] text-muted-foreground">
+                  {t("session.budgetPrompt")}
+                </dt>
                 <dd className="font-medium tabular-nums">{budgetUsed}</dd>
               </div>
               <div className="rounded-lg bg-muted/30 px-2 py-1.5">
-                <dt className="text-[10px] text-muted-foreground">{t("session.budgetReserve")}</dt>
-                <dd className="font-medium tabular-nums">{session.budget.outputReserve}</dd>
+                <dt className="text-[10px] text-muted-foreground">
+                  {t("session.budgetReserve")}
+                </dt>
+                <dd className="font-medium tabular-nums">
+                  {session.budget.outputReserve}
+                </dd>
               </div>
               <div className="rounded-lg bg-muted/30 px-2 py-1.5">
-                <dt className="text-[10px] text-muted-foreground">{t("session.budgetFree")}</dt>
-                <dd className={`font-medium tabular-nums ${session.overBudget ? "text-destructive" : ""}`}>
+                <dt className="text-[10px] text-muted-foreground">
+                  {t("session.budgetFree")}
+                </dt>
+                <dd
+                  className={`font-medium tabular-nums ${session.overBudget ? "text-destructive" : ""}`}
+                >
                   {budgetFree}
                 </dd>
               </div>
@@ -756,7 +869,10 @@ export function PromptSessionWorkbench() {
               })}
             </p>
             {session.budget.hostKvActive && (
-              <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400" data-testid="session-host-kv">
+              <p
+                className="mt-2 text-[11px] text-amber-700 dark:text-amber-400"
+                data-testid="session-host-kv"
+              >
                 {t("session.hostKv", {
                   prompt: budgetUsed,
                   pool: session.budget.fastPoolTokens ?? 0,
@@ -764,7 +880,10 @@ export function PromptSessionWorkbench() {
               </p>
             )}
             {engine.status?.kvPoolDegraded && (
-              <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400" data-testid="session-kv-degraded">
+              <p
+                className="mt-2 text-[11px] text-amber-700 dark:text-amber-400"
+                data-testid="session-kv-degraded"
+              >
                 {t("session.kvPoolDegraded", {
                   pool: engine.status.kvPoolTokens ?? 0,
                   requested: engine.status.kvPoolRequestedTokens ?? 0,
@@ -772,14 +891,22 @@ export function PromptSessionWorkbench() {
               </p>
             )}
             {session.overBudget && (
-              <p className="mt-2 text-[11px] text-destructive">{t("session.budgetOver")}</p>
+              <p className="mt-2 text-[11px] text-destructive">
+                {t("session.budgetOver")}
+              </p>
             )}
           </section>
 
-          <section className="rounded-xl border border-border/70 bg-card p-3 shadow-sm" data-testid="session-skill-route">
+          <section
+            className="rounded-xl border border-border/70 bg-card p-3 shadow-sm"
+            data-testid="session-skill-route"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-medium">
-                <RouteIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                <RouteIcon
+                  className="h-3.5 w-3.5 text-muted-foreground"
+                  aria-hidden="true"
+                />
                 {t("session.routeTitle")}
               </div>
               {session.prepared && (
@@ -799,7 +926,10 @@ export function PromptSessionWorkbench() {
             {session.prepared ? (
               <>
                 <div className="mt-2 flex items-center gap-2 rounded-lg bg-muted/30 px-2 py-1.5">
-                  <FileTextIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <FileTextIcon
+                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <span className="min-w-0 flex-1 truncate text-[11px]">
                     {session.skillFile?.path ?? ""}
                   </span>
@@ -814,31 +944,47 @@ export function PromptSessionWorkbench() {
                 )}
               </>
             ) : (
-              <p className="mt-2 text-[11px] text-muted-foreground">{t("session.routeEmpty")}</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {t("session.routeEmpty")}
+              </p>
             )}
           </section>
 
-          <section className="rounded-xl border border-border/70 bg-card p-3 shadow-sm" data-testid="session-stream-stats">
+          <section
+            className="rounded-xl border border-border/70 bg-card p-3 shadow-sm"
+            data-testid="session-stream-stats"
+          >
             <div className="flex items-center gap-1.5 text-xs font-medium">
-              <ZapIcon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <ZapIcon
+                className="h-3.5 w-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
               {t("session.streamTitle")}
             </div>
             <dl className="mt-2 grid grid-cols-3 gap-1.5 text-[11px]">
               <div>
-                <dt className="text-[10px] text-muted-foreground">{t("session.streamFirstToken")}</dt>
+                <dt className="text-[10px] text-muted-foreground">
+                  {t("session.streamFirstToken")}
+                </dt>
                 <dd className="font-medium tabular-nums">{streamFirst}</dd>
               </div>
               <div>
-                <dt className="text-[10px] text-muted-foreground">{t("session.tokensPerSecond")}</dt>
+                <dt className="text-[10px] text-muted-foreground">
+                  {t("session.tokensPerSecond")}
+                </dt>
                 <dd className="font-medium tabular-nums">{streamSpeed}</dd>
               </div>
               <div>
-                <dt className="text-[10px] text-muted-foreground">{t("session.outputTokens")}</dt>
+                <dt className="text-[10px] text-muted-foreground">
+                  {t("session.outputTokens")}
+                </dt>
                 <dd className="font-medium tabular-nums">{streamOutput}</dd>
               </div>
             </dl>
             {session.running && (
-              <p className="mt-2 text-[11px] text-muted-foreground">{t("session.generating")}</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {t("session.generating")}
+              </p>
             )}
           </section>
         </aside>
@@ -853,8 +999,13 @@ export function PromptSessionWorkbench() {
         contentClassName="min-h-0 overflow-hidden p-3"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground" data-testid="session-material-token-count">
-              {t("session.materials.summary", { tokens: materials.materialTokens })}
+            <span
+              className="text-[11px] text-muted-foreground"
+              data-testid="session-material-token-count"
+            >
+              {t("session.materials.summary", {
+                tokens: materials.materialTokens,
+              })}
             </span>
             <Button size="sm" onClick={() => setShowMaterials(false)}>
               {t("session.materials.done")}
@@ -891,14 +1042,18 @@ export function PromptSessionWorkbench() {
                 >
                   {t(labelKey)}
                   <span className="ml-1.5 tabular-nums opacity-70">
-                    {value === "terms" ? materials.usableTermCount : materials.referenceIds.length}
+                    {value === "terms"
+                      ? materials.usableTermCount
+                      : materials.referenceIds.length}
                   </span>
                 </button>
               );
             })}
           </div>
           {materials.error && (
-            <p className="shrink-0 text-[11px] text-destructive">{materials.error}</p>
+            <p className="shrink-0 text-[11px] text-destructive">
+              {materials.error}
+            </p>
           )}
           <div className="min-h-0 flex-1">
             {materialTab === "terms" ? (
@@ -923,9 +1078,15 @@ export function PromptSessionWorkbench() {
                     data-testid="session-import-references"
                   >
                     {materials.importingReferences ? (
-                      <LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <LoaderCircleIcon
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <FolderPlusIcon
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
                     )}
                     {materials.importingReferences
                       ? t("session.importingReferences")
@@ -979,40 +1140,55 @@ export function PromptSessionWorkbench() {
             variant="outlined"
           />
           {session.historyLoading && (
-            <p className="text-[11px] text-muted-foreground">{t("common.loading")}</p>
+            <p className="text-[11px] text-muted-foreground">
+              {t("common.loading")}
+            </p>
           )}
           {session.historyError && (
-            <p className="text-[11px] text-destructive">{session.historyError}</p>
+            <p className="text-[11px] text-destructive">
+              {session.historyError}
+            </p>
           )}
           {session.historyNotice && (
-            <p className="text-[11px] text-muted-foreground">{session.historyNotice}</p>
+            <p className="text-[11px] text-muted-foreground">
+              {session.historyNotice}
+            </p>
           )}
           {session.history.length === 0 && !session.historyLoading ? (
-            <p className="text-[11px] text-muted-foreground">{t("session.historyEmpty")}</p>
+            <p className="text-[11px] text-muted-foreground">
+              {t("session.historyEmpty")}
+            </p>
           ) : historyMatches.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">{t("session.noHistoryMatch")}</p>
+            <p className="text-[11px] text-muted-foreground">
+              {t("session.noHistoryMatch")}
+            </p>
           ) : (
             <ul className="space-y-1.5">
               {historyMatches.map((entry) => {
                 const skillName =
-                  session.skills.find((skill) => skill.id === entry.skillPackId)?.name ??
-                  entry.skillPackId;
+                  session.skills.find((skill) => skill.id === entry.skillPackId)
+                    ?.name ?? entry.skillPackId;
                 const active = entry.id === session.activeSessionId;
                 const renaming = renamingId === entry.id;
                 return (
                   <li
                     key={entry.id}
                     className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${
-                      active ? "border-primary/50 bg-primary/5" : "border-border/70"
+                      active
+                        ? "border-primary/50 bg-primary/5"
+                        : "border-border/70"
                     }`}
                   >
                     {renaming ? (
                       <div className="flex min-w-0 flex-1 items-center gap-1">
                         <Input
                           value={renameValue}
-                          onChange={(event) => setRenameValue(event.target.value)}
+                          onChange={(event) =>
+                            setRenameValue(event.target.value)
+                          }
                           onKeyDown={(event) => {
-                            if (event.key === "Enter") void commitRename(entry.id);
+                            if (event.key === "Enter")
+                              void commitRename(entry.id);
                             if (event.key === "Escape") setRenamingId(null);
                           }}
                           aria-label={t("session.renameSession")}
@@ -1026,7 +1202,10 @@ export function PromptSessionWorkbench() {
                           aria-label={t("common.save")}
                           onClick={() => void commitRename(entry.id)}
                         >
-                          <CheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <CheckIcon
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
                         </button>
                         <button
                           type="button"
@@ -1046,10 +1225,15 @@ export function PromptSessionWorkbench() {
                           setShowHistory(false);
                         }}
                       >
-                        <p className="truncate text-xs font-medium">{entry.title}</p>
+                        <p className="truncate text-xs font-medium">
+                          {entry.title}
+                        </p>
                         <p className="truncate text-[10px] text-muted-foreground">
-                          {skillName} · {t("session.messageCount", { count: entry.messageCount })} ·{" "}
-                          {new Date(entry.updatedAt).toLocaleString()}
+                          {skillName} ·{" "}
+                          {t("session.messageCount", {
+                            count: entry.messageCount,
+                          })}{" "}
+                          · {new Date(entry.updatedAt).toLocaleString()}
                         </p>
                       </button>
                     )}
@@ -1065,7 +1249,10 @@ export function PromptSessionWorkbench() {
                           }}
                           data-testid={`session-rename-${entry.id}`}
                         >
-                          <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <PencilIcon
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
                         </button>
                         <button
                           type="button"
@@ -1074,16 +1261,24 @@ export function PromptSessionWorkbench() {
                           onClick={() => void session.exportSession(entry.id)}
                           data-testid={`session-export-${entry.id}`}
                         >
-                          <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <DownloadIcon
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
                         </button>
                         <button
                           type="button"
                           className="shrink-0 rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           aria-label={t("session.deleteSessionTitle")}
-                          onClick={() => void removeSession(entry.id, entry.title)}
+                          onClick={() =>
+                            void removeSession(entry.id, entry.title)
+                          }
                           data-testid={`session-delete-${entry.id}`}
                         >
-                          <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash2Icon
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
                         </button>
                       </>
                     )}
@@ -1101,7 +1296,10 @@ export function PromptSessionWorkbench() {
         title={t("session.viewOriginal")}
         size="lg"
       >
-        <div className="max-h-[70vh] overflow-y-auto" data-testid="session-original">
+        <div
+          className="max-h-[70vh] overflow-y-auto"
+          data-testid="session-original"
+        >
           {session.prepared ? (
             <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed">
               {session.prepared.content}
@@ -1111,7 +1309,9 @@ export function PromptSessionWorkbench() {
               {(session.card?.files ?? []).map((file) => (
                 <li key={file.path} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate">{file.path}</span>
-                  <span className="shrink-0 text-muted-foreground">{file.tokens}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {file.tokens}
+                  </span>
                 </li>
               ))}
             </ul>

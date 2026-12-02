@@ -4827,8 +4827,30 @@
   },
   "session": {
     "title": "Sitzung",
+    "mode": {
+      "label": "Sitzungsmodus",
+      "chat": "Chat",
+      "flow": "Produktion"
+    },
     "flow": {
       "title": "Einzelunit-Flow",
+      "steps": "Ablaufschritte",
+      "step": {
+        "done": "Fertig",
+        "next": "Als Nächstes",
+        "stale": "Vorgänger aktualisiert",
+        "empty": "Nicht begonnen",
+        "skipped": "Übersprungen"
+      },
+      "stepStatus": "{{step}} — {{status}}",
+      "optional": "Optional",
+      "skip": "Schritt überspringen",
+      "unskip": "Schritt wiederherstellen",
+      "finish": "Zurück zum Chat",
+      "finishHint": "Jeder Schritt hat Text. Die Versionen sind gespeichert.",
+      "templateMissing": "Dieser Skill deklariert keinen Ablauf.",
+      "templateInvalid": "Der Skill-Ablauf konnte nicht gelesen werden.",
+      "emptyStep": "Wähle einen Schritt zum Starten.",
       "stage": {
         "outline": "Gliederung",
         "script": "Skript",
@@ -4849,6 +4871,8 @@
       "history": "Versionen",
       "nextAction": "Nächster Schritt",
       "blocker": {
+        "dependency": "Ein früherer Schritt hat noch keinen Text.",
+        "dependencyMissing": "Ein früherer Schritt hat noch keinen Text: {{steps}}",
         "model": "Wähle ein Textmodell.",
         "skill": "Wähle einen Skill.",
         "upstream": "Die vorherige Stufe hat noch keinen Text.",
@@ -4869,6 +4893,7 @@
       "runMetaTruncatedModel": "{{model}} · Gekürzt",
       "truncated": "Gekürzt",
       "error": {
+        "unitImage": "Das Bild konnte nicht gespeichert werden.",
         "generic": "Der Stufenablauf ist fehlgeschlagen. Versuche es erneut oder lade den Ablauf neu.",
         "overBudget": "Diese Stufe passt nicht in das Kontextfenster. Kürze den Skill oder das Material oder nutze ein größeres Modell.",
         "emptyStage": "Diese Stufe hat noch keinen Text. Schreibe oder generiere sie zuerst.",
@@ -4879,6 +4904,7 @@
         "runSnapshot": "Der Ausführungsdatensatz ist ungültig. Generiere die Stufe erneut."
       },
       "unit": {
+        "shotCount": "Shots",
         "duration": "Länge (Sekunden)",
         "modeLabel": "Materialtyp",
         "mode": {

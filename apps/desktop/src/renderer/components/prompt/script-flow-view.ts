@@ -25,29 +25,23 @@ export function scriptStageStatus(
  * A stage can be written once its immediate upstream exists. Revising a stage
  * that already has text is always allowed.
  */
-export function canSaveStage(flow: PromptScriptFlow, stage: PromptScriptStage): boolean {
+export function canSaveStage(
+  flow: PromptScriptFlow,
+  stage: PromptScriptStage,
+): boolean {
   const index = SCRIPT_STAGE_ORDER.indexOf(stage);
   if (index < 0) return false;
   if (currentScriptVersion(flow, stage)) return true;
   if (index === 0) return true;
-  return currentScriptVersion(flow, SCRIPT_STAGE_ORDER[index - 1]) !== undefined;
+  return (
+    currentScriptVersion(flow, SCRIPT_STAGE_ORDER[index - 1]) !== undefined
+  );
 }
 
 /**
- * The text a stage builds on: the latest version of the stage immediately
- * before it. The outline and an unread flow have no upstream, so they return an
- * empty string rather than blocking the run on text nobody can supply.
+ * A unit's material branch is copied before it reaches a version record, so an
+ * editor cannot mutate the flow held in state through a shared slot.
  */
-export function previousStageText(
-  flow: PromptScriptFlow | null,
-  stage: PromptScriptStage,
-): string {
-  if (!flow) return "";
-  const index = SCRIPT_STAGE_ORDER.indexOf(stage);
-  if (index <= 0) return "";
-  return currentScriptVersion(flow, SCRIPT_STAGE_ORDER[index - 1])?.text ?? "";
-}
-
 function copyMaterials(materials: PromptUnitMaterials): PromptUnitMaterials {
   return { ...materials, slots: materials.slots.map((slot) => ({ ...slot })) };
 }
@@ -60,7 +54,9 @@ function copyVersion(version: PromptScriptVersion): PromptScriptVersion {
   return {
     ...version,
     ...(version.basedOn ? { basedOn: { ...version.basedOn } } : {}),
-    ...(version.materials ? { materials: copyMaterials(version.materials) } : {}),
+    ...(version.materials
+      ? { materials: copyMaterials(version.materials) }
+      : {}),
     ...(version.run ? { run: { ...version.run } } : {}),
   };
 }

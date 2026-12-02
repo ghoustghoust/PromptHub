@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { SCRIPT_STAGE_ORDER } from "@prompthub/core/prompt-script-flow";
 import de from "../../../src/renderer/i18n/locales/de.json";
 import en from "../../../src/renderer/i18n/locales/en.json";
 import es from "../../../src/renderer/i18n/locales/es.json";
@@ -10,12 +9,22 @@ import ja from "../../../src/renderer/i18n/locales/ja.json";
 import zhTW from "../../../src/renderer/i18n/locales/zh-TW.json";
 import zh from "../../../src/renderer/i18n/locales/zh.json";
 
-const LOCALES: Record<string, unknown> = { en, zh, "zh-TW": zhTW, ja, fr, de, es };
+const LOCALES: Record<string, unknown> = {
+  en,
+  zh,
+  "zh-TW": zhTW,
+  ja,
+  fr,
+  de,
+  es,
+};
 
-/** Files that render the single-unit flow surface. */
+/** Files that render the dual-mode session and its N-step flow surface. */
 const FLOW_FILES = [
-  "src/renderer/components/prompt/SessionFlowStrip.tsx",
-  "src/renderer/components/prompt/SessionStageCard.tsx",
+  "src/renderer/components/prompt/SessionModeTabs.tsx",
+  "src/renderer/components/prompt/SessionFlowStepRail.tsx",
+  "src/renderer/components/prompt/SessionFlowStepCard.tsx",
+  "src/renderer/components/prompt/SessionFlowWorkspace.tsx",
   "src/renderer/components/prompt/SessionUnitMaterials.tsx",
   "src/renderer/components/prompt/PromptSessionWorkbench.tsx",
 ];
@@ -25,9 +34,14 @@ const FLOW_FILES = [
  * entry here fails the scan instead of silently skipping its keys.
  */
 const TEMPLATE_VALUES: Record<string, readonly string[]> = {
-  "session.flow.stage.": SCRIPT_STAGE_ORDER,
-  "session.flow.status.": ["done", "next", "stale", "empty"],
-  "session.flow.blocker.": ["model", "skill", "upstream", "duration", "materials"],
+  "session.flow.step.": ["done", "next", "stale", "empty", "skipped"],
+  "session.flow.blocker.": [
+    "model",
+    "skill",
+    "dependency",
+    "duration",
+    "materials",
+  ],
   "session.flow.unit.mode.": ["text", "firstFrame", "firstLast", "references"],
   "session.flow.unit.slot.": ["firstFrame", "lastFrame", "reference"],
 };
@@ -61,7 +75,9 @@ function templateKeys(source: string): string[] {
     const prefix = withoutExpressions.slice(0, withoutExpressions.indexOf("*"));
     const values = TEMPLATE_VALUES[prefix];
     if (!values) {
-      throw new Error(`No expansion table for dynamic i18n key ${withoutExpressions}`);
+      throw new Error(
+        `No expansion table for dynamic i18n key ${withoutExpressions}`,
+      );
     }
     for (const value of values) keys.push(`${prefix}${value}`);
   }
@@ -72,7 +88,8 @@ function usedKeys(): string[] {
   const keys = new Set<string>();
   for (const file of FLOW_FILES) {
     const source = readComponent(file);
-    for (const key of [...literalKeys(source), ...templateKeys(source)]) keys.add(key);
+    for (const key of [...literalKeys(source), ...templateKeys(source)])
+      keys.add(key);
   }
   return [...keys].sort();
 }
@@ -91,14 +108,16 @@ function lookup(locale: unknown, key: string): unknown {
 
 function leafKeys(value: unknown, prefix: string): string[] {
   if (value === null || typeof value !== "object") return [prefix];
-  return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
-    leafKeys(child, prefix ? `${prefix}.${key}` : key),
+  return Object.entries(value as Record<string, unknown>).flatMap(
+    ([key, child]) => leafKeys(child, prefix ? `${prefix}.${key}` : key),
   );
 }
 
 /** Sorted, de-duplicated `{{name}}` placeholders in one message. */
 function placeholders(text: string): string[] {
-  const names = [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((match) => match[1]);
+  const names = [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(
+    (match) => match[1],
+  );
   return [...new Set(names)].sort();
 }
 
@@ -111,7 +130,9 @@ function placeholderMap(locale: unknown): Map<string, string[]> {
       return;
     }
     if (value === null || typeof value !== "object") return;
-    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    for (const [key, child] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
       walk(child, `${prefix}.${key}`);
     }
   };
@@ -124,23 +145,30 @@ describe("session flow locales", () => {
     const keys = usedKeys();
     // The scan only means something if it found the surface it is checking.
     expect(keys).toContain("session.flow.saving");
-    expect(keys).toContain("session.flow.stage.unit");
+    expect(keys).toContain("session.flow.step.done");
 
     const missing: string[] = [];
     for (const [locale, messages] of Object.entries(LOCALES)) {
       for (const key of keys) {
         const text = lookup(messages, key);
-        if (typeof text !== "string" || !text.trim()) missing.push(`${locale}: ${key}`);
+        if (typeof text !== "string" || !text.trim())
+          missing.push(`${locale}: ${key}`);
       }
     }
     expect(missing).toEqual([]);
   });
 
   it("keeps the session.flow subtree identical across locales", () => {
-    const reference = leafKeys(lookup(en, "session.flow"), "session.flow").sort();
+    const reference = leafKeys(
+      lookup(en, "session.flow"),
+      "session.flow",
+    ).sort();
     const drift: string[] = [];
     for (const [locale, messages] of Object.entries(LOCALES)) {
-      const current = leafKeys(lookup(messages, "session.flow"), "session.flow").sort();
+      const current = leafKeys(
+        lookup(messages, "session.flow"),
+        "session.flow",
+      ).sort();
       for (const key of reference) {
         if (!current.includes(key)) drift.push(`${locale} missing ${key}`);
       }
@@ -155,8 +183,13 @@ describe("session flow locales", () => {
     const reference = placeholderMap(en);
     // A translation that drops a placeholder renders "Reference " instead of
     // "Reference 2", so the guard needs proof it reads the placeholders at all.
-    expect(reference.get("session.flow.unit.slot.reference")).toEqual(["index"]);
-    expect(reference.get("session.flow.runMeta")).toEqual(["duration", "model"]);
+    expect(reference.get("session.flow.unit.slot.reference")).toEqual([
+      "index",
+    ]);
+    expect(reference.get("session.flow.runMeta")).toEqual([
+      "duration",
+      "model",
+    ]);
 
     const drift: string[] = [];
     for (const [locale, messages] of Object.entries(LOCALES)) {

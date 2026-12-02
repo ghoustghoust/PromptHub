@@ -6,7 +6,6 @@ import {
 } from "@prompthub/core/prompt-script-flow";
 import {
   canSaveStage,
-  previousStageText,
   scriptStageStatus,
   stageVersions,
 } from "../../../src/renderer/components/prompt/script-flow-view";
@@ -50,7 +49,11 @@ describe("script flow view", () => {
     }).flow;
     expect(stageVersions(flow, "outline")).toEqual([
       { version: 2, text: "outline v2", createdAt: "2026-11-05T00:00:00.000Z" },
-      { version: 1, text: "outline text", createdAt: "2026-11-01T00:00:00.000Z" },
+      {
+        version: 1,
+        text: "outline text",
+        createdAt: "2026-11-01T00:00:00.000Z",
+      },
     ]);
     expect(stageVersions(flow, "unit")).toEqual([]);
   });
@@ -60,7 +63,11 @@ describe("script flow view", () => {
       stage: "unit",
       text: "0-8s wide.",
       now: new Date(Date.UTC(2026, 10, 5)),
-      run: { modelId: "m", durationSeconds: 8, generatedAt: "2026-11-05T00:00:00.000Z" },
+      run: {
+        modelId: "m",
+        durationSeconds: 8,
+        generatedAt: "2026-11-05T00:00:00.000Z",
+      },
     }).flow;
     const [unit] = stageVersions(flow, "unit");
     expect(unit.run?.modelId).toBe("m");
@@ -71,13 +78,20 @@ describe("script flow view", () => {
     const base = filled(2);
     const withMaterials = {
       ...base,
-      settings: { ...base.settings, materials: createUnitMaterials("first-frame") },
+      settings: {
+        ...base.settings,
+        materials: createUnitMaterials("first-frame"),
+      },
     };
     const flow = recordScriptStep(withMaterials, {
       stage: "unit",
       text: "0-8s wide.",
       now: new Date(Date.UTC(2026, 10, 5)),
-      run: { modelId: "m", durationSeconds: 8, generatedAt: "2026-11-05T00:00:00.000Z" },
+      run: {
+        modelId: "m",
+        durationSeconds: 8,
+        generatedAt: "2026-11-05T00:00:00.000Z",
+      },
     }).flow;
 
     const [unit] = stageVersions(flow, "unit");
@@ -100,37 +114,11 @@ describe("script flow view", () => {
   it("marks a stage stale when upstream moved on", () => {
     let flow = filled(1);
     expect(scriptStageStatus(flow, "script")).toBe("done");
-    flow = recordScriptStep(flow, { stage: "outline", text: "outline v2" }).flow;
-    expect(scriptStageStatus(flow, "outline")).toBe("done");
-    expect(scriptStageStatus(flow, "script")).toBe("stale");
-  });
-});
-
-describe("previous stage text", () => {
-  it("gives the outline no upstream", () => {
-    expect(previousStageText(filled(1), "outline")).toBe("");
-  });
-
-  it("uses the latest upstream version once the outline was rewritten", () => {
-    const flow = recordScriptStep(filled(0), {
+    flow = recordScriptStep(flow, {
       stage: "outline",
       text: "outline v2",
-      now: new Date(Date.UTC(2026, 10, 5)),
     }).flow;
-    expect(previousStageText(flow, "script")).toBe("outline v2");
-  });
-
-  it("returns the latest text even when the downstream stage is stale", () => {
-    let flow = filled(1);
-    flow = recordScriptStep(flow, { stage: "outline", text: "outline v2" }).flow;
+    expect(scriptStageStatus(flow, "outline")).toBe("done");
     expect(scriptStageStatus(flow, "script")).toBe("stale");
-    expect(previousStageText(flow, "storyboard")).toBe("script text");
-    expect(previousStageText(flow, "script")).toBe("outline v2");
-  });
-
-  it("returns empty text for a missing or empty flow", () => {
-    expect(previousStageText(null, "script")).toBe("");
-    expect(previousStageText(createScriptFlow(), "script")).toBe("");
-    expect(previousStageText(createScriptFlow(), "unit")).toBe("");
   });
 });

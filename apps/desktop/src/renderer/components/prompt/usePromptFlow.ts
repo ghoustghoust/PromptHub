@@ -83,6 +83,8 @@ export interface PromptFlowState {
   attachToSession: (sessionId: string) => Promise<boolean>;
   /** Re-reads the stored flow, keeping drafts the user has not committed yet. */
   reload: () => Promise<void>;
+  /** Waits for every queued write, e.g. before the flow's owner is removed. */
+  flush: () => Promise<void>;
   /** Drops local state and re-reads, so edits made against an older read are gone. */
   reset: () => Promise<void>;
 }
@@ -366,7 +368,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   }, []);
 
   const settings = useCallback(
-    (id: string): PromptFlowStepSettings => flowRef.current?.settings?.[id] ?? {},
+    (id: string): PromptFlowStepSettings =>
+      flowRef.current?.settings?.[id] ?? {},
     [],
   );
 
@@ -459,6 +462,10 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     await loadFlow(ownerRef.current);
   }, [loadFlow]);
 
+  const flush = useCallback(async () => {
+    await queue.flush();
+  }, [queue]);
+
   const reset = useCallback(async () => {
     beginScope(ownerRef.current);
     await loadFlow(ownerRef.current);
@@ -489,6 +496,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     loadTemplate,
     attachToSession,
     reload,
+    flush,
     reset,
   };
 }

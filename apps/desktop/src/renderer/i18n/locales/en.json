@@ -4987,8 +4987,30 @@
   },
   "session": {
     "title": "Session",
+    "mode": {
+      "label": "Session mode",
+      "chat": "Chat",
+      "flow": "Flow"
+    },
     "flow": {
       "title": "Single-unit flow",
+      "steps": "Flow steps",
+      "step": {
+        "done": "Done",
+        "next": "Next",
+        "stale": "Upstream updated",
+        "empty": "Not started",
+        "skipped": "Skipped"
+      },
+      "stepStatus": "{{step}} — {{status}}",
+      "optional": "Optional",
+      "skip": "Skip step",
+      "unskip": "Restore step",
+      "finish": "Back to chat",
+      "finishHint": "Every step has text. The versions are saved.",
+      "templateMissing": "This Skill does not declare a flow.",
+      "templateInvalid": "The Skill flow could not be read.",
+      "emptyStep": "Choose a step to start.",
       "stage": {
         "outline": "Outline",
         "script": "Script",
@@ -5009,6 +5031,8 @@
       "history": "Versions",
       "nextAction": "Next action",
       "blocker": {
+        "dependency": "An earlier step has no text yet.",
+        "dependencyMissing": "An earlier step has no text yet: {{steps}}",
         "model": "Choose a text model.",
         "skill": "Choose a Skill.",
         "upstream": "The upstream stage has no text yet.",
@@ -5029,6 +5053,7 @@
       "runMetaTruncatedModel": "{{model}} · Truncated",
       "truncated": "Truncated",
       "error": {
+        "unitImage": "The image could not be stored.",
         "generic": "The stage flow failed. Try again, or reload the flow.",
         "overBudget": "This stage does not fit the context window. Shorten the skill or materials, or use a larger model.",
         "emptyStage": "This stage has no text yet. Write or generate it first.",
@@ -5039,6 +5064,7 @@
         "runSnapshot": "The run record is invalid. Generate the stage again."
       },
       "unit": {
+        "shotCount": "Shots",
         "duration": "Length (seconds)",
         "modeLabel": "Material type",
         "mode": {

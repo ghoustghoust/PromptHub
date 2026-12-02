@@ -8,10 +8,14 @@
 /** Typed error code for a stage that does not fit its context window. */
 export const SESSION_STAGE_OVER_BUDGET = "OVER_BUDGET";
 
+/** Typed error code for a unit image the app could not store. */
+export const SESSION_UNIT_IMAGE_FAILED = "UNIT_IMAGE_FAILED";
+
 export const SESSION_FLOW_GENERIC_ERROR_KEY = "session.flow.error.generic";
 
 const KNOWN_ERROR_KEYS: Record<string, string> = {
   [SESSION_STAGE_OVER_BUDGET]: "session.flow.error.overBudget",
+  [SESSION_UNIT_IMAGE_FAILED]: "session.flow.error.unitImage",
   SCRIPT_STAGE_EMPTY: "session.flow.error.emptyStage",
   SCRIPT_STAGE_UNKNOWN: "session.flow.error.unknownStage",
   SCRIPT_STAGE_OUT_OF_ORDER: "session.flow.error.outOfOrder",

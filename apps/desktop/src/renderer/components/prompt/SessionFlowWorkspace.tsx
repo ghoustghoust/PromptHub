@@ -1,0 +1,273 @@
+import { useEffect, useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  currentPromptFlowVersion,
+  nextPromptFlowStep,
+  stalePromptFlowSteps,
+} from "@prompthub/core/prompt-flow";
+import type {
+  PromptFlow,
+  PromptFlowStep,
+  PromptFlowStepSettings,
+  PromptFlowTemplate,
+  PromptFlowVersion,
+  PromptScriptRunSnapshot,
+  PromptUnitMaterialKind,
+  PromptUnitMaterialMode,
+} from "@prompthub/shared/types";
+import { SessionFlowStepCard } from "./SessionFlowStepCard";
+import { SessionFlowStepRail } from "./SessionFlowStepRail";
+import { SESSION_UNIT_IMAGE_FAILED } from "./session-flow-error";
+import {
+  buildFlowStepUserMessage,
+  buildFlowUpstream,
+  missingFlowDependencies,
+  planFlowStepCompletion,
+  resolveFlowStepBlockers,
+  resolveFlowUnitSettings,
+  withUnitDuration,
+  withUnitMaterialSlot,
+  withUnitMode,
+  withUnitShotCount,
+  type SessionFlowStepRunInput,
+} from "./session-flow-step-run";
+import { useSessionFlowStepRun } from "./useSessionFlowStepRun";
+
+export interface SessionFlowWorkspaceProps {
+  flow: PromptFlow | null;
+  template: PromptFlowTemplate | null;
+  step: PromptFlowStep | null;
+  stepId: string;
+  draft: string;
+  /** The current step's stored versions, newest first. */
+  versions: PromptFlowVersion[];
+  /** Stored settings of the current step. */
+  settings: PromptFlowStepSettings;
+  loadFailed: boolean;
+  saving: boolean;
+  llmModelId: string;
+  skillContent: string;
+  skillSelected: boolean;
+  materialsText: string;
+  contextTokens: number;
+  /** Prepares the selected Skill's text on demand, before a run without it. */
+  prepareSkill: (userMessage: string) => Promise<{ content: string } | null>;
+  onSelectStep: (stepId: string) => void;
+  onDraftChange: (text: string) => void;
+  onLoadVersion: (text: string) => void;
+  onSave: (
+    text?: string,
+    run?: PromptScriptRunSnapshot,
+  ) => Promise<void> | void;
+  onSkip: (stepId: string) => void;
+  onUnskip: (stepId: string) => void;
+  onSettingsChange: (patch: PromptFlowStepSettings) => void;
+  onReset: () => void;
+  onFinish: () => void;
+}
+
+/**
+ * The flow half of Session: a rail of every template step and the editor of the
+ * one step the user is on. Steps run through the session chat stream, and a run
+ * that finishes records a version of its own step; the workspace computes the
+ * upstream text from the completed dependencies rather than from chat history.
+ */
+export function SessionFlowWorkspace({
+  flow,
+  template,
+  step,
+  stepId,
+  draft,
+  versions,
+  settings,
+  loadFailed,
+  saving,
+  llmModelId,
+  skillContent,
+  skillSelected,
+  materialsText,
+  contextTokens,
+  prepareSkill,
+  onSelectStep,
+  onDraftChange,
+  onLoadVersion,
+  onSave,
+  onSkip,
+  onUnskip,
+  onSettingsChange,
+  onReset,
+  onFinish,
+}: SessionFlowWorkspaceProps): ReactElement {
+  const { t } = useTranslation();
+  const stepRun = useSessionFlowStepRun({
+    llmModelId,
+    materialsText,
+    contextTokens,
+  });
+  const [fillError, setFillError] = useState("");
+
+  // A run belongs to the step it started on; its error and truncation mark must
+  // not sit over the next step the user opened.
+  const resetRun = stepRun.reset;
+  useEffect(() => {
+    setFillError("");
+    resetRun();
+  }, [stepId, resetRun]);
+
+  const skipped = flow?.skipped ?? [];
+  const completed = flow
+    ? flow.template.steps
+        .filter(
+          (entry) => currentPromptFlowVersion(flow, entry.id) !== undefined,
+        )
+        .map((entry) => entry.id)
+    : [];
+  const stale = flow ? stalePromptFlowSteps(flow) : [];
+  const complete = flow !== null && nextPromptFlowStep(flow) === null;
+  const isSkipped = step !== null && skipped.includes(step.id);
+  const unitSettings =
+    step?.kind === "unit" ? resolveFlowUnitSettings(settings) : null;
+
+  const runInput: SessionFlowStepRunInput | null = step
+    ? {
+        step,
+        skillContent,
+        skillSelected,
+        upstream: buildFlowUpstream(flow, step),
+        draft,
+        settings: unitSettings ?? settings,
+        llmModelId,
+        ...(flow ? { flow } : {}),
+      }
+    : null;
+  const blockers = runInput ? resolveFlowStepBlockers(runInput) : [];
+  const missingDependencies = step ? missingFlowDependencies(flow, step) : [];
+  const railSteps = flow?.template.steps ?? template?.steps ?? [];
+
+  async function fillSlot(
+    kind: PromptUnitMaterialKind,
+    index?: number,
+  ): Promise<void> {
+    setFillError("");
+    try {
+      const paths = await window.electron?.selectImage?.();
+      const path = paths?.[0];
+      if (!path) return;
+      const saved = await window.electron?.saveImage?.([path]);
+      const fileName = saved?.[0];
+      if (!fileName) {
+        setFillError(SESSION_UNIT_IMAGE_FAILED);
+        return;
+      }
+      const label = path.split(/[\\/]/).pop() ?? fileName;
+      onSettingsChange(
+        withUnitMaterialSlot(settings, kind, index, { fileName, label }),
+      );
+    } catch (cause) {
+      setFillError(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
+  async function generate(): Promise<void> {
+    if (!runInput || stepRun.running) return;
+    let content = runInput.skillContent;
+    if (!content.trim()) {
+      const prepared = await prepareSkill(buildFlowStepUserMessage(runInput));
+      if (!prepared) return;
+      content = prepared.content;
+    }
+    await stepRun.run(
+      { ...runInput, skillContent: content },
+      async (result) => {
+        const completion = planFlowStepCompletion(result);
+        // A canceled run keeps its streamed text as a draft; it never writes a
+        // version the model did not finish.
+        if (completion.action === "keep-draft") {
+          onDraftChange(completion.draft);
+          return;
+        }
+        await onSave(completion.text, completion.run);
+      },
+    );
+  }
+
+  const unit =
+    step?.kind === "unit" && unitSettings
+      ? {
+          durationSeconds: unitSettings.durationSeconds,
+          shotCount: unitSettings.shotCount,
+          materials: unitSettings.materials,
+          disabled: stepRun.running || loadFailed || isSkipped,
+          onDurationChange: (seconds: number) =>
+            onSettingsChange(withUnitDuration(settings, seconds)),
+          onShotCountChange: (count: number) =>
+            onSettingsChange(withUnitShotCount(settings, count)),
+          onMaterialMode: (mode: PromptUnitMaterialMode) =>
+            onSettingsChange(withUnitMode(settings, mode)),
+          onFillSlot: (kind: PromptUnitMaterialKind, index?: number) =>
+            void fillSlot(kind, index),
+          onClearSlot: (kind: PromptUnitMaterialKind, index?: number) =>
+            onSettingsChange(
+              withUnitMaterialSlot(settings, kind, index, {
+                fileName: undefined,
+                label: undefined,
+              }),
+            ),
+        }
+      : undefined;
+
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col lg:flex-row"
+      data-testid="session-flow-workspace"
+    >
+      <SessionFlowStepRail
+        steps={railSteps}
+        currentStepId={stepId}
+        completed={completed}
+        skipped={skipped}
+        stale={stale}
+        nextStepId={flow ? nextPromptFlowStep(flow) : null}
+        onSelect={onSelectStep}
+      />
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {step ? (
+          <SessionFlowStepCard
+            step={step}
+            versions={versions}
+            draft={stepRun.running ? stepRun.draftText : draft}
+            upstream={runInput?.upstream ?? ""}
+            blockers={blockers}
+            missingDependencies={missingDependencies}
+            running={stepRun.running}
+            saving={saving}
+            skipped={isSkipped}
+            error={stepRun.error || fillError}
+            loadFailed={loadFailed}
+            truncated={stepRun.stats?.truncated ?? false}
+            complete={complete}
+            unit={unit}
+            onDraftChange={onDraftChange}
+            onGenerate={() => void generate()}
+            onCancel={() => void stepRun.cancel()}
+            onSave={() => void onSave()}
+            onLoadVersion={onLoadVersion}
+            onSkip={() => onSkip(step.id)}
+            onUnskip={() => onUnskip(step.id)}
+            onReset={onReset}
+            onFinish={onFinish}
+          />
+        ) : (
+          <div
+            className="mx-auto mt-6 max-w-md rounded-lg border border-dashed border-border/60 p-6 text-center text-[11px] text-muted-foreground"
+            data-testid="session-flow-empty"
+          >
+            {template
+              ? t("session.flow.emptyStep")
+              : t("session.flow.templateMissing")}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

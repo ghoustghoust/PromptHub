@@ -1,4 +1,3 @@
-import { scriptFlowHasContent, type PromptScriptFlow } from "@prompthub/core/prompt-script-flow";
 import { SCRIPT_FLOW_DRAFT_ID } from "@prompthub/shared/constants/prompt-script-flow";
 
 /**
@@ -34,7 +33,9 @@ export interface SessionFlowRemoval {
  * and the flow hook keeps the stored flow when the delete does not run. This
  * helper adds no channel of its own, so it returns nothing.
  */
-export async function deleteSessionWithFlow(removal: SessionFlowRemoval): Promise<void> {
+export async function deleteSessionWithFlow(
+  removal: SessionFlowRemoval,
+): Promise<void> {
   await removal.flushFlow();
   await removal.deleteSession(removal.sessionId);
 }
@@ -44,28 +45,29 @@ export async function deleteSessionWithFlow(removal: SessionFlowRemoval): Promis
  * with a version has no session to hold it and would be lost on a new session.
  */
 export function draftNeedsDiscardConfirmation(
-  flow: PromptScriptFlow | null,
   activeSessionId: string | null,
+  draftHasContent: boolean,
 ): boolean {
   if (!isDraftFlowScope(activeSessionId)) return false;
-  return scriptFlowHasContent(flow);
+  return draftHasContent;
 }
 
 export interface NewSessionGuardOptions {
-  flow: PromptScriptFlow | null;
   activeSessionId: string | null;
+  /** Whether the unsaved draft holds work a new session would drop. */
+  draftHasContent: boolean;
   /**
-   * Writes a pending debounced flow edit. The flow is about to leave the
-   * screen, so an edit still waiting in the debounce would otherwise be lost.
+   * Writes every queued flow edit. The flow is about to leave the screen, so an
+   * edit still in flight would otherwise land on the row the user left.
    */
   flushFlow: () => Promise<void>;
   /** Asks the user before an unattached draft is cleared. */
   confirmDiscard: () => Promise<boolean>;
   /**
-   * Clears the draft row. Its failure is reported through the flow hook's error
-   * and leaves the row in place; see `startNewSessionWithGuard`.
+   * Clears the draft flow. Its failure is reported through the flow hook's error
+   * and leaves the draft in place; see `startNewSessionWithGuard`.
    */
-  resetDraft: () => Promise<void>;
+  discardDraft: () => void | Promise<void>;
   startNewSession: () => void;
 }
 
@@ -74,17 +76,22 @@ export interface NewSessionGuardOptions {
  * draft with a version is only cleared after the user confirms; a cancel starts
  * nothing and keeps the flushed draft.
  *
- * The guard cannot observe a failed `resetDraft`: the flow hook reports it and
- * keeps the draft row, which the new session still shows. The session therefore
+ * The guard cannot observe a failed `discardDraft`: the flow hook reports it and
+ * keeps the draft, which the new session still shows. The session therefore
  * starts either way, and this function claims nothing about the draft state.
  */
 export async function startNewSessionWithGuard(
   options: NewSessionGuardOptions,
 ): Promise<void> {
   await options.flushFlow();
-  if (draftNeedsDiscardConfirmation(options.flow, options.activeSessionId)) {
+  if (
+    draftNeedsDiscardConfirmation(
+      options.activeSessionId,
+      options.draftHasContent,
+    )
+  ) {
     if (!(await options.confirmDiscard())) return;
-    await options.resetDraft();
+    await options.discardDraft();
   }
   options.startNewSession();
 }

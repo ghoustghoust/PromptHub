@@ -4827,8 +4827,30 @@
   },
   "session": {
     "title": "Sesión",
+    "mode": {
+      "label": "Modo de sesión",
+      "chat": "Chat",
+      "flow": "Producción"
+    },
     "flow": {
       "title": "Flujo de unidad única",
+      "steps": "Pasos del flujo",
+      "step": {
+        "done": "Hecho",
+        "next": "Siguiente",
+        "stale": "Origen actualizado",
+        "empty": "Sin empezar",
+        "skipped": "Omitido"
+      },
+      "stepStatus": "{{step}} — {{status}}",
+      "optional": "Opcional",
+      "skip": "Omitir paso",
+      "unskip": "Restaurar paso",
+      "finish": "Volver al chat",
+      "finishHint": "Todos los pasos tienen texto. Las versiones están guardadas.",
+      "templateMissing": "Este Skill no declara un flujo.",
+      "templateInvalid": "No se pudo leer el flujo del Skill.",
+      "emptyStep": "Elige un paso para empezar.",
       "stage": {
         "outline": "Esquema",
         "script": "Guion",
@@ -4849,6 +4871,8 @@
       "history": "Versiones",
       "nextAction": "Siguiente acción",
       "blocker": {
+        "dependency": "Un paso anterior aún no tiene texto.",
+        "dependencyMissing": "Un paso anterior aún no tiene texto: {{steps}}",
         "model": "Elige un modelo de texto.",
         "skill": "Elige un Skill.",
         "upstream": "La etapa anterior aún no tiene texto.",
@@ -4869,6 +4893,7 @@
       "runMetaTruncatedModel": "{{model}} · Truncado",
       "truncated": "Truncado",
       "error": {
+        "unitImage": "No se pudo guardar la imagen.",
         "generic": "El flujo de etapas falló. Reinténtalo o vuelve a cargar el flujo.",
         "overBudget": "Esta etapa no cabe en la ventana de contexto. Acorta el Skill o los materiales, o usa un modelo mayor.",
         "emptyStage": "Esta etapa aún no tiene texto. Escríbela o genérala primero.",
@@ -4879,6 +4904,7 @@
         "runSnapshot": "El registro de ejecución no es válido. Vuelve a generar esta etapa."
       },
       "unit": {
+        "shotCount": "Planos",
         "duration": "Duración (segundos)",
         "modeLabel": "Tipo de material",
         "mode": {

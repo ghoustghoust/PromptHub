@@ -4827,8 +4827,30 @@
   },
   "session": {
     "title": "セッション",
+    "mode": {
+      "label": "セッションモード",
+      "chat": "チャット",
+      "flow": "制作"
+    },
     "flow": {
       "title": "単一ユニットのフロー",
+      "steps": "フローステップ",
+      "step": {
+        "done": "完了",
+        "next": "次へ",
+        "stale": "上流が更新済み",
+        "empty": "未着手",
+        "skipped": "スキップ済み"
+      },
+      "stepStatus": "{{step}} — {{status}}",
+      "optional": "任意",
+      "skip": "このステップをスキップ",
+      "unskip": "このステップに戻す",
+      "finish": "チャットに戻る",
+      "finishHint": "すべてのステップに本文があります。バージョンは保存済みです。",
+      "templateMissing": "この Skill は制作フローを宣言していません。",
+      "templateInvalid": "Skill フローを読み取れませんでした。",
+      "emptyStep": "開始するステップを選んでください。",
       "stage": {
         "outline": "構成",
         "script": "脚本",
@@ -4849,6 +4871,8 @@
       "history": "バージョン",
       "nextAction": "次の操作",
       "blocker": {
+        "dependency": "前のステップにまだ本文がありません。",
+        "dependencyMissing": "前のステップにまだ本文がありません: {{steps}}",
         "model": "テキストモデルを選択してください。",
         "skill": "スキルを選択してください。",
         "upstream": "上流ステージのテキストがありません。",
@@ -4869,6 +4893,7 @@
       "runMetaTruncatedModel": "{{model}} · 切り詰め",
       "truncated": "切り詰め",
       "error": {
+        "unitImage": "画像を保存できませんでした。",
         "generic": "ステージフローでエラーが発生しました。再試行するか、フローを読み直してください。",
         "overBudget": "このステージはコンテキストウィンドウに収まりません。スキルや素材を短くするか、より大きなモデルを使ってください。",
         "emptyStage": "このステージにはまだ本文がありません。先に書くか生成してください。",
@@ -4879,6 +4904,7 @@
         "runSnapshot": "実行記録が無効です。このステージを再生成してください。"
       },
       "unit": {
+        "shotCount": "ショット数",
         "duration": "長さ（秒）",
         "modeLabel": "素材タイプ",
         "mode": {

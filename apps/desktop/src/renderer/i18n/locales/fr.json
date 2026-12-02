@@ -4828,8 +4828,30 @@
   },
   "session": {
     "title": "Session",
+    "mode": {
+      "label": "Mode de session",
+      "chat": "Conversation",
+      "flow": "Production"
+    },
     "flow": {
       "title": "Flux d'unité unique",
+      "steps": "Étapes du flux",
+      "step": {
+        "done": "Terminé",
+        "next": "Suivant",
+        "stale": "Amont mis à jour",
+        "empty": "Non commencé",
+        "skipped": "Ignoré"
+      },
+      "stepStatus": "{{step}} — {{status}}",
+      "optional": "Facultatif",
+      "skip": "Ignorer cette étape",
+      "unskip": "Rétablir cette étape",
+      "finish": "Retour à la conversation",
+      "finishHint": "Chaque étape a un texte. Les versions sont enregistrées.",
+      "templateMissing": "Ce Skill ne déclare pas de flux.",
+      "templateInvalid": "Le flux du Skill n'a pas pu être lu.",
+      "emptyStep": "Choisissez une étape pour commencer.",
       "stage": {
         "outline": "Synopsis",
         "script": "Scénario",
@@ -4850,6 +4872,8 @@
       "history": "Versions",
       "nextAction": "Action suivante",
       "blocker": {
+        "dependency": "Une étape précédente n'a pas encore de texte.",
+        "dependencyMissing": "Une étape précédente n'a pas encore de texte : {{steps}}",
         "model": "Choisissez un modèle de texte.",
         "skill": "Choisissez un Skill.",
         "upstream": "L'étape en amont n'a pas encore de texte.",
@@ -4870,6 +4894,7 @@
       "runMetaTruncatedModel": "{{model}} · Tronqué",
       "truncated": "Tronqué",
       "error": {
+        "unitImage": "L'image n'a pas pu être enregistrée.",
         "generic": "Le flux d'étapes a échoué. Réessayez ou rechargez le flux.",
         "overBudget": "Cette étape dépasse la fenêtre de contexte. Raccourcissez le Skill ou les matériaux, ou utilisez un modèle plus grand.",
         "emptyStage": "Cette étape n'a pas encore de texte. Écrivez-la ou générez-la d'abord.",
@@ -4880,6 +4905,7 @@
         "runSnapshot": "L'enregistrement de l'exécution est invalide. Régénérez cette étape."
       },
       "unit": {
+        "shotCount": "Plans",
         "duration": "Durée (secondes)",
         "modeLabel": "Type de ressources",
         "mode": {

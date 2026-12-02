@@ -1,66 +1,57 @@
 import { useCallback, useRef, useState } from "react";
-import type { PromptScriptRunSnapshot } from "@prompthub/core/prompt-script-flow";
 import { SESSION_STAGE_OVER_BUDGET } from "./session-flow-error";
 import {
-  buildSessionStageSystem,
-  buildSessionStageUserMessage,
-  type SessionStageRunInput,
-} from "./session-stage-run";
+  buildFlowStepSystem,
+  buildFlowStepUserMessage,
+  resolveFlowUnitSettings,
+  type SessionFlowStepRunInput,
+  type SessionFlowStepRunResult,
+  type SessionFlowStepRunStats,
+} from "./session-flow-step-run";
 
-/** Reply budget a session stage run plans for; matches the chat reserve. */
-const STAGE_OUTPUT_TOKENS = 4096;
+/** Reply budget a step run plans for; matches the chat reserve. */
+const STEP_OUTPUT_TOKENS = 4096;
 
-export interface SessionStageRunResult {
-  text: string;
-  truncated: boolean;
-  canceled: boolean;
-  run: PromptScriptRunSnapshot;
-}
-
-export interface SessionStageRunStats {
-  elapsedMs: number;
-  truncated: boolean;
-  canceled: boolean;
-}
-
-export interface SessionStageRunOptions {
+export interface SessionFlowStepRunOptions {
   llmModelId: string;
   materialsText: string;
   contextTokens: number;
 }
 
-export interface SessionStageRunState {
+export interface SessionFlowStepRunState {
   /**
-   * Streams one stage run. `onComplete` runs only for a finished reply: a
+   * Streams one step run. `onComplete` runs only for a finished reply: a
    * canceled run still reports its streamed text through it, but the caller
    * must keep that text as a draft instead of saving a version.
    */
   run: (
-    input: SessionStageRunInput,
-    onComplete: (result: SessionStageRunResult) => void | Promise<void>,
+    input: SessionFlowStepRunInput,
+    onComplete: (result: SessionFlowStepRunResult) => void | Promise<void>,
   ) => Promise<void>;
   cancel: () => Promise<void>;
-  /** Drops the last run's text, error and stats, e.g. when the stage changes. */
+  /** Drops the last run's text, error and stats, e.g. when the step changes. */
   reset: () => void;
   running: boolean;
   draftText: string;
   error: string;
   canceled: boolean;
-  stats: SessionStageRunStats | null;
+  stats: SessionFlowStepRunStats | null;
 }
 
 /**
- * Runs one script stage through the session chat stream. The run owns its
- * streamed text and cancellation run id; the workbench owns saving a version,
- * so a canceled or over-budget run never writes over the stored flow.
+ * Runs one flow step through the session chat stream. The run owns its streamed
+ * text and cancellation run id; the workspace owns saving a version, so a
+ * canceled or over-budget run never writes over the stored flow.
  */
-export function useSessionStageRun(options: SessionStageRunOptions): SessionStageRunState {
+export function useSessionFlowStepRun(
+  options: SessionFlowStepRunOptions,
+): SessionFlowStepRunState {
   const { llmModelId, materialsText, contextTokens } = options;
   const [running, setRunning] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [error, setError] = useState("");
   const [canceled, setCanceled] = useState(false);
-  const [stats, setStats] = useState<SessionStageRunStats | null>(null);
+  const [stats, setStats] = useState<SessionFlowStepRunStats | null>(null);
   const runIdRef = useRef<string | null>(null);
 
   const cancel = useCallback(async (): Promise<void> => {
@@ -84,15 +75,15 @@ export function useSessionStageRun(options: SessionStageRunOptions): SessionStag
 
   const run = useCallback(
     async (
-      input: SessionStageRunInput,
-      onComplete: (result: SessionStageRunResult) => void | Promise<void>,
+      input: SessionFlowStepRunInput,
+      onComplete: (result: SessionFlowStepRunResult) => void | Promise<void>,
     ): Promise<void> => {
       setError("");
       setCanceled(false);
       setStats(null);
       setDraftText("");
-      const system = `${buildSessionStageSystem(input)}\n\n${materialsText}`.trim();
-      const user = buildSessionStageUserMessage(input);
+      const system = `${buildFlowStepSystem(input)}\n\n${materialsText}`.trim();
+      const user = buildFlowStepUserMessage(input);
       const runId = crypto.randomUUID();
       runIdRef.current = runId;
       const startedAt = Date.now();
@@ -106,7 +97,7 @@ export function useSessionStageRun(options: SessionStageRunOptions): SessionStag
         });
         let promptTokens = 0;
         if (counted.ok === true) promptTokens = counted.data.tokens;
-        if (promptTokens + STAGE_OUTPUT_TOKENS > contextTokens) {
+        if (promptTokens + STEP_OUTPUT_TOKENS > contextTokens) {
           setError(SESSION_STAGE_OVER_BUDGET);
           return;
         }
@@ -115,7 +106,7 @@ export function useSessionStageRun(options: SessionStageRunOptions): SessionStag
             llmModelId,
             system,
             messages: [{ role: "user", content: user }],
-            maxTokens: STAGE_OUTPUT_TOKENS,
+            maxTokens: STEP_OUTPUT_TOKENS,
             runId,
           },
           {
@@ -144,9 +135,16 @@ export function useSessionStageRun(options: SessionStageRunOptions): SessionStag
           canceled: wasCanceled,
           run: {
             modelId: llmModelId,
-            ...(input.stage === "unit" ? { durationSeconds: input.durationSeconds } : {}),
+            ...(input.step.kind === "unit"
+              ? {
+                  durationSeconds: resolveFlowUnitSettings(input.settings)
+                    .durationSeconds,
+                }
+              : {}),
             ...(truncated ? { truncated: true } : {}),
-            ...(promptTokens ? { budgetTotal: promptTokens + STAGE_OUTPUT_TOKENS } : {}),
+            ...(promptTokens
+              ? { budgetTotal: promptTokens + STEP_OUTPUT_TOKENS }
+              : {}),
             contextTokens,
             elapsedMs,
             generatedAt: new Date().toISOString(),

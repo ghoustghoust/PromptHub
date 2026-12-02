@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PromptScriptFlow } from "@prompthub/core/prompt-script-flow";
 import type { PromptOrchestratorIPCReply } from "@prompthub/shared/types/prompt-orchestrator";
 import { useSessionFlow } from "../../../src/renderer/components/prompt/useSessionFlow";
-import { previousStageText } from "../../../src/renderer/components/prompt/script-flow-view";
 import { installWindowMocks } from "../../helpers/window";
 
 /** A stored session flow with one outline version. */
@@ -28,15 +27,24 @@ type FlowReply = PromptOrchestratorIPCReply<PromptScriptFlow | null>;
 
 const getScriptFlow = vi.fn<(flowId?: string) => Promise<FlowReply>>();
 const saveScriptFlow =
-  vi.fn<(flow: PromptScriptFlow, flowId?: string) => Promise<PromptOrchestratorIPCReply<PromptScriptFlow>>>();
+  vi.fn<
+    (
+      flow: PromptScriptFlow,
+      flowId?: string,
+    ) => Promise<PromptOrchestratorIPCReply<PromptScriptFlow>>
+  >();
 const attachScriptFlow = vi.fn<(sessionId: string) => Promise<FlowReply>>();
-const deleteScriptFlow = vi.fn<(flowId: string) => Promise<PromptOrchestratorIPCReply<boolean>>>();
+const deleteScriptFlow =
+  vi.fn<(flowId: string) => Promise<PromptOrchestratorIPCReply<boolean>>>();
 
 beforeEach(() => {
   vi.clearAllMocks();
   // Every id starts empty; individual cases add the row they need.
   getScriptFlow.mockImplementation(async () => ({ ok: true, data: null }));
-  saveScriptFlow.mockImplementation(async (flow: PromptScriptFlow) => ({ ok: true, data: flow }));
+  saveScriptFlow.mockImplementation(async (flow: PromptScriptFlow) => ({
+    ok: true,
+    data: flow,
+  }));
   attachScriptFlow.mockImplementation(async (sessionId: string) => ({
     ok: true,
     data: storedFlow(`moved into ${sessionId}`),
@@ -44,7 +52,12 @@ beforeEach(() => {
   deleteScriptFlow.mockImplementation(async () => ({ ok: true, data: true }));
   installWindowMocks({
     api: {
-      promptOrchestrator: { getScriptFlow, saveScriptFlow, attachScriptFlow, deleteScriptFlow },
+      promptOrchestrator: {
+        getScriptFlow,
+        saveScriptFlow,
+        attachScriptFlow,
+        deleteScriptFlow,
+      },
     },
   });
 });
@@ -85,7 +98,9 @@ describe("useSessionFlow attach", () => {
     expect(deleteScriptFlow).not.toHaveBeenCalled();
     // The existing target is read again, not the draft.
     expect(getScriptFlow).toHaveBeenCalledWith("session-b");
-    expect(result.current.flow?.versions.outline[0].text).toBe("session B outline");
+    expect(result.current.flow?.versions.outline[0].text).toBe(
+      "session B outline",
+    );
   });
 
   it("moves the draft into a session row that holds settings only", async () => {
@@ -94,7 +109,9 @@ describe("useSessionFlow attach", () => {
       data: flowId === "session-c" ? SETTINGS_ONLY_FLOW : null,
     }));
     const { result } = renderHook(() => useSessionFlow("session-c"));
-    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("session-c"));
+    await waitFor(() =>
+      expect(getScriptFlow).toHaveBeenCalledWith("session-c"),
+    );
     attachScriptFlow.mockImplementation(async (sessionId: string) => ({
       ok: true as const,
       data: storedFlow(`moved into ${sessionId}`),
@@ -141,7 +158,10 @@ describe("useSessionFlow attach", () => {
   });
 
   it("reports an empty draft instead of claiming the flow was attached", async () => {
-    attachScriptFlow.mockImplementation(async () => ({ ok: true as const, data: null }));
+    attachScriptFlow.mockImplementation(async () => ({
+      ok: true as const,
+      data: null,
+    }));
     const { result } = renderHook(() => useSessionFlow(null));
     await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
 
@@ -159,7 +179,10 @@ describe("useSessionFlow attach", () => {
       if (flowId === "session-broken") {
         return {
           ok: false as const,
-          error: { code: "SCRIPT_FLOW_READ_FAILED", message: "Script flow row is corrupt" },
+          error: {
+            code: "SCRIPT_FLOW_READ_FAILED",
+            message: "Script flow row is corrupt",
+          },
         };
       }
       return { ok: true as const, data: null };
@@ -213,7 +236,10 @@ describe("useSessionFlow attach", () => {
     let moved = false;
     getScriptFlow.mockImplementation(async (flowId?: string) => ({
       ok: true as const,
-      data: flowId === "session-a" && moved ? storedFlow("session A outline") : null,
+      data:
+        flowId === "session-a" && moved
+          ? storedFlow("session A outline")
+          : null,
     }));
     attachScriptFlow.mockImplementation(async () => {
       moved = true;
@@ -231,7 +257,9 @@ describe("useSessionFlow attach", () => {
     expect(outcome).toBe("attached");
     // The reload targets the session, so the workbench shows the session's row.
     expect(getScriptFlow).toHaveBeenLastCalledWith("session-a");
-    expect(result.current.flow?.versions.outline[0].text).toBe("session A outline");
+    expect(result.current.flow?.versions.outline[0].text).toBe(
+      "session A outline",
+    );
   });
 
   it("reports the session's own flow as existing when the target fills during the move", async () => {
@@ -260,7 +288,10 @@ describe("useSessionFlow attach", () => {
   it("reports a failed move without claiming the flow was attached", async () => {
     attachScriptFlow.mockImplementation(async () => ({
       ok: false as const,
-      error: { code: "SCRIPT_FLOW_MOVE_FAILED", message: "Script flow move failed" },
+      error: {
+        code: "SCRIPT_FLOW_MOVE_FAILED",
+        message: "Script flow move failed",
+      },
     }));
     const { result } = renderHook(() => useSessionFlow(null));
     await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
@@ -282,10 +313,15 @@ describe("useSessionFlow attach", () => {
     }));
     deleteScriptFlow.mockImplementation(async () => ({
       ok: false as const,
-      error: { code: "SCRIPT_FLOW_DELETE_FAILED", message: "Script flow delete failed" },
+      error: {
+        code: "SCRIPT_FLOW_DELETE_FAILED",
+        message: "Script flow delete failed",
+      },
     }));
     const { result } = renderHook(() => useSessionFlow("session-c"));
-    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("session-c"));
+    await waitFor(() =>
+      expect(getScriptFlow).toHaveBeenCalledWith("session-c"),
+    );
 
     let outcome = "";
     await act(async () => {
@@ -302,7 +338,10 @@ describe("useSessionFlow attach", () => {
       if (flowId === "session-broken") {
         return {
           ok: false as const,
-          error: { code: "SCRIPT_FLOW_READ_FAILED", message: "Script flow row is corrupt" },
+          error: {
+            code: "SCRIPT_FLOW_READ_FAILED",
+            message: "Script flow row is corrupt",
+          },
         };
       }
       return { ok: true as const, data: null };
@@ -316,7 +355,10 @@ describe("useSessionFlow attach", () => {
     expect(result.current.error).toBe("Script flow row is corrupt");
 
     // A later clean read must replace the previous session's notice.
-    getScriptFlow.mockImplementation(async () => ({ ok: true as const, data: null }));
+    getScriptFlow.mockImplementation(async () => ({
+      ok: true as const,
+      data: null,
+    }));
     await act(async () => {
       await result.current.reload();
     });
@@ -334,7 +376,9 @@ describe("session flow stage upstream", () => {
     const { result } = renderHook(() => useSessionFlow("session-b"));
     await waitFor(() => expect(result.current.flow).not.toBeNull());
 
-    expect(previousStageText(result.current.flow, "script")).toBe("session B outline");
+    expect(result.current.flow?.versions.outline[0]?.text).toBe(
+      "session B outline",
+    );
   });
 
   it("reads the upstream from the draft after it moved into a session", async () => {
@@ -350,7 +394,9 @@ describe("session flow stage upstream", () => {
       await result.current.attachToSession("session-a");
     });
 
-    expect(previousStageText(result.current.flow, "script")).toBe("moved into session-a");
+    expect(result.current.flow?.versions.outline[0]?.text).toBe(
+      "moved into session-a",
+    );
   });
 });
 
@@ -371,7 +417,10 @@ describe("useSessionFlow reset", () => {
   it("reports a failed draft reset instead of pretending the flow is gone", async () => {
     deleteScriptFlow.mockImplementation(async () => ({
       ok: false as const,
-      error: { code: "SCRIPT_FLOW_ID_INVALID", message: "Script flow id is invalid" },
+      error: {
+        code: "SCRIPT_FLOW_ID_INVALID",
+        message: "Script flow id is invalid",
+      },
     }));
     const { result } = renderHook(() => useSessionFlow(null));
     await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));

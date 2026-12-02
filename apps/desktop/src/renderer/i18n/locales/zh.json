@@ -4985,8 +4985,30 @@
   },
   "session": {
     "title": "会话",
+    "mode": {
+      "label": "会话模式",
+      "chat": "对话",
+      "flow": "制作"
+    },
     "flow": {
       "title": "单单元流程",
+      "steps": "流程步骤",
+      "step": {
+        "done": "已完成",
+        "next": "下一步",
+        "stale": "上游已更新",
+        "empty": "未开始",
+        "skipped": "已跳过"
+      },
+      "stepStatus": "{{step}} — {{status}}",
+      "optional": "可选",
+      "skip": "跳过此步",
+      "unskip": "恢复此步",
+      "finish": "回到对话",
+      "finishHint": "所有步骤都已有正文，版本已保存。",
+      "templateMissing": "当前 Skill 未声明制作流程。",
+      "templateInvalid": "Skill 流程无法读取。",
+      "emptyStep": "选择一个步骤开始。",
       "stage": {
         "outline": "大纲",
         "script": "剧本",
@@ -5007,6 +5029,8 @@
       "history": "历史版本",
       "nextAction": "下一步",
       "blocker": {
+        "dependency": "上一步还没有正文。",
+        "dependencyMissing": "上一步还没有正文：{{steps}}",
         "model": "未选择模型。",
         "skill": "未选择 Skill。",
         "upstream": "缺少上游阶段内容。",
@@ -5027,6 +5051,7 @@
       "runMetaTruncatedModel": "{{model}} · 已截断",
       "truncated": "已截断",
       "error": {
+        "unitImage": "图片未能保存。",
         "generic": "阶段流程出错了，请重试或重新读取流程。",
         "overBudget": "本阶段超出上下文窗口，请精简 Skill 或素材，或换用更大的模型。",
         "emptyStage": "该阶段还没有内容，请先书写或生成。",
@@ -5037,6 +5062,7 @@
         "runSnapshot": "运行记录无效，请重新生成该阶段。"
       },
       "unit": {
+        "shotCount": "镜头数",
         "duration": "时长（秒）",
         "modeLabel": "素材类型",
         "mode": {

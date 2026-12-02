@@ -1408,22 +1408,28 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 
 - **存储**：`prompt_script_flow` 由固定单行 `default` 改为每会话一行；未保存的新会
   话与现有编排工作台共用 `draft` 行。`PromptScriptFlowDB.get/save` 增加可选
-  `flowId`（默认 `draft`），新增 `delete(flowId)` 与 `move(from, to)`；`move` 在
-  目标行已存在时返回 `false`，两行内容都不变。
+  `flowId`（默认 `draft`），新增 `delete(flowId)` 与 `move(from, to)`；`move` 用单
+  条带 `NOT EXISTS` 条件的 `UPDATE` 完成，只有真正改名的一行才返回 `true`，源行不
+  存在、目标行已存在或 `from === to` 都返回 `false` 且两行内容不变。
 - **共享契约**：`SCRIPT_FLOW_DRAFT_ID`、`SCRIPT_FLOW_ID_PATTERN` 放在
   `packages/shared/constants/prompt-script-flow.ts`，`packages/db` 以工作区依赖引
   用并把 `SCRIPT_FLOW_DRAFT_ID` 从 `@prompthub/db` 重导出，主进程与渲染端同源。
 - **迁移**：`migratePromptScriptFlow(db)` 建表后把 `id='default'` 改名为 `draft`，
   且只在 `draft` 不存在时执行；两行并存时原样保留（不覆盖 `draft`）。该入口已接
-  入 `packages/db/src/init.ts` 的启动迁移序列，旧库首次启动即完成改名；回滚到旧
-  代码时只能读到 `draft`，不会再生成 `default`。
-- **校验**：flow id 必须匹配 `^[A-Za-z0-9_-]{1,128}$`；含空字节或路径片段的 id
-  直接抛错，不做静默裁剪。
-- **验证**：新增 `prompt-script-flow-db` 6 例（旧行只迁移一次、按会话隔离、
-  `move` 不覆盖目标、`delete` 与非法 id、真实 `initDatabase` 升级改名、`draft`
-  已存在时两行保留）；既有流程服务 8 例、编排器相关 22 例、历史库重建 9 例与
-  迁移锁 21 例通过；`@prompthub/db` 与 `@prompthub/desktop` 的 `typecheck`、
-  `typecheck:tests`、改动文件 ESLint、文件行数检查通过。
+  入 `packages/db/src/init.ts` 的启动迁移序列，旧库首次启动即完成改名。
+- **降级边界**：降级回旧代码后流程显示为空，因为旧代码只读 `default`；降级期间的编
+  辑全部写入 `default`；再次升级时 `draft` 与 `default` 两行都保留、不会删除任何一
+  行，界面读取的是更旧的 `draft`。降级期写入 `default` 的内容需要人工比对后再决定
+  是否合并，升级本身不搬运它。
+- **校验**：flow id 必须是字符串且匹配 `^[A-Za-z0-9_-]{1,128}$`；`42`、`true`、数
+  组、对象等非字符串在进入 `RegExp.test` 前即被拒绝（否则会被强行转成合法 id），含
+  空字节或路径片段的 id 直接抛错，不做静默裁剪。
+- **验证**：新增 `prompt-script-flow-db` 9 例（旧行只迁移一次、按会话隔离、
+  `move` 不覆盖目标、源行缺失返回 `false`、`from === to` 返回 `false`、`delete`
+  与非法 id、非字符串 id 拒绝、真实 `initDatabase` 升级改名、`draft` 已存在时两行
+  保留）；既有流程服务 8 例、编排器相关 22 例、历史库重建 9 例与迁移锁 21 例通过；
+  `@prompthub/db` 与 `@prompthub/desktop` 的 `typecheck`、`typecheck:tests`、改动
+  文件 ESLint、文件行数检查通过。
 - **边界**：本批只改存储层与启动迁移；主进程服务、IPC 与渲染端仍读写默认
   `draft`，会话 id 读写、挂接与删除在后续批次接入。
 

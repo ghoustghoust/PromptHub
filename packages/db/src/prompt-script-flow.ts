@@ -24,7 +24,11 @@ const LEGACY_FLOW_ID = "default";
 const MAX_FLOW_CHARS = 2_000_000;
 
 function requireFlowId(value: string): string {
-  if (!SCRIPT_FLOW_ID_PATTERN.test(value)) throw new Error("Script flow id is invalid");
+  // Ids arrive from IPC and renderer state, so the type is checked before the
+  // pattern: RegExp.test would coerce 42, true or ["draft"] into a valid id.
+  if (typeof value !== "string" || !SCRIPT_FLOW_ID_PATTERN.test(value)) {
+    throw new Error("Script flow id is invalid");
+  }
   return value;
 }
 
@@ -79,16 +83,20 @@ export class PromptScriptFlowDB {
     return result.changes > 0;
   }
 
-  /** Hands one flow to another owner and leaves the source empty. */
+  /**
+   * Hands one flow to another owner and leaves the source empty. Returns true
+   * only when a row was actually renamed, so a missing source, an occupied
+   * target or a no-op move (`from === to`) all report false and change nothing.
+   */
   move(from: string, to: string): boolean {
     const source = requireFlowId(from);
     const target = requireFlowId(to);
-    if (source === target) return true;
-    const exists = this.db.get("SELECT 1 AS hit FROM prompt_script_flow WHERE id = ?", [target]);
-    if (exists) return false;
     const result = this.db
-      .prepare("UPDATE prompt_script_flow SET id = ? WHERE id = ?")
-      .run(target, source);
+      .prepare(
+        `UPDATE prompt_script_flow SET id = ?
+         WHERE id = ? AND NOT EXISTS (SELECT 1 FROM prompt_script_flow WHERE id = ?)`,
+      )
+      .run(target, source, target);
     return result.changes > 0;
   }
 }

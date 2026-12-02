@@ -59,6 +59,24 @@ describe("PromptScriptFlowDB ownership", () => {
     expect(store.get("session-a")).toMatchObject({ versions: { outline: [{ text: "draft" }] } });
   });
 
+  it("returns false when the source row is missing", () => {
+    migratePromptScriptFlow(db);
+    const store = new PromptScriptFlowDB(db);
+    store.save(flow("session-a"), "session-a");
+    expect(store.move("draft", "session-b")).toBe(false);
+    expect(store.get("session-b")).toBeNull();
+    expect(store.get("session-a")).toMatchObject({ versions: { outline: [{ text: "session-a" }] } });
+  });
+
+  it("returns false when a flow is moved onto its own id", () => {
+    migratePromptScriptFlow(db);
+    const store = new PromptScriptFlowDB(db);
+    store.save(flow("draft"), "draft");
+    expect(store.move("draft", "draft")).toBe(false);
+    expect(store.get("draft")).toMatchObject({ versions: { outline: [{ text: "draft" }] } });
+    expect(db.all("SELECT id FROM prompt_script_flow")).toEqual([{ id: "draft" }]);
+  });
+
   it("deletes one flow and rejects unsafe ids", () => {
     migratePromptScriptFlow(db);
     const store = new PromptScriptFlowDB(db);
@@ -67,6 +85,25 @@ describe("PromptScriptFlowDB ownership", () => {
     expect(store.get("draft")).toBeNull();
     expect(() => store.get("bad\0id")).toThrow(/flow id/i);
     expect(() => store.save(flow("x"), "../escape")).toThrow(/flow id/i);
+  });
+
+  it("rejects non-string ids instead of coercing them", () => {
+    migratePromptScriptFlow(db);
+    const store = new PromptScriptFlowDB(db);
+    store.save(flow("draft"), "draft");
+    // Every value below would pass SCRIPT_FLOW_ID_PATTERN after RegExp string coercion,
+    // so the guard must check the type before testing the pattern.
+    const coercible = [42, true, ["draft"], { toString: () => "draft" }, null];
+    for (const bad of coercible) {
+      const id = bad as unknown as string;
+      expect(() => store.get(id)).toThrow(/flow id/i);
+      expect(() => store.save(flow("x"), id)).toThrow(/flow id/i);
+      expect(() => store.delete(id)).toThrow(/flow id/i);
+      expect(() => store.move(id, "session-a")).toThrow(/flow id/i);
+      expect(() => store.move("draft", id)).toThrow(/flow id/i);
+    }
+    expect(store.get("draft")).toMatchObject({ versions: { outline: [{ text: "draft" }] } });
+    expect(db.all("SELECT id FROM prompt_script_flow")).toEqual([{ id: "draft" }]);
   });
 });
 

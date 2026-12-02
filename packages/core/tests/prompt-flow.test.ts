@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type {
+  PromptScriptRunSnapshot,
+  PromptUnitMaterials,
+} from "@prompthub/shared/types";
 import {
+  LEGACY_FLOW_TEMPLATE,
   createPromptFlow,
   currentPromptFlowVersion,
   migrateLegacyScriptFlow,
@@ -35,6 +40,16 @@ const template = parsePromptFlowTemplate({
   ],
 });
 
+const materials: PromptUnitMaterials = {
+  mode: "first-last",
+  slots: [{ kind: "first-frame" }, { kind: "last-frame" }],
+};
+
+const run: PromptScriptRunSnapshot = {
+  modelId: "chat-1",
+  generatedAt: "2026-12-02T00:02:00.000Z",
+};
+
 describe("prompt flow rules", () => {
   it("records N steps in order and tracks basedOn ids", () => {
     let flow = createPromptFlow(template);
@@ -57,10 +72,15 @@ describe("prompt flow rules", () => {
 
   it("only skips optional steps and can unskip them again", () => {
     const flow = createPromptFlow(template);
+    expect(flow.skipped).toBeUndefined();
     expect(() => skipPromptFlowStep(flow, "unit")).toThrow(/cannot be skipped/i);
     const skipped = skipPromptFlowStep(flow, "polish");
     expect(skipped.skipped).toEqual(["polish"]);
-    expect(unskipPromptFlowStep(skipped, "polish").skipped).toEqual([]);
+    expect(unskipPromptFlowStep(skipped, "polish").skipped).toBeUndefined();
+    expect(() => unskipPromptFlowStep(flow, "polish")).toThrow(/not skipped/i);
+    expect(() => unskipPromptFlowStep(flow, "missing")).toThrow(
+      /unknown flow step/i,
+    );
   });
 
   it("marks downstream steps stale when upstream changes", () => {
@@ -72,6 +92,44 @@ describe("prompt flow rules", () => {
     expect(nextPromptFlowStep(flow)).toBe("draft");
   });
 
+  it("drops a skipped dependency from basedOn even when it keeps a version", () => {
+    let flow = createPromptFlow(template);
+    flow = recordPromptFlowStep(flow, { stepId: "outline", text: "A" }).flow;
+    flow = recordPromptFlowStep(flow, { stepId: "draft", text: "B" }).flow;
+    flow = skipPromptFlowStep(flow, "draft");
+    const unit = recordPromptFlowStep(flow, { stepId: "unit", text: "U" });
+    expect(unit.version.basedOn).toEqual({});
+    expect(stalePromptFlowSteps(unit.flow)).not.toContain("unit");
+    expect(nextPromptFlowStep(unit.flow)).toBe("polish");
+  });
+
+  it("copies unit materials and the run snapshot into a unit version only", () => {
+    const withMaterials = {
+      ...createPromptFlow(template),
+      settings: { unit: { materials } },
+    };
+    const outline = recordPromptFlowStep(withMaterials, {
+      stepId: "outline",
+      text: "A",
+      run,
+    });
+    expect(outline.version.materials).toBeUndefined();
+    expect(outline.version.run).toBeUndefined();
+    const draft = recordPromptFlowStep(outline.flow, {
+      stepId: "draft",
+      text: "B",
+    });
+    const unit = recordPromptFlowStep(draft.flow, {
+      stepId: "unit",
+      text: "U",
+      run,
+    });
+    expect(unit.version.materials).toEqual(materials);
+    expect(unit.version.run).toEqual(run);
+  });
+});
+
+describe("legacy flow migration", () => {
   it("migrates the legacy four-stage flow without losing versions", () => {
     const migrated = migrateLegacyScriptFlow({
       versions: {
@@ -91,9 +149,29 @@ describe("prompt flow rules", () => {
     });
     expect(migrated?.schemaVersion).toBe(2);
     expect(migrated?.template.id).toBe("legacy-four-stage");
+    expect(migrated?.versions.script).toHaveLength(1);
+    expect(migrated?.versions.script[0].version).toBe(2);
     expect(migrated?.versions.script[0].basedOn).toEqual({ outline: 1 });
     expect(migrated?.settings?.storyboard.shotCount).toBe(6);
     expect(migrated?.settings?.unit.durationSeconds).toBe(8);
+  });
+
+  it("carries legacy materials onto the unit step", () => {
+    const migrated = migrateLegacyScriptFlow({
+      versions: { unit: [] },
+      settings: { shotCount: 6, durationSeconds: 8, materials },
+    });
+    expect(migrated?.settings).toEqual({
+      storyboard: { shotCount: 6 },
+      unit: { durationSeconds: 8, materials },
+    });
+    expect(
+      () =>
+        migrateLegacyScriptFlow({
+          versions: {},
+          settings: { materials: { mode: "references" } },
+        }),
+    ).toThrow(/legacy unit step materials slots must be an array/);
   });
 
   it("reads a legacy row that only stores the stages it used", () => {
@@ -106,12 +184,141 @@ describe("prompt flow rules", () => {
     expect(migrated?.settings).toBeUndefined();
   });
 
-  it("passes a v2 flow through and rejects payloads that are not a flow", () => {
-    const flow = createPromptFlow(template);
+  it("rejects a legacy version it cannot read instead of dropping it", () => {
+    expect(() =>
+      migrateLegacyScriptFlow({
+        versions: {
+          script: [
+            { version: 1, text: "S", createdAt: "2026-12-02T00:01:00.000Z" },
+            { version: 2, text: 7, createdAt: "2026-12-02T00:02:00.000Z" },
+          ],
+        },
+      }),
+    ).toThrow(/legacy step script version at index 1 text must be a string/);
+    expect(() =>
+      migrateLegacyScriptFlow({ versions: { storyboard: "not a list" } }),
+    ).toThrow(/legacy step storyboard versions must be an array/);
+    expect(() =>
+      migrateLegacyScriptFlow({ versions: { script: [], dance: [] } }),
+    ).toThrow(/legacy versions names an unknown stage: dance/);
+  });
+});
+
+describe("stored flow read boundary", () => {
+  it("passes a valid v2 flow through and rejects payloads that are not a flow", () => {
+    let flow = createPromptFlow(template);
+    flow = recordPromptFlowStep(flow, { stepId: "outline", text: "A" }).flow;
+    flow = skipPromptFlowStep(flow, "polish");
     expect(migrateLegacyScriptFlow(flow)).toEqual(flow);
     expect(migrateLegacyScriptFlow(null)).toBeNull();
     expect(migrateLegacyScriptFlow([1, 2])).toBeNull();
-    expect(migrateLegacyScriptFlow({ schemaVersion: 2, versions: {} })).toBeNull();
     expect(migrateLegacyScriptFlow({ settings: { shotCount: 6 } })).toBeNull();
+    expect(migrateLegacyScriptFlow({ schemaVersion: 3, versions: {} })).toBeNull();
+    expect(() =>
+      migrateLegacyScriptFlow({ schemaVersion: 2, versions: {} }),
+    ).toThrow(/template is not an object/);
+  });
+
+  it("rejects a corrupt v2 flow at the boundary instead of failing later", () => {
+    const film = { id: "film", title: "Film", version: 1 };
+    expect(() =>
+      migrateLegacyScriptFlow({
+        schemaVersion: 2,
+        template: { ...film, steps: [{ id: "a", kind: "text", dependsOn: [] }] },
+        versions: { a: [] },
+      }),
+    ).toThrow(/template step a title is required/);
+    expect(() =>
+      migrateLegacyScriptFlow({
+        schemaVersion: 2,
+        template: {
+          ...film,
+          steps: [{ id: "a", title: "A", kind: "text", dependsOn: null }],
+        },
+        versions: { a: [] },
+      }),
+    ).toThrow(/template step a dependsOn must be an array/);
+    expect(() =>
+      migrateLegacyScriptFlow({
+        schemaVersion: 2,
+        template: {
+          ...film,
+          steps: [
+            { id: "a", title: "A", kind: "text", dependsOn: [] },
+            { id: "b", title: "B", kind: "text", dependsOn: ["c"] },
+          ],
+        },
+        versions: { a: [], b: [] },
+      }),
+    ).toThrow(/template step b depends on an unknown or later step: c/);
+    expect(() =>
+      migrateLegacyScriptFlow({
+        schemaVersion: 2,
+        template: {
+          ...film,
+          steps: [{ id: "a", title: "A", kind: "text", dependsOn: [] }],
+        },
+        versions: { a: [], removed: [] },
+      }),
+    ).toThrow(/versions names an unknown step: removed/);
+    expect(() =>
+      migrateLegacyScriptFlow({
+        schemaVersion: 2,
+        template: {
+          ...film,
+          steps: [{ id: "unit", title: "Unit", kind: "unit", dependsOn: [] }],
+        },
+        versions: {
+          unit: [
+            {
+              version: 1,
+              text: "U",
+              createdAt: "2026-12-02T00:00:00.000Z",
+              materials: { mode: "references" },
+            },
+          ],
+        },
+      }),
+    ).toThrow(/materials slots must be an array/);
+    expect(() =>
+      migrateLegacyScriptFlow({
+        schemaVersion: 2,
+        template: {
+          ...film,
+          steps: [{ id: "a", title: "A", kind: "text", dependsOn: [] }],
+        },
+        versions: { a: [] },
+        skipped: ["gone"],
+      }),
+    ).toThrow(/skipped names an unknown step: gone/);
+    expect(() =>
+      migrateLegacyScriptFlow({
+        schemaVersion: 2,
+        template: {
+          ...film,
+          steps: [{ id: "a", title: "A", kind: "text", dependsOn: [] }],
+        },
+        versions: { a: [] },
+        skipped: ["a"],
+      }),
+    ).toThrow(/skipped names a required step: a/);
+  });
+
+  it("keeps the shared legacy template frozen", () => {
+    expect(Object.isFrozen(LEGACY_FLOW_TEMPLATE)).toBe(true);
+    expect(Object.isFrozen(LEGACY_FLOW_TEMPLATE.steps)).toBe(true);
+    expect(Object.isFrozen(LEGACY_FLOW_TEMPLATE.steps[0])).toBe(true);
+    expect(Object.isFrozen(LEGACY_FLOW_TEMPLATE.steps[0].dependsOn)).toBe(true);
+    expect(() =>
+      LEGACY_FLOW_TEMPLATE.steps.push({
+        id: "extra",
+        title: "Extra",
+        kind: "text",
+        dependsOn: [],
+      }),
+    ).toThrow(TypeError);
+    expect(() => {
+      LEGACY_FLOW_TEMPLATE.title = "changed";
+    }).toThrow(TypeError);
   });
 });

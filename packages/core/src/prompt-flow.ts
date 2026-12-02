@@ -7,6 +7,11 @@
  * version is reported as stale instead of being reused silently. Legacy
  * four-stage sessions (outline → script → storyboard → unit) are read through
  * the same type by migrating them onto the legacy template.
+ *
+ * Stored flows reach this module as JSON from the session row, so it also owns
+ * the read boundary: a document that does not match the contract it claims is
+ * rejected with the offending step named, instead of failing later inside a
+ * rule or losing versions the user can no longer see.
  */
 
 import {
@@ -18,31 +23,43 @@ import {
   type PromptFlowVersion,
   type PromptScriptRunSnapshot,
   type PromptUnitMaterials,
+  type PromptUnitMaterialSlot,
 } from "@prompthub/shared/types";
-
-/** Flow template a legacy four-stage session is migrated onto. */
-export const LEGACY_FLOW_TEMPLATE: PromptFlowTemplate = {
-  id: "legacy-four-stage",
-  title: "旧版四步",
-  version: 1,
-  steps: [
-    { id: "outline", title: "大纲", kind: "text", dependsOn: [] },
-    { id: "script", title: "剧本", kind: "text", dependsOn: ["outline"] },
-    { id: "storyboard", title: "分镜", kind: "text", dependsOn: ["script"] },
-    { id: "unit", title: "单元", kind: "unit", dependsOn: ["storyboard"] },
-  ],
-};
 
 /** Steps the legacy scene settings belong to. */
 const LEGACY_SHOT_COUNT_STEP_ID = "storyboard";
 const LEGACY_UNIT_STEP_ID = "unit";
 
-const UNIT_MATERIAL_MODES = new Set<string>([
-  "text",
-  "first-frame",
-  "first-last",
-  "references",
-]);
+/** A stored material file name is a name inside the images directory, not a path. */
+const STORED_IMAGE_NAME_MAX_LENGTH = 200;
+
+/**
+ * The four stages a legacy session was built from. The template and its steps
+ * are frozen, because every migrated flow shares this snapshot.
+ */
+function buildLegacyFlowTemplate(): PromptFlowTemplate {
+  const steps: PromptFlowStep[] = [
+    { id: "outline", title: "大纲", kind: "text", dependsOn: [] },
+    { id: "script", title: "剧本", kind: "text", dependsOn: ["outline"] },
+    { id: "storyboard", title: "分镜", kind: "text", dependsOn: ["script"] },
+    { id: "unit", title: "单元", kind: "unit", dependsOn: ["storyboard"] },
+  ];
+  for (const step of steps) {
+    Object.freeze(step.dependsOn);
+    Object.freeze(step);
+  }
+  Object.freeze(steps);
+  return Object.freeze({
+    id: "legacy-four-stage",
+    title: "旧版四步",
+    version: 1,
+    steps,
+  });
+}
+
+/** Flow template a legacy four-stage session is migrated onto. */
+export const LEGACY_FLOW_TEMPLATE: PromptFlowTemplate =
+  buildLegacyFlowTemplate();
 
 export interface RecordPromptFlowStepInput {
   stepId: string;
@@ -79,6 +96,18 @@ function stepById(flow: PromptFlow, stepId: string): PromptFlowStep | undefined 
   return flow.template.steps.find((step) => step.id === stepId);
 }
 
+/** Keeps `skipped` absent rather than empty, so a stored flow has one shape. */
+function flowWithSkipped(flow: PromptFlow, stepIds: readonly string[]): PromptFlow {
+  const next: PromptFlow = { ...flow };
+  const skipped = [...new Set(stepIds)];
+  if (skipped.length === 0) {
+    delete next.skipped;
+    return next;
+  }
+  next.skipped = skipped;
+  return next;
+}
+
 /**
  * A step can start once every dependency has a version or was skipped. Only an
  * optional step may be skipped, so a required step left in `skipped` still
@@ -95,9 +124,9 @@ function canStartStep(flow: PromptFlow, step: PromptFlowStep): boolean {
 
 /**
  * Records a new version of one step and clears its skipped flag, because a
- * written step is no longer left out. `basedOn` maps every dependency that has
- * a version to the version the text was written against; a skipped dependency
- * is left out instead of being named as an empty reference, so a step written
+ * written step is no longer left out. `basedOn` maps every dependency that is
+ * still part of the run to the version the text was written against; a skipped
+ * dependency is left out even when it keeps an older version, so a step written
  * with every dependency skipped carries an empty map rather than no map.
  */
 export function recordPromptFlowStep(
@@ -112,8 +141,10 @@ export function recordPromptFlowStep(
     throw new Error(`Flow step ${step.id} has unfinished dependencies`);
   }
   const list = flow.versions[step.id] ?? [];
+  const skipped = flow.skipped ?? [];
   const upstream: Record<string, number> = {};
   for (const dependency of step.dependsOn) {
+    if (skipped.includes(dependency)) continue;
     const version = currentPromptFlowVersion(flow, dependency);
     if (version) upstream[dependency] = version.version;
   }
@@ -128,13 +159,14 @@ export function recordPromptFlowStep(
       : {}),
     ...(step.kind === "unit" && input.run ? { run: input.run } : {}),
   };
-  const skipped = (flow.skipped ?? []).filter((id) => id !== step.id);
   return {
-    flow: {
-      ...flow,
-      versions: { ...flow.versions, [step.id]: [...list, version] },
-      ...(skipped.length > 0 ? { skipped } : {}),
-    },
+    flow: flowWithSkipped(
+      {
+        ...flow,
+        versions: { ...flow.versions, [step.id]: [...list, version] },
+      },
+      skipped.filter((id) => id !== step.id),
+    ),
     version,
   };
 }
@@ -142,14 +174,17 @@ export function recordPromptFlowStep(
 /**
  * Steps whose stored text was written against an older upstream version. They
  * are still valid history but must be regenerated before being used as the
- * current step.
+ * current step. A skipped dependency is not compared: it left the run, so it
+ * cannot make its dependents stale.
  */
 export function stalePromptFlowSteps(flow: PromptFlow): string[] {
+  const skipped = flow.skipped ?? [];
   const stale: string[] = [];
   for (const step of flow.template.steps) {
     const own = currentPromptFlowVersion(flow, step.id);
     if (!own) continue;
     for (const dependency of step.dependsOn) {
+      if (skipped.includes(dependency)) continue;
       const upstream = currentPromptFlowVersion(flow, dependency);
       if (upstream && own.basedOn?.[dependency] !== upstream.version) {
         stale.push(step.id);
@@ -163,8 +198,9 @@ export function stalePromptFlowSteps(flow: PromptFlow): string[] {
 /** The next step a linear run should write, or null when the flow is complete. */
 export function nextPromptFlowStep(flow: PromptFlow): string | null {
   const stale = new Set(stalePromptFlowSteps(flow));
+  const skipped = flow.skipped ?? [];
   for (const step of flow.template.steps) {
-    if (flow.skipped?.includes(step.id)) continue;
+    if (skipped.includes(step.id)) continue;
     if (!currentPromptFlowVersion(flow, step.id) || stale.has(step.id)) {
       return step.id;
     }
@@ -176,39 +212,381 @@ export function nextPromptFlowStep(flow: PromptFlow): string | null {
 export function skipPromptFlowStep(flow: PromptFlow, stepId: string): PromptFlow {
   const step = stepById(flow, stepId);
   if (!step?.optional) throw new Error(`Flow step ${stepId} cannot be skipped`);
-  return { ...flow, skipped: [...new Set([...(flow.skipped ?? []), stepId])] };
+  return flowWithSkipped(flow, [...(flow.skipped ?? []), stepId]);
 }
 
 /** Puts a skipped step back into the run. */
 export function unskipPromptFlowStep(flow: PromptFlow, stepId: string): PromptFlow {
-  return { ...flow, skipped: (flow.skipped ?? []).filter((id) => id !== stepId) };
+  if (!stepById(flow, stepId)) throw new Error(`Unknown flow step: ${stepId}`);
+  const skipped = flow.skipped ?? [];
+  if (!skipped.includes(stepId)) {
+    throw new Error(`Flow step ${stepId} is not skipped`);
+  }
+  return flowWithSkipped(
+    flow,
+    skipped.filter((id) => id !== stepId),
+  );
+}
+
+/** Raised when a stored document does not match the flow contract it claims. */
+function invalidStoredFlow(message: string): never {
+  throw new Error(`Stored prompt flow is invalid: ${message}`);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Only the fields every flow version requires; extra fields stay as stored. */
-function isStoredFlowVersion(value: unknown): value is PromptFlowVersion {
-  if (!isRecord(value)) return false;
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function isStoredImageName(value: unknown): value is string {
   return (
-    typeof value.version === "number" &&
-    typeof value.text === "string" &&
-    typeof value.createdAt === "string"
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= STORED_IMAGE_NAME_MAX_LENGTH &&
+    !value.includes("/") &&
+    !value.includes("\\") &&
+    !value.includes("..")
   );
 }
 
-function isUnitMaterials(value: unknown): value is PromptUnitMaterials {
-  if (!isRecord(value)) return false;
-  return typeof value.mode === "string" && UNIT_MATERIAL_MODES.has(value.mode);
+/**
+ * Optional fields are read through these helpers: an absent field stays absent,
+ * a present one must match its type. Optional reads keep the narrowing explicit
+ * instead of relying on `!== undefined` checks, which only narrow in strict mode.
+ */
+function readOptionalPositiveInteger(
+  value: unknown,
+  where: string,
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (!isPositiveInteger(value)) {
+    invalidStoredFlow(`${where} must be a positive integer`);
+  }
+  return value;
 }
 
-function isPromptFlow(value: unknown): value is PromptFlow {
+function readOptionalText(value: unknown, where: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !value.trim()) {
+    invalidStoredFlow(`${where} must be a non-empty string`);
+  }
+  return value;
+}
+
+function readOptionalStoredImageName(
+  value: unknown,
+  where: string,
+): string | undefined {
+  if (value === undefined) return undefined;
+  if (!isStoredImageName(value)) {
+    invalidStoredFlow(`${where} is not a stored image name`);
+  }
+  return value;
+}
+
+function readOptionalBoolean(
+  value: unknown,
+  where: string,
+): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "boolean") invalidStoredFlow(`${where} must be a boolean`);
+  return value;
+}
+
+function readStringArray(value: unknown, where: string): string[] {
+  if (!Array.isArray(value)) invalidStoredFlow(`${where} must be an array`);
+  const entries: string[] = [];
+  value.forEach((entry: unknown, index: number) => {
+    if (typeof entry !== "string") {
+      invalidStoredFlow(`${where} entry ${index} is not a string`);
+    }
+    entries.push(entry);
+  });
+  return entries;
+}
+
+function readVersionMap(value: unknown, where: string): Record<string, number> {
+  if (!isRecord(value)) invalidStoredFlow(`${where} basedOn must be an object`);
+  const basedOn: Record<string, number> = {};
+  for (const [stepId, version] of Object.entries(value)) {
+    if (!isPositiveInteger(version)) {
+      invalidStoredFlow(`${where} basedOn for ${stepId} must be a version number`);
+    }
+    basedOn[stepId] = version;
+  }
+  return basedOn;
+}
+
+function readMaterialSlot(value: unknown, where: string): PromptUnitMaterialSlot {
+  if (!isRecord(value)) invalidStoredFlow(`${where} is not an object`);
+  const kind = value.kind;
+  if (kind !== "first-frame" && kind !== "last-frame" && kind !== "reference") {
+    invalidStoredFlow(`${where} kind is invalid`);
+  }
+  const index = readOptionalPositiveInteger(value.index, `${where} index`);
+  const fileName = readOptionalStoredImageName(
+    value.fileName,
+    `${where} file name`,
+  );
+  const label = readOptionalText(value.label, `${where} label`);
+  return {
+    kind,
+    ...(index === undefined ? {} : { index }),
+    ...(fileName === undefined ? {} : { fileName }),
+    ...(label === undefined ? {} : { label }),
+  };
+}
+
+/**
+ * Materials are the branch a unit step plans for, so the mode and its slot list
+ * are both required: a slot-less object cannot say what the unit still needs.
+ */
+function readUnitMaterials(value: unknown, where: string): PromptUnitMaterials {
+  if (!isRecord(value)) invalidStoredFlow(`${where} materials are not an object`);
+  const { mode, slots } = value;
+  if (mode !== "text" && mode !== "first-frame" && mode !== "first-last" && mode !== "references") {
+    invalidStoredFlow(`${where} materials mode is invalid`);
+  }
+  const referenceCount = readOptionalPositiveInteger(
+    value.referenceCount,
+    `${where} materials referenceCount`,
+  );
+  if (!Array.isArray(slots)) {
+    invalidStoredFlow(`${where} materials slots must be an array`);
+  }
+  const parsedSlots: PromptUnitMaterialSlot[] = [];
+  slots.forEach((slot: unknown, index: number) => {
+    parsedSlots.push(readMaterialSlot(slot, `${where} materials slot ${index}`));
+  });
+  return {
+    mode,
+    ...(referenceCount === undefined ? {} : { referenceCount }),
+    slots: parsedSlots,
+  };
+}
+
+function isRunSnapshot(value: unknown): value is PromptScriptRunSnapshot {
   if (!isRecord(value)) return false;
-  if (value.schemaVersion !== PROMPT_FLOW_SCHEMA_VERSION) return false;
-  const template = value.template;
-  if (!isRecord(template) || !Array.isArray(template.steps)) return false;
-  return isRecord(value.versions);
+  return (
+    typeof value.modelId === "string" &&
+    value.modelId.trim().length > 0 &&
+    typeof value.generatedAt === "string" &&
+    value.generatedAt.trim().length > 0
+  );
+}
+
+/** Keeps extra run fields as stored; only the identity of the run is required. */
+function readRunSnapshot(value: unknown, where: string): PromptScriptRunSnapshot {
+  if (!isRunSnapshot(value)) invalidStoredFlow(`${where} run snapshot is invalid`);
+  return value;
+}
+
+/** One stored step version: the text a step produced and what it was based on. */
+function readVersion(value: unknown, where: string): PromptFlowVersion {
+  if (!isRecord(value)) invalidStoredFlow(`${where} is not an object`);
+  const { version, text, createdAt, basedOn, materials, run } = value;
+  if (!isPositiveInteger(version)) {
+    invalidStoredFlow(`${where} must be a positive version number`);
+  }
+  if (typeof text !== "string") invalidStoredFlow(`${where} text must be a string`);
+  if (typeof createdAt !== "string") {
+    invalidStoredFlow(`${where} createdAt must be a string`);
+  }
+  return {
+    version,
+    text,
+    createdAt,
+    ...(basedOn === undefined ? {} : { basedOn: readVersionMap(basedOn, where) }),
+    ...(materials === undefined
+      ? {}
+      : { materials: readUnitMaterials(materials, where) }),
+    ...(run === undefined ? {} : { run: readRunSnapshot(run, where) }),
+  };
+}
+
+function readVersionList(value: unknown, stepLabel: string): PromptFlowVersion[] {
+  if (!Array.isArray(value)) {
+    invalidStoredFlow(`${stepLabel} versions must be an array`);
+  }
+  const versions: PromptFlowVersion[] = [];
+  value.forEach((entry: unknown, index: number) => {
+    versions.push(readVersion(entry, `${stepLabel} version at index ${index}`));
+  });
+  return versions;
+}
+
+function readFlowStep(value: unknown, index: number): PromptFlowStep {
+  if (!isRecord(value)) invalidStoredFlow(`template step ${index} is not an object`);
+  const { id, title, kind, dependsOn } = value;
+  if (typeof id !== "string" || !id.trim()) {
+    invalidStoredFlow(`template step ${index} id is required`);
+  }
+  if (typeof title !== "string" || !title.trim()) {
+    invalidStoredFlow(`template step ${id} title is required`);
+  }
+  if (kind !== "text" && kind !== "unit") {
+    invalidStoredFlow(`template step ${id} kind is invalid`);
+  }
+  const optional = readOptionalBoolean(
+    value.optional,
+    `template step ${id} optional`,
+  );
+  const guidance = readOptionalText(
+    value.guidance,
+    `template step ${id} guidance`,
+  );
+  return {
+    id: id.trim(),
+    title: title.trim(),
+    kind,
+    ...(optional === true ? { optional: true } : {}),
+    dependsOn: readStringArray(dependsOn, `template step ${id} dependsOn`),
+    ...(guidance === undefined ? {} : { guidance }),
+  };
+}
+
+/**
+ * Reads a stored template snapshot. Steps stay linear: a dependency may only
+ * name an earlier step, because the template order is the execution order.
+ */
+function readTemplate(value: unknown): PromptFlowTemplate {
+  if (!isRecord(value)) invalidStoredFlow("template is not an object");
+  const { id, title, version, steps } = value;
+  if (typeof id !== "string" || !id.trim()) {
+    invalidStoredFlow("template id is required");
+  }
+  if (typeof title !== "string" || !title.trim()) {
+    invalidStoredFlow("template title is required");
+  }
+  if (!isPositiveInteger(version)) {
+    invalidStoredFlow("template version must be a positive integer");
+  }
+  if (!Array.isArray(steps) || steps.length === 0) {
+    invalidStoredFlow("template needs at least one step");
+  }
+  const parsed: PromptFlowStep[] = [];
+  steps.forEach((step: unknown, index: number) => {
+    parsed.push(readFlowStep(step, index));
+  });
+  const earlier: PromptFlowStep[] = [];
+  for (const step of parsed) {
+    if (earlier.some((previous) => previous.id === step.id)) {
+      invalidStoredFlow(`template step id is duplicate: ${step.id}`);
+    }
+    for (const dependency of step.dependsOn) {
+      if (!earlier.some((previous) => previous.id === dependency)) {
+        invalidStoredFlow(
+          `template step ${step.id} depends on an unknown or later step: ${dependency}`,
+        );
+      }
+    }
+    earlier.push(step);
+  }
+  return { id: id.trim(), title: title.trim(), version, steps: parsed };
+}
+
+/** Every template step needs a chain, and no chain may name a step that left. */
+function readVersionChains(
+  value: unknown,
+  steps: readonly PromptFlowStep[],
+): Record<string, PromptFlowVersion[]> {
+  if (!isRecord(value)) invalidStoredFlow("versions must be an object");
+  const known = new Set(steps.map((step) => step.id));
+  for (const stepId of Object.keys(value)) {
+    if (!known.has(stepId)) {
+      invalidStoredFlow(`versions names an unknown step: ${stepId}`);
+    }
+  }
+  const chains: Record<string, PromptFlowVersion[]> = {};
+  for (const step of steps) {
+    const stored = value[step.id];
+    chains[step.id] = stored === undefined ? [] : readVersionList(stored, `step ${step.id}`);
+  }
+  return chains;
+}
+
+function readStepSettings(
+  value: unknown,
+  where: string,
+): PromptFlowStepSettings {
+  if (!isRecord(value)) invalidStoredFlow(`${where} settings are not an object`);
+  const shotCount = readOptionalPositiveInteger(
+    value.shotCount,
+    `${where} shotCount`,
+  );
+  const durationSeconds = readOptionalPositiveInteger(
+    value.durationSeconds,
+    `${where} durationSeconds`,
+  );
+  const materials =
+    value.materials === undefined
+      ? undefined
+      : readUnitMaterials(value.materials, where);
+  return {
+    ...(shotCount === undefined ? {} : { shotCount }),
+    ...(durationSeconds === undefined ? {} : { durationSeconds }),
+    ...(materials === undefined ? {} : { materials }),
+  };
+}
+
+function readSettings(
+  value: unknown,
+  steps: readonly PromptFlowStep[],
+): Record<string, PromptFlowStepSettings> | undefined {
+  if (!isRecord(value)) invalidStoredFlow("settings must be an object");
+  const known = new Set(steps.map((step) => step.id));
+  const settings: Record<string, PromptFlowStepSettings> = {};
+  for (const [stepId, raw] of Object.entries(value)) {
+    if (!known.has(stepId)) {
+      invalidStoredFlow(`settings names an unknown step: ${stepId}`);
+    }
+    const parsed = readStepSettings(raw, `step ${stepId}`);
+    if (Object.keys(parsed).length > 0) settings[stepId] = parsed;
+  }
+  return Object.keys(settings).length > 0 ? settings : undefined;
+}
+
+function readSkipped(
+  value: unknown,
+  steps: readonly PromptFlowStep[],
+): string[] {
+  const byId = new Map(steps.map((step) => [step.id, step]));
+  const skipped = readStringArray(value, "skipped");
+  for (const stepId of skipped) {
+    const step = byId.get(stepId);
+    if (!step) invalidStoredFlow(`skipped names an unknown step: ${stepId}`);
+    if (step.optional !== true) {
+      invalidStoredFlow(`skipped names a required step: ${stepId}`);
+    }
+  }
+  return skipped;
+}
+
+/** Reads a stored v2 flow, rejecting a document that does not match the contract. */
+function readPromptFlow(value: Record<string, unknown>): PromptFlow {
+  if (value.schemaVersion !== PROMPT_FLOW_SCHEMA_VERSION) {
+    invalidStoredFlow(`schemaVersion must be ${PROMPT_FLOW_SCHEMA_VERSION}`);
+  }
+  const template = readTemplate(value.template);
+  const versions = readVersionChains(value.versions, template.steps);
+  const settings =
+    value.settings === undefined
+      ? undefined
+      : readSettings(value.settings, template.steps);
+  const skipped =
+    value.skipped === undefined
+      ? []
+      : readSkipped(value.skipped, template.steps);
+  return {
+    schemaVersion: PROMPT_FLOW_SCHEMA_VERSION,
+    template,
+    versions,
+    ...(settings === undefined ? {} : { settings }),
+    ...(skipped.length === 0 ? {} : { skipped }),
+  };
 }
 
 /**
@@ -219,41 +597,62 @@ function legacyFlowSettings(
   value: unknown,
 ): Record<string, PromptFlowStepSettings> | undefined {
   if (!isRecord(value)) return undefined;
+  const { shotCount, durationSeconds, materials } = value;
   const settings: Record<string, PromptFlowStepSettings> = {};
-  if (typeof value.shotCount === "number") {
-    settings[LEGACY_SHOT_COUNT_STEP_ID] = { shotCount: value.shotCount };
+  if (shotCount !== undefined) {
+    if (!isPositiveInteger(shotCount)) {
+      invalidStoredFlow("legacy settings shotCount must be a positive integer");
+    }
+    settings[LEGACY_SHOT_COUNT_STEP_ID] = { shotCount };
   }
   const unit: PromptFlowStepSettings = {};
-  if (typeof value.durationSeconds === "number") {
-    unit.durationSeconds = value.durationSeconds;
+  if (durationSeconds !== undefined) {
+    if (!isPositiveInteger(durationSeconds)) {
+      invalidStoredFlow(
+        "legacy settings durationSeconds must be a positive integer",
+      );
+    }
+    unit.durationSeconds = durationSeconds;
   }
-  if (isUnitMaterials(value.materials)) unit.materials = value.materials;
+  if (materials !== undefined) {
+    unit.materials = readUnitMaterials(materials, "legacy unit step");
+  }
   if (Object.keys(unit).length > 0) settings[LEGACY_UNIT_STEP_ID] = unit;
   return Object.keys(settings).length > 0 ? settings : undefined;
 }
 
 /**
- * Reads a stored flow of either shape. A v2 flow is returned unchanged; a
+ * Reads a stored flow of either shape. A v2 flow is validated and normalized; a
  * legacy four-stage flow is mapped onto `LEGACY_FLOW_TEMPLATE` with its version
- * chains and `basedOn` keys intact, so an upgraded session keeps its history.
- * Anything else is not a flow and returns null.
+ * chains and `basedOn` keys intact, so an upgraded session keeps its history and
+ * its version numbering. A legacy version that cannot be read is an error naming
+ * the step and index, never a silently dropped entry. Anything that is not a
+ * flow document returns null.
  */
 export function migrateLegacyScriptFlow(value: unknown): PromptFlow | null {
   if (!isRecord(value)) return null;
-  if (value.schemaVersion !== undefined) return isPromptFlow(value) ? value : null;
+  if (value.schemaVersion !== undefined) {
+    if (value.schemaVersion !== PROMPT_FLOW_SCHEMA_VERSION) return null;
+    return readPromptFlow(value);
+  }
   if (!isRecord(value.versions)) return null;
+  const knownStages = new Set(LEGACY_FLOW_TEMPLATE.steps.map((step) => step.id));
+  for (const stageId of Object.keys(value.versions)) {
+    if (!knownStages.has(stageId)) {
+      invalidStoredFlow(`legacy versions names an unknown stage: ${stageId}`);
+    }
+  }
   const versions: Record<string, PromptFlowVersion[]> = {};
   for (const step of LEGACY_FLOW_TEMPLATE.steps) {
     const stored = value.versions[step.id];
-    versions[step.id] = Array.isArray(stored)
-      ? stored.filter(isStoredFlowVersion)
-      : [];
+    versions[step.id] =
+      stored === undefined ? [] : readVersionList(stored, `legacy step ${step.id}`);
   }
   const settings = legacyFlowSettings(value.settings);
   return {
     schemaVersion: PROMPT_FLOW_SCHEMA_VERSION,
     template: LEGACY_FLOW_TEMPLATE,
     versions,
-    ...(settings ? { settings } : {}),
+    ...(settings === undefined ? {} : { settings }),
   };
 }

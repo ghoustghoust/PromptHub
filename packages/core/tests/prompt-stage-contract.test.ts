@@ -4,7 +4,9 @@ import { buildCompositionMessages } from "../src/prompt-orchestrator-composition
 import { createUnitMaterials } from "../src/prompt-script-flow";
 import type { PromptOrchestrationInput } from "@prompthub/shared/types";
 
-function input(overrides: Partial<PromptOrchestrationInput> = {}): PromptOrchestrationInput {
+function input(
+  overrides: Partial<PromptOrchestrationInput> = {},
+): PromptOrchestrationInput {
   return {
     prompt: "写第 3 场剧本",
     mode: "expand",
@@ -25,18 +27,66 @@ describe("stage output contract", () => {
     expect(contract?.system).toMatch(/not apply/i);
   });
 
+  it("keeps the JSON payload wording for workbench runs", () => {
+    const script = resolveStageContract(input({ stage: "script" }));
+    expect(script?.system).toMatch(/completePrompt/);
+    expect(script?.system).toMatch(/JSON object/i);
+    const storyboard = resolveStageContract(input({ stage: "storyboard" }));
+    expect(storyboard?.system).toMatch(/completePrompt/);
+    expect(storyboard?.system).toMatch(/JSON object/i);
+  });
+
+  it("omits the JSON payload wording for a plain-text stage", () => {
+    const script = resolveStageContract(input({ stage: "script" }), {
+      plainText: true,
+    });
+    expect(script?.system).toMatch(/scene heading/i);
+    expect(script?.system).toMatch(/one or two spoken lines/i);
+    expect(script?.system).not.toMatch(/completePrompt/);
+    expect(script?.system).not.toMatch(/JSON object/i);
+    // The spoken-line completeness rule survives without the payload wording.
+    expect(script?.system).toMatch(/no spoken line is incomplete/i);
+
+    const storyboard = resolveStageContract(
+      input({ stage: "storyboard", prompt: "拆成六个分镜" }),
+      { plainText: true },
+    );
+    expect(storyboard?.system).toContain("exactly 6");
+    expect(storyboard?.system).not.toMatch(/completePrompt/);
+    expect(storyboard?.system).not.toMatch(/JSON object/i);
+    // Count enforcement survives without the payload wording.
+    expect(storyboard?.system).toMatch(/count the shot lines/i);
+    expect(storyboard?.system).toMatch(/do not merge/i);
+  });
+
+  it("leaves the unit contract the same in plain-text mode", () => {
+    const unitInput = input({
+      stage: "unit",
+      video: { durationSeconds: 8, shotCount: 6 },
+    });
+    expect(resolveStageContract(unitInput, { plainText: true })?.system).toBe(
+      resolveStageContract(unitInput)?.system,
+    );
+  });
+
   it("splits the storyboard into the requested number of shots", () => {
     expect(
-      resolveStageContract(input({ stage: "storyboard", prompt: "拆成六个分镜" }))?.requiredShotCount,
+      resolveStageContract(
+        input({ stage: "storyboard", prompt: "拆成六个分镜" }),
+      )?.requiredShotCount,
     ).toBe(6);
     expect(
-      resolveStageContract(input({ stage: "storyboard", prompt: "拆成 8 个分镜" }))?.requiredShotCount,
+      resolveStageContract(
+        input({ stage: "storyboard", prompt: "拆成 8 个分镜" }),
+      )?.requiredShotCount,
     ).toBe(8);
     expect(
-      resolveStageContract(input({ stage: "storyboard", prompt: "拆成十二镜" }))?.requiredShotCount,
+      resolveStageContract(input({ stage: "storyboard", prompt: "拆成十二镜" }))
+        ?.requiredShotCount,
     ).toBe(12);
     expect(
-      resolveStageContract(input({ stage: "storyboard", prompt: "拆成分镜" }))?.requiredShotCount,
+      resolveStageContract(input({ stage: "storyboard", prompt: "拆成分镜" }))
+        ?.requiredShotCount,
     ).toBe(6);
   });
 
@@ -50,11 +100,13 @@ describe("stage output contract", () => {
 
   it("falls back when the explicit shot count is out of range", () => {
     expect(
-      resolveStageContract(input({ stage: "storyboard", prompt: "拆成六个分镜", shotCount: 0 }))
-        ?.requiredShotCount,
+      resolveStageContract(
+        input({ stage: "storyboard", prompt: "拆成六个分镜", shotCount: 0 }),
+      )?.requiredShotCount,
     ).toBe(6);
     expect(
-      resolveStageContract(input({ stage: "storyboard", shotCount: 99 }))?.requiredShotCount,
+      resolveStageContract(input({ stage: "storyboard", shotCount: 99 }))
+        ?.requiredShotCount,
     ).toBe(6);
   });
 
@@ -76,10 +128,19 @@ describe("stage output contract", () => {
     expect(system).toMatch(/no header row/i);
     expect(system).toMatch(/no `---` separator/i);
     // The six columns are named in order, not left to the model to pick.
-    const order = ["shot number", "shot size", "camera position", "camera movement", "visual line", "duration in seconds"];
+    const order = [
+      "shot number",
+      "shot size",
+      "camera position",
+      "camera movement",
+      "visual line",
+      "duration in seconds",
+    ];
     const positions = order.map((label) => system.indexOf(label));
     expect(positions.every((position) => position >= 0)).toBe(true);
-    expect([...positions].sort((left, right) => left - right)).toEqual(positions);
+    expect([...positions].sort((left, right) => left - right)).toEqual(
+      positions,
+    );
     // Dialogue rides inside the visual line instead of adding a seventh field.
     expect(system).toMatch(/never add a seventh field/i);
   });
@@ -106,18 +167,27 @@ describe("stage output contract", () => {
 
   it("makes the unit contract speak to the declared material branch", () => {
     const firstFrame = resolveStageContract(
-      input({ stage: "unit", unitMaterials: createUnitMaterials("first-frame") }),
+      input({
+        stage: "unit",
+        unitMaterials: createUnitMaterials("first-frame"),
+      }),
     );
     expect(firstFrame?.system).toMatch(/first frame/i);
 
     const firstLast = resolveStageContract(
-      input({ stage: "unit", unitMaterials: createUnitMaterials("first-last") }),
+      input({
+        stage: "unit",
+        unitMaterials: createUnitMaterials("first-last"),
+      }),
     );
     expect(firstLast?.system).toMatch(/first frame/i);
     expect(firstLast?.system).toMatch(/last frame/i);
 
     const references = resolveStageContract(
-      input({ stage: "unit", unitMaterials: createUnitMaterials("references", 3) }),
+      input({
+        stage: "unit",
+        unitMaterials: createUnitMaterials("references", 3),
+      }),
     );
     expect(references?.system).toMatch(/reference image/i);
     expect(references?.system).toContain("3");
@@ -130,7 +200,10 @@ describe("stage output contract", () => {
 
   it("does not leak the material branch into other stages", () => {
     const contract = resolveStageContract(
-      input({ stage: "script", unitMaterials: createUnitMaterials("first-frame") }),
+      input({
+        stage: "script",
+        unitMaterials: createUnitMaterials("first-frame"),
+      }),
     );
     expect(contract?.system).not.toMatch(/first frame/i);
   });
@@ -142,7 +215,11 @@ describe("stage output contract", () => {
   });
 
   it("puts the stage contract into the system prompt only", () => {
-    const messages = buildCompositionMessages(input({ stage: "script" }), [], []);
+    const messages = buildCompositionMessages(
+      input({ stage: "script" }),
+      [],
+      [],
+    );
     expect(messages.system).toContain("This stage produces");
     expect(messages.system).toMatch(/scene heading/i);
     const user = JSON.parse(messages.user) as Record<string, unknown>;

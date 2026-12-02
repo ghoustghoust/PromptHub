@@ -22,6 +22,38 @@ describe("session stage run prompts", () => {
     expect(system).toContain("exactly 6 shots");
   });
 
+  it("asks for text, not a JSON payload, in the session stage contract", () => {
+    const script = buildSessionStageSystem({ ...base, stage: "script" });
+    expect(script).toContain("scene heading");
+    expect(script).not.toContain("completePrompt");
+    expect(script).not.toMatch(/JSON object/i);
+
+    const storyboard = buildSessionStageSystem({
+      ...base,
+      stage: "storyboard",
+    });
+    expect(storyboard).toContain("exactly 6 shots");
+    expect(storyboard).not.toContain("completePrompt");
+    expect(storyboard).not.toMatch(/JSON object/i);
+  });
+
+  it("builds a timed plain-text unit contract", () => {
+    const system = buildSessionStageSystem({ ...base, stage: "unit" });
+    expect(system).toContain("for 8 seconds");
+    expect(system).toContain("split into 6 timed shots");
+    // Text materials add no frame guidance.
+    expect(system).not.toMatch(/first frame/i);
+  });
+
+  it("adds the first-frame continuation rule for a first-frame unit", () => {
+    const system = buildSessionStageSystem({
+      ...base,
+      stage: "unit",
+      materials: createUnitMaterials("first-frame"),
+    });
+    expect(system).toContain("continues from the supplied first frame");
+  });
+
   it("passes upstream and draft into the user message", () => {
     const message = buildSessionStageUserMessage({
       ...base,
@@ -91,6 +123,38 @@ describe("session stage run prompts", () => {
         llmModelId: "m",
       }),
     ).toEqual(["skill"]);
+  });
+
+  it("does not apply the unit checks to earlier stages", () => {
+    expect(
+      resolveSessionStageBlockers({
+        ...base,
+        stage: "outline",
+        durationSeconds: 99,
+        materials: createUnitMaterials("first-frame"),
+        llmModelId: "m",
+      }),
+    ).toEqual([]);
+  });
+
+  it("orders blockers so the first one is the next action", () => {
+    expect(
+      resolveSessionStageBlockers({
+        ...base,
+        stage: "script",
+        upstream: "",
+        llmModelId: "",
+      }),
+    ).toEqual(["model", "upstream"]);
+    expect(
+      resolveSessionStageBlockers({
+        ...base,
+        stage: "unit",
+        durationSeconds: 99,
+        materials: createUnitMaterials("first-frame"),
+        llmModelId: "",
+      }),
+    ).toEqual(["model", "duration", "materials"]);
   });
 
   it("clears every blocker for a ready unit", () => {

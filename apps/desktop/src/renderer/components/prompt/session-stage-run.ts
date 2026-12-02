@@ -7,6 +7,7 @@ import {
   type PromptUnitMaterials,
 } from "@prompthub/core/prompt-script-flow";
 import type { PromptOrchestrationInput } from "@prompthub/shared/types";
+import { unitDeclaresMaterials } from "./script-flow-run-input";
 
 /**
  * One session stage run: the skill the chat already holds, the upstream stage
@@ -33,39 +34,44 @@ export type SessionStageBlocker =
   | "materials";
 
 /**
- * The contract input follows the stage: earlier stages are text expansions, the
- * unit stage is a timed video prompt that also declares its material branch.
+ * Only the fields the stage contract actually reads are set: `prompt` feeds the
+ * storyboard shot-count parser, and the unit stage declares its video plan and
+ * material branch. Mode, skill and output format never reach
+ * `resolveStageContract`, so the unit stage gets no rule card it does not use.
  */
 function contractInput(input: SessionStageRunInput): PromptOrchestrationInput {
-  const isUnit = input.stage === "unit";
   const contract: PromptOrchestrationInput = {
     prompt: input.draft.trim() || input.upstream.trim() || input.stage,
-    mode: isUnit ? "video-text" : "expand",
-    skill: isUnit ? "minimaxH3" : "k2",
-    outputFormat: isUnit ? "h3" : "caption",
-    guidanceMode: "agent-led",
     stage: input.stage,
     shotCount: input.shotCount,
   };
-  if (!isUnit) return contract;
+  if (input.stage !== "unit") return contract;
   return {
     ...contract,
     video: {
       durationSeconds: input.durationSeconds,
       shotCount: input.shotCount,
     },
-    ...(input.materials.mode === "text"
-      ? {}
-      : { unitMaterials: input.materials }),
+    ...(unitDeclaresMaterials(input.stage, input.materials)
+      ? { unitMaterials: input.materials }
+      : {}),
   };
 }
 
-/** Skill text plus the stage output contract, in that order. */
+/**
+ * Skill text plus the stage output contract, in that order. The session returns
+ * the stage text itself, so the contract is requested in plain-text mode and
+ * never asks for a JSON payload.
+ */
 export function buildSessionStageSystem(input: SessionStageRunInput): string {
-  const contract = resolveStageContract(contractInput(input));
-  return [input.skillContent.trim(), contract?.system ?? ""]
-    .filter(Boolean)
-    .join("\n\n");
+  const contract = resolveStageContract(contractInput(input), {
+    plainText: true,
+  });
+  const skill = input.skillContent.trim();
+  // `contractInput` always declares a stage, so the resolver cannot return
+  // null here; the branch keeps the null check explicit instead of asserting.
+  if (!contract) return skill;
+  return [skill, contract.system].filter(Boolean).join("\n\n");
 }
 
 /** Upstream stage text, current draft, and the final-text-only instruction. */
@@ -86,8 +92,10 @@ export function buildSessionStageUserMessage(
 }
 
 /**
- * Everything the stage still lacks. Order follows the stage flow so the UI can
- * present the first blocker as the next action.
+ * Every reason the stage cannot run yet, in resolution order: model, skill,
+ * upstream material, then unit duration and materials. The order is part of the
+ * contract: the UI presents the first entry as the next action, so it must not
+ * be sorted or regrouped.
  */
 export function resolveSessionStageBlockers(
   input: SessionStageRunInput,

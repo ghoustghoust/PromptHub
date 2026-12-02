@@ -1,5 +1,21 @@
 import type { PromptOrchestrationInput } from "@prompthub/shared/types";
+import type {
+  PromptScriptStage,
+  PromptUnitMaterials,
+} from "@prompthub/core/prompt-script-flow";
 import type { ScriptFlowState } from "./useScriptFlow";
+
+/**
+ * A unit declares its material branch only when that branch is not text: text
+ * materials carry no frame guidance, so neither the run nor the stage contract
+ * receives them.
+ */
+export function unitDeclaresMaterials(
+  stage: PromptScriptStage,
+  materials: PromptUnitMaterials,
+): boolean {
+  return stage === "unit" && materials.mode !== "text";
+}
 
 /**
  * Fields a workbench run owes to the script flow. A run that belongs to no flow
@@ -7,7 +23,10 @@ import type { ScriptFlowState } from "./useScriptFlow";
  * declares its material branch so the stage contract can follow it.
  */
 export function scriptFlowRunFields(
-  state: Pick<ScriptFlowState, "flow" | "stepContext" | "stage" | "shotCount" | "materials">,
+  state: Pick<
+    ScriptFlowState,
+    "flow" | "stepContext" | "stage" | "shotCount" | "materials"
+  >,
 ): Partial<PromptOrchestrationInput> {
   const stepContext = state.stepContext.trim();
   if (!state.flow && !stepContext) return {};
@@ -15,7 +34,7 @@ export function scriptFlowRunFields(
     ...(stepContext ? { stepContext: state.stepContext } : {}),
     stage: state.stage,
     shotCount: state.shotCount,
-    ...(state.stage === "unit" && state.materials.mode !== "text"
+    ...(unitDeclaresMaterials(state.stage, state.materials)
       ? { unitMaterials: state.materials }
       : {}),
   };

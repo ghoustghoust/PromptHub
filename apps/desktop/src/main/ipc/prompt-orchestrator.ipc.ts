@@ -18,6 +18,10 @@ function errorCode(error: unknown): string {
   return "ORCHESTRATOR_IPC_ERROR";
 }
 
+function isRecordPayload(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 async function reply<T>(
   operation: () => T | Promise<T>,
 ): Promise<PromptOrchestratorIPCReply<T>> {
@@ -129,12 +133,31 @@ export function registerPromptOrchestratorIPC(
     IPC_CHANNELS.PROMPT_ORCHESTRATOR_FEEDBACK,
     (_, input: unknown) => reply(() => service.submitFeedback(input)),
   );
-  ipcMain.handle(IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_GET, () =>
-    reply(() => service.getScriptFlow()),
+  ipcMain.handle(IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_GET, (_, input: unknown) =>
+    reply(() => service.getScriptFlow(typeof input === "string" ? input : undefined)),
   );
   ipcMain.handle(
     IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_SAVE,
-    (_, input: unknown) => reply(() => service.saveScriptFlow(input)),
+    (_, input: unknown) =>
+      reply(() => {
+        if (!isRecordPayload(input)) {
+          throw new Error("A script flow payload is required");
+        }
+        return service.saveScriptFlow(
+          input.flow,
+          typeof input.flowId === "string" ? input.flowId : undefined,
+        );
+      }),
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_ATTACH,
+    (_, input: unknown) =>
+      reply(() => service.attachScriptFlow(typeof input === "string" ? input : "")),
+  );
+  ipcMain.handle(
+    IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_DELETE,
+    (_, input: unknown) =>
+      reply(() => service.deleteScriptFlow(typeof input === "string" ? input : "")),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_ORCHESTRATOR_STATE_GET, () =>
     reply(() => service.getWorkspaceState()),

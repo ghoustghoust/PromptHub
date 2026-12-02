@@ -40,6 +40,7 @@ import {
   MAX_LAYOUT_TEXT_CHARS,
   MAX_WRITING_LAYER_CHARS,
 } from "@prompthub/shared/utils/prompt-orchestrator-limits";
+import { SCRIPT_FLOW_DRAFT_ID } from "@prompthub/shared/constants/prompt-script-flow";
 import { resolvePromptTaskContract } from "@prompthub/shared/utils/prompt-task-contract";
 
 const MAX_REVERSE_IMAGES = 4;
@@ -538,17 +539,39 @@ export class DesktopPromptOrchestratorService {
     }
   }
 
-  getScriptFlow(): PromptScriptFlow | null {
-    return parseScriptFlow(this.scriptFlow.get());
+  /**
+   * One flow per owner: the draft before a session exists, one row per saved
+   * session id. A missing id reads the draft.
+   */
+  getScriptFlow(flowId?: string): PromptScriptFlow | null {
+    return parseScriptFlow(this.scriptFlow.get(flowId));
   }
 
-  saveScriptFlow(value: unknown): PromptScriptFlow {
+  saveScriptFlow(value: unknown, flowId?: string): PromptScriptFlow {
     const parsed = parseScriptFlow(value);
     if (!parsed) {
       throw new Error("script flow must be an object with a versions map");
     }
-    this.scriptFlow.save(parsed);
+    this.scriptFlow.save(parsed, flowId);
     return parsed;
+  }
+
+  /**
+   * Hands the draft flow to a saved session once that session exists. The
+   * literal draft id is not a session, and an empty id means the session was
+   * never saved. Returns null when there was no draft row to move.
+   */
+  attachScriptFlow(sessionId: string): PromptScriptFlow | null {
+    const id = sessionId.trim();
+    if (!id || id === SCRIPT_FLOW_DRAFT_ID) {
+      throw new Error("A saved session id is required");
+    }
+    this.scriptFlow.move(SCRIPT_FLOW_DRAFT_ID, id);
+    return this.getScriptFlow(id);
+  }
+
+  deleteScriptFlow(flowId: string): boolean {
+    return this.scriptFlow.delete(flowId);
   }
 
   saveWorkspaceState(value: unknown): PromptOrchestratorWorkspaceState {

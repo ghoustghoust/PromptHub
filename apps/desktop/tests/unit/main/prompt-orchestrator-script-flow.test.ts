@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SCHEMA_TABLES } from "@prompthub/db";
+import { SCHEMA_TABLES, SCRIPT_FLOW_DRAFT_ID } from "@prompthub/db";
 import DatabaseAdapter from "../../../src/main/database/sqlite";
 import { DesktopPromptOrchestratorService } from "../../../src/main/services/prompt-orchestrator-service";
 
@@ -87,9 +87,9 @@ describe("script flow persistence", () => {
   it("treats a corrupted stored row as empty", () => {
     rawDb
       .prepare(
-        "INSERT INTO prompt_script_flow (id, flow_json, updated_at) VALUES ('default', ?, ?)",
+        "INSERT INTO prompt_script_flow (id, flow_json, updated_at) VALUES (?, ?, ?)",
       )
-      .run("{not json", Date.now());
+      .run(SCRIPT_FLOW_DRAFT_ID, "{not json", Date.now());
     const service = new DesktopPromptOrchestratorService(rawDb);
     expect(service.getScriptFlow()).toBeNull();
   });
@@ -106,5 +106,32 @@ describe("script flow persistence", () => {
     const service = new DesktopPromptOrchestratorService(rawDb);
     service.saveScriptFlow({ versions: { outline: [outline] }, settings: { shotCount: 99 } });
     expect(service.getScriptFlow()?.settings).toBeUndefined();
+  });
+
+  it("keeps session flows separate and attaches the draft", () => {
+    const service = new DesktopPromptOrchestratorService(rawDb);
+    service.saveScriptFlow({ versions: { outline: [outline] } });
+    expect(service.getScriptFlow("session-a")).toBeNull();
+    expect(service.attachScriptFlow("session-a")).toMatchObject({
+      versions: { outline: [{ text: outline.text }] },
+    });
+    expect(service.getScriptFlow()).toBeNull();
+    expect(service.getScriptFlow("session-a")).not.toBeNull();
+
+    service.saveScriptFlow(
+      { versions: { outline: [{ ...outline, text: "session b" }] } },
+      "session-b",
+    );
+    expect(service.getScriptFlow("session-b")).toMatchObject({
+      versions: { outline: [{ text: "session b" }] },
+    });
+    expect(service.deleteScriptFlow("session-b")).toBe(true);
+    expect(service.getScriptFlow("session-b")).toBeNull();
+  });
+
+  it("rejects an empty session id for attach/delete", () => {
+    const service = new DesktopPromptOrchestratorService(rawDb);
+    expect(() => service.attachScriptFlow(" ")).toThrow(/session/i);
+    expect(() => service.deleteScriptFlow("")).toThrow(/flow id/i);
   });
 });

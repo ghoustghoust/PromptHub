@@ -1433,6 +1433,31 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **边界**：本批只改存储层与启动迁移；主进程服务、IPC 与渲染端仍读写默认
   `draft`，会话 id 读写、挂接与删除在后续批次接入。
 
+#### 5.66 流程按会话读写、挂接与删除（2026-12-02）
+
+- **服务**：`DesktopPromptOrchestratorService.getScriptFlow(flowId?)` 与
+  `saveScriptFlow(value, flowId?)` 接受可选会话 id，缺省即 `draft`；
+  `attachScriptFlow(sessionId)` 把 `draft` 行移交给会话 id 并返回该行流程，源行缺失
+  时返回 `null`；`deleteScriptFlow(flowId)` 返回是否真的删掉一行。挂接和删除共用
+  db 层的 id 校验：空串、含空字节或路径片段、非字符串 id 直接抛错。
+- **挂接规则**：`attachScriptFlow` 先把 id 去掉首尾空白；空值或字面量 `draft` 抛
+  `A saved session id is required`，因为 `draft` 是未保存会话的暂存行，不是会话。
+  目标行已存在时不覆盖，`move` 返回 `false`，此时返回已存在的目标流程。
+- **IPC 契约**：新增 `prompt:orchestrator:script-flow:attach` 与
+  `prompt:orchestrator:script-flow:delete` 两个 channel。`script-flow:save` 的载荷
+  改为 `{ flow, flowId? }`，`script-flow:get` 直接接收 id 字符串或空值。类型校验全部
+  放在 `reply(...)` 内，畸形载荷（非对象、缺 `flow`、空会话 id）返回
+  `{ ok: false, error }` 结构化错误，不会以 rejected promise 形式抛给渲染端。
+- **preload**：`getScriptFlow(id?)`、`saveScriptFlow(flow, id?)`（自动包成
+  `{ flow, flowId }`）、`attachScriptFlow(id)`、`deleteScriptFlow(id)`。
+- **渲染端边界**：本批只扩接口，`useScriptFlow` 仍按缺省 `draft` 读写；会话 id、
+  挂接时机与删除入口由后续批次接入。
+- **验证**：流程服务 10 例（新增会话隔离/挂接/删除、空会话 id 拒绝，并把损坏行用例
+  改为写入 `draft`）、IPC 3 例（preload 载荷形状、畸形载荷结构化错误、挂接后删除）、
+  `useScriptFlow` 素材 5 例通过；`@prompthub/db`、`@prompthub/shared`、
+  `@prompthub/desktop` 的 `typecheck` 与桌面 `typecheck:tests`、改动文件 ESLint、
+  文件行数检查通过。未跑全量 unit 与生产构建。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

@@ -108,15 +108,25 @@ export const promptOrchestratorApi = {
       IPC_CHANNELS.PROMPT_ORCHESTRATOR_STATE_SAVE,
       state,
     ) as Promise<PromptOrchestratorIPCReply<PromptOrchestratorWorkspaceState>>,
-  getScriptFlow: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_GET) as Promise<
+  getScriptFlow: (flowId?: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_GET, flowId) as Promise<
       PromptOrchestratorIPCReply<PromptScriptFlow | null>
     >,
-  saveScriptFlow: (flow: PromptScriptFlow) =>
-    ipcRenderer.invoke(
-      IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_SAVE,
+  saveScriptFlow: (flow: PromptScriptFlow, flowId?: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_SAVE, {
       flow,
-    ) as Promise<PromptOrchestratorIPCReply<PromptScriptFlow>>,
+      ...(flowId ? { flowId } : {}),
+    }) as Promise<PromptOrchestratorIPCReply<PromptScriptFlow>>,
+  attachScriptFlow: (sessionId: string) =>
+    ipcRenderer.invoke(
+      IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_ATTACH,
+      sessionId,
+    ) as Promise<PromptOrchestratorIPCReply<PromptScriptFlow | null>>,
+  deleteScriptFlow: (flowId: string) =>
+    ipcRenderer.invoke(
+      IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_DELETE,
+      flowId,
+    ) as Promise<PromptOrchestratorIPCReply<boolean>>,
   getLayerBudget: (request: DesktopPromptWritingBudgetRequest) =>
     ipcRenderer.invoke(
       IPC_CHANNELS.PROMPT_ORCHESTRATOR_LAYER_BUDGET,

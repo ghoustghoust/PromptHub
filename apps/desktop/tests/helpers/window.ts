@@ -65,6 +65,8 @@ function createWindowApiDefaults() {
       saveWorkspaceState: vi.fn().mockResolvedValue({ ok: true, data: {} }),
       getScriptFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
       saveScriptFlow: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      attachScriptFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      deleteScriptFlow: vi.fn().mockResolvedValue({ ok: true, data: false }),
       getLayerBudget: vi.fn().mockResolvedValue({
         ok: true,
         data: {

@@ -36,6 +36,7 @@ import {
   sendSessionChat,
 } from "../services/prompt-session-service";
 import {
+  deleteSessionFlow,
   getSessionFlow,
   moveSessionFlow,
   saveSessionFlow,
@@ -336,6 +337,13 @@ export function registerPromptSessionIPC(db: Database.Database): void {
       moveSessionFlow(db, id);
       return getSessionFlow(db, id);
     }),
+  );
+  // The explicit reset is the only path that may remove a row this build cannot
+  // read; reads and saves above keep refusing it.
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_DELETE, (_, input: unknown) =>
+    reply<{ removed: boolean }>(() => ({
+      removed: deleteSessionFlow(db, sessionFlowIdOf(input)),
+    })),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_TEMPLATE, (_, input: unknown) =>
     reply<PromptFlowTemplate | null>(() =>

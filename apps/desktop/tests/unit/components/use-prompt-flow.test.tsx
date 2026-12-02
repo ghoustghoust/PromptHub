@@ -53,6 +53,8 @@ type TemplateReply = PromptSessionIPCReply<PromptFlowTemplate | null>;
 const getFlow = vi.fn<(id?: string | null) => Promise<FlowReply>>();
 const saveFlow = vi.fn<(flow: PromptFlow, id?: string | null) => Promise<SaveReply>>();
 const attachFlow = vi.fn<(id: string) => Promise<FlowReply>>();
+const deleteFlow =
+  vi.fn<(id?: string | null) => Promise<PromptSessionIPCReply<{ removed: boolean }>>>();
 const flowTemplate = vi.fn<(packId: string) => Promise<TemplateReply>>();
 
 /** A stored flow with one committed first step and its scene settings. */
@@ -92,9 +94,10 @@ beforeEach(() => {
   getFlow.mockImplementation(async () => ({ ok: true, data: null }));
   saveFlow.mockImplementation(async (flow: PromptFlow) => ({ ok: true, data: flow }));
   attachFlow.mockImplementation(async () => ({ ok: true, data: null }));
+  deleteFlow.mockImplementation(async () => ({ ok: true, data: { removed: false } }));
   flowTemplate.mockImplementation(async () => ({ ok: true, data: null }));
   installWindowMocks({
-    api: { promptSession: { getFlow, saveFlow, attachFlow, flowTemplate } },
+    api: { promptSession: { getFlow, saveFlow, attachFlow, deleteFlow, flowTemplate } },
   });
 });
 
@@ -130,11 +133,28 @@ describe("usePromptFlow", () => {
     expect(result.current.saving).toBe(false);
   });
 
+  it("bumps the flow instance when the flow is created from a template again", async () => {
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+    const readEpoch = result.current.flowEpoch;
+
+    act(() => result.current.createFromTemplate(template));
+    // A run started on the previous instance must not report into this one.
+    expect(result.current.flowEpoch).toBeGreaterThan(readEpoch);
+    const createdEpoch = result.current.flowEpoch;
+
+    await act(async () => {
+      await result.current.reset();
+    });
+    expect(result.current.flowEpoch).toBeGreaterThan(createdEpoch);
+  });
+
   it("reads an unsaved session from the draft owner", async () => {
     const { result } = renderHook(() => usePromptFlow(null));
     await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
 
     expect(result.current.flow).toBeNull();
+    expect(result.current.loading).toBe(false);
     expect(result.current.template).toBeNull();
     expect(result.current.stepId).toBe("");
     expect(result.current.step).toBeNull();
@@ -697,6 +717,36 @@ describe("usePromptFlow", () => {
     expect(result.current.stepId).toBe("b");
   });
 
+  it("recovers an unreadable flow only through an explicit reset", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: false,
+      error: { code: "session-flow-read", message: "flow unreadable" },
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.loadFailed).toBe(true));
+
+    // A reload is a read; it cannot repair the row, so it stays frozen.
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.loadFailed).toBe(true);
+    expect(deleteFlow).not.toHaveBeenCalled();
+
+    // Reset deletes the stored row on purpose and then re-reads the owner.
+    deleteFlow.mockImplementation(async () => {
+      getFlow.mockImplementation(async () => ({ ok: true, data: null }));
+      return { ok: true, data: { removed: true } };
+    });
+    await act(async () => {
+      await result.current.reset();
+    });
+
+    expect(deleteFlow).toHaveBeenCalledWith("s1");
+    expect(result.current.loadFailed).toBe(false);
+    expect(result.current.error).toBe("");
+    expect(result.current.flow).toBeNull();
+  });
+
   it("keeps drafts on reload and drops them on reset", async () => {
     getFlow.mockImplementation(async () => ({
       ok: true,
@@ -713,12 +763,18 @@ describe("usePromptFlow", () => {
     expect(result.current.draft).toBe("uncommitted a");
     expect(result.current.versions("a")[0]?.text).toBe("stored a");
 
+    // The stored row is gone after the reset, so the flow starts empty.
+    deleteFlow.mockImplementation(async () => {
+      getFlow.mockImplementation(async () => ({ ok: true, data: null }));
+      return { ok: true, data: { removed: true } };
+    });
     await act(async () => {
       await result.current.reset();
     });
+    expect(deleteFlow).toHaveBeenCalledWith("s1");
     expect(result.current.draft).toBe("");
-    expect(result.current.stepId).toBe("a");
-    expect(result.current.versions("a")[0]?.text).toBe("stored a");
+    expect(result.current.flow).toBeNull();
+    expect(result.current.versions("a")).toEqual([]);
     expect(saveFlow).not.toHaveBeenCalled();
   });
 

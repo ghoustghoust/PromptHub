@@ -95,3 +95,16 @@ export function moveSessionFlow(
   }
   return false;
 }
+
+/**
+ * Removes one stored session flow, readable or not. Every read and save refuses
+ * a row this build cannot parse so history is never destroyed by accident; this
+ * explicit reset is the one path allowed to drop it, and the user asks for it.
+ * Returns true when a row was removed.
+ */
+export function deleteSessionFlow(
+  db: Database.Database,
+  sessionId: string | null,
+): boolean {
+  return new PromptScriptFlowDB(db).delete(storageId(sessionId));
+}

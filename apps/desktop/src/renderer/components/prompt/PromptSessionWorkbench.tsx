@@ -38,7 +38,9 @@ import { SessionFlowWorkspace } from "./SessionFlowWorkspace";
 import { SessionModeTabs } from "./SessionModeTabs";
 import { sessionFlowErrorKey } from "./session-flow-error";
 import {
+  canAttachDraftFlow,
   canOfferFlow,
+  draftFlowOwnerAfterInstall,
   flowFromOtherSkill,
   type SessionMode,
 } from "./session-flow-availability";
@@ -74,6 +76,17 @@ export function PromptSessionWorkbench() {
   // The flow hook needs the session id, and the session needs to hand its first
   // saved id back to the flow. The ref breaks that order without a second hook.
   const sessionFlowRef = useRef<ReturnType<typeof usePromptFlow> | null>(null);
+  /**
+   * What the save callback must know before it hands a draft flow to a new
+   * session: whose flow it is, which Skill is selected and whether it is still
+   * an unattached draft. Refs keep a save that lands after a Skill switch from
+   * reading the values of the render it started on.
+   */
+  const attachGuardRef = useRef({
+    ownerSkillId: null as string | null,
+    selectedSkillId: "",
+    hasDraftFlow: false,
+  });
   const session = usePromptSession(
     localWindow,
     engine.status?.kvPoolTokens ?? engine.config?.inferPoolTokens ?? null,
@@ -83,6 +96,17 @@ export function PromptSessionWorkbench() {
       materialsSnapshot: materials.snapshot,
       restoreMaterials: materials.restore,
       onSessionCreated: (id) => {
+        // Another Skill's draft flow must not move into this session.
+        const guard = attachGuardRef.current;
+        if (
+          !canAttachDraftFlow(
+            guard.ownerSkillId,
+            guard.selectedSkillId,
+            guard.hasDraftFlow,
+          )
+        ) {
+          return;
+        }
         void sessionFlowRef.current?.attachToSession(id);
       },
     },
@@ -101,6 +125,14 @@ export function PromptSessionWorkbench() {
     session.selectedSkillId,
     hasFlow,
   );
+  // The save callback reads these after the fact; keep them current per render.
+  useEffect(() => {
+    attachGuardRef.current = {
+      ownerSkillId: flowOwnerSkillId,
+      selectedSkillId: session.selectedSkillId,
+      hasDraftFlow: flow.flow !== null && flow.flowId === null,
+    };
+  }, [flow.flow, flow.flowId, flowOwnerSkillId, session.selectedSkillId]);
   // A flow the user left (another Skill, a removed session) must not keep the
   // workspace on screen; the chat it replaced is still there.
   useEffect(() => {
@@ -247,16 +279,28 @@ export function PromptSessionWorkbench() {
   }
 
   // Installing a skill starts a fresh conversation, so it is a scope switch too.
+  // A kept draft flow still belongs to the Skill the user just left, and the
+  // notice says so instead of quietly rebuilding it from the new template.
   async function installSkill(): Promise<void> {
+    const previousSkillId = session.selectedSkillId;
+    const draftFlowKept = flow.flow !== null && flow.flowId === null;
     await flow.flush();
     await session.installSkill();
+    setFlowOwnerSkillId(draftFlowOwnerAfterInstall(draftFlowKept, previousSkillId));
   }
 
   // Entering the flow creates it from the Skill template when nothing is stored;
   // leaving it only changes the surface, so drafts and the chat stay where they
-  // are. A stored flow always wins over the template.
+  // are. A stored flow always wins over the template, so a read that is still
+  // open (or failed) blocks creation: writing now could replace that row.
   function switchMode(next: SessionMode): void {
-    if (next === "flow" && !flow.flow && flow.template) {
+    if (
+      next === "flow" &&
+      !flow.flow &&
+      flow.template &&
+      !flow.loading &&
+      !flow.loadFailed
+    ) {
       flow.createFromTemplate(flow.template);
     }
     setMode(next);
@@ -622,15 +666,30 @@ export function PromptSessionWorkbench() {
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {flow.error && !flow.loadFailed && (
-            <p
-              className="border-b border-border bg-destructive/10 px-4 py-1 text-[11px] text-destructive"
+          {flow.error && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-destructive/10 px-4 py-1 text-[11px] text-destructive"
               data-testid="session-flow-error"
             >
-              {flow.templateFailed
-                ? t("session.flow.templateInvalid")
-                : t(sessionFlowErrorKey(flow.error))}
-            </p>
+              <span>
+                {flow.loadFailed
+                  ? t("session.flow.readFailed")
+                  : flow.templateFailed
+                    ? t("session.flow.templateInvalid")
+                    : t(sessionFlowErrorKey(flow.error))}
+              </span>
+              {flow.loadFailed && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void flow.reset()}
+                  data-testid="session-flow-error-reset"
+                >
+                  {t("session.flow.reset")}
+                </Button>
+              )}
+            </div>
           )}
           {flowOfOtherSkill && (
             <p
@@ -644,18 +703,22 @@ export function PromptSessionWorkbench() {
           {mode === "flow" && hasFlow ? (
             <SessionFlowWorkspace
               flow={flow.flow}
+              flowId={flow.flowId}
+              flowEpoch={flow.flowEpoch}
               template={flow.template}
               step={flow.step}
               stepId={flow.stepId}
               draft={flow.draft}
               versions={flow.versions(flow.stepId)}
               settings={flow.settings(flow.stepId)}
+              loading={flow.loading}
               loadFailed={flow.loadFailed}
               saving={flow.saving}
               llmModelId={session.llmModelId}
               skillContent={session.prepared?.content ?? ""}
               skillSelected={Boolean(session.selectedSkillId)}
               flowOwnerMismatch={flowOfOtherSkill}
+              sessionError={session.prepareError}
               materialsText={materials.materialsText}
               contextTokens={session.budget.contextTokens}
               prepareSkill={(userMessage) =>
@@ -671,6 +734,9 @@ export function PromptSessionWorkbench() {
               onSettingsChange={(patch) => {
                 if (!flow.stepId) return;
                 flow.setStepSettings(flow.stepId, patch);
+              }}
+              onStart={() => {
+                if (flow.template) flow.createFromTemplate(flow.template);
               }}
               onReset={() => void flow.reset()}
               onFinish={() => setMode("chat")}

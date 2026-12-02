@@ -1,4 +1,4 @@
-import { currentPromptFlowVersion } from "@prompthub/core/prompt-flow";
+import { canStartPromptFlowStep, currentPromptFlowVersion } from "@prompthub/core/prompt-flow";
 import {
   DEFAULT_SCRIPT_SHOT_COUNT,
   DEFAULT_UNIT_DURATION_SECONDS,
@@ -73,7 +73,8 @@ export interface ResolvedFlowUnitSettings {
 }
 
 /**
- * A step can start once every dependency has a version or was skipped. A
+ * The card asks the same core gate the record rule uses, so a step is never
+ * shown as runnable and then refused when its version is written. A
  * dependency-free step needs no flow, so a fresh template can offer its first
  * step before anything is stored.
  */
@@ -82,11 +83,7 @@ export function dependencyIsReady(
   step: PromptFlowStep,
 ): boolean {
   if (!flow) return step.dependsOn.length === 0;
-  return step.dependsOn.every(
-    (id) =>
-      currentPromptFlowVersion(flow, id) !== undefined ||
-      (flow.skipped ?? []).includes(id),
-  );
+  return canStartPromptFlowStep(flow, step.id);
 }
 
 /** The stored settings a unit step reads, with the defaults both surfaces share. */

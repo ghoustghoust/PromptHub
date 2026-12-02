@@ -5010,6 +5010,9 @@
       "templateMissing": "This Skill does not declare a flow.",
       "templateInvalid": "The Skill flow could not be read.",
       "emptyStep": "Choose a step to start.",
+      "start": "This session has no flow yet",
+      "startHint": "Starting it creates the first step from the Skill's template.",
+      "startAction": "Start flow",
       "stage": {
         "outline": "Outline",
         "script": "Script",
@@ -5045,6 +5048,7 @@
       "runMetaTruncated": "Model {{model}} · {{duration}}s · Truncated",
       "runMetaTruncatedModel": "{{model}} · Truncated",
       "truncated": "Truncated",
+      "runFailed": "The step could not start: {{reason}}",
       "error": {
         "unitImage": "The image could not be stored.",
         "generic": "The stage flow failed. Try again, or reload the flow.",

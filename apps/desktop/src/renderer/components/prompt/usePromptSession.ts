@@ -72,6 +72,11 @@ export function usePromptSession(
   const [running, setRunning] = useState(false);
   const [routing, setRouting] = useState(false);
   const [error, setError] = useState("");
+  /**
+   * The reason the last on-demand Skill prepare failed. A step run shows this
+   * inside the flow workspace, where the chat error is not on screen.
+   */
+  const [prepareError, setPrepareError] = useState("");
   const [savingMessageId, setSavingMessageId] = useState<string | null>(null);
   const [savedPromptIds, setSavedPromptIds] = useState<Record<string, string>>({});
   const [truncatedMessageIds, setTruncatedMessageIds] = useState<Record<string, boolean>>({});
@@ -148,6 +153,7 @@ export function usePromptSession(
     sessionGenerationRef.current += 1;
     setHistoryLoading(true);
     setError("");
+    setPrepareError("");
     try {
       const reply = await getHistory(id);
       if (reply.ok !== true) throw new Error(reply.error.message);
@@ -260,6 +266,7 @@ export function usePromptSession(
     setFirstTokenMs(null);
     setTruncatedMessageIds({});
     setError("");
+    setPrepareError("");
   }, []);
 
   const deleteSession = useCallback(async (id: string) => {
@@ -315,6 +322,7 @@ export function usePromptSession(
     if (!rootPath) return;
     setInstallingSkill(true);
     setError("");
+    setPrepareError("");
     try {
       const preview = await window.api.promptKnowledge.previewPack({ rootPath });
       if (preview.ok !== true) throw new Error(preview.error.message);
@@ -367,6 +375,7 @@ export function usePromptSession(
     setActiveSessionId(null);
     setSessionTitle("");
     setError("");
+    setPrepareError("");
   }, [selectedSkillId]);
 
   useEffect(() => {
@@ -511,11 +520,14 @@ export function usePromptSession(
   ): Promise<PromptSessionSkillPrepareResult | null> => {
     if (prepared) return prepared;
     if (!selectedSkillId || !llmModelId) {
-      setError("Choose a skill and a text model before running this stage.");
+      const message = "Choose a skill and a text model before running this stage.";
+      setError(message);
+      setPrepareError(message);
       return null;
     }
     setRouting(true);
     setError("");
+    setPrepareError("");
     try {
       const reply = await window.api.promptSession.prepareSkill({
         packId: selectedSkillId,
@@ -525,13 +537,16 @@ export function usePromptSession(
       });
       if (reply.ok !== true) {
         setError(reply.error.message);
+        setPrepareError(reply.error.message);
         return null;
       }
       setPrepared(reply.data);
       setCard(reply.data.card);
       return reply.data;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      const message = cause instanceof Error ? cause.message : String(cause);
+      setError(message);
+      setPrepareError(message);
       return null;
     } finally {
       setRouting(false);
@@ -728,6 +743,7 @@ export function usePromptSession(
     running,
     routing,
     error,
+    prepareError,
     budget,
     overBudget,
     streamStats,

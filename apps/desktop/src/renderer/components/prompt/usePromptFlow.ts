@@ -53,6 +53,14 @@ export interface PromptFlowState {
   /** One step's versions, newest first, so `[0]` is the latest saved text. */
   versions: (stepId: string) => PromptFlowVersion[];
   settings: (stepId: string) => PromptFlowStepSettings;
+  /**
+   * Which flow instance is on screen for this owner, bumped when the flow is
+   * cleared, read or created anew. A step run names it so replacing the flow
+   * without changing the owner still ends the run.
+   */
+  flowEpoch: number;
+  /** A read of the current owner is in flight; nothing may be created yet. */
+  loading: boolean;
   loadFailed: boolean;
   /** The selected Skill's `flow.json` could not be read; the reason is in `error`. */
   templateFailed: boolean;
@@ -98,7 +106,9 @@ export interface PromptFlowState {
   reload: () => Promise<void>;
   /** Waits for every queued write, e.g. before the flow's owner is removed. */
   flush: () => Promise<void>;
-  /** Drops local state and re-reads, so edits made against an older read are gone. */
+  /** Drops local state, deletes the stored row and re-reads, so edits made
+   * against an older or unreadable read are gone. Deleting the row is the only
+   * recovery for a flow this build cannot parse. */
   reset: () => Promise<void>;
 }
 
@@ -123,6 +133,9 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   const [stepId, setStepIdState] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  /** Bumped whenever the flow on screen is replaced, so runs of the old one end. */
+  const [flowEpoch, setFlowEpoch] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   /** The last error came from the Skill template read, not from a flow operation. */
@@ -211,6 +224,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       loadFailedRef.current = false;
       loadErrorRef.current = "";
       setLoadFailed(false);
+      setLoading(true);
+      setFlowEpoch((current) => current + 1);
       clearFlowError();
       applyFlow(null);
       draftsRef.current = {};
@@ -232,12 +247,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       const scope = queue.generation();
       readRequest.current += 1;
       const read = readRequest.current;
+      setLoading(true);
       /** A newer owner, or a newer read, has taken over while this one ran. */
       const stillWanted = (): boolean =>
         queue.isCurrent(scope) && readRequest.current === read;
       try {
         const reply = await window.api.promptSession.getFlow(id);
         if (!stillWanted()) return;
+        setLoading(false);
         if (reply.ok !== true) {
           loadFailedRef.current = true;
           loadErrorRef.current = reply.error.message;
@@ -254,6 +271,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         setStepIdState((current) => initialStepId(reply.data, current));
       } catch (cause) {
         if (!stillWanted()) return;
+        setLoading(false);
         const message = describe(cause);
         loadFailedRef.current = true;
         loadErrorRef.current = message;
@@ -286,6 +304,9 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       const created = createPromptFlow(template);
       // A read or a save that started before this flow must not clear it.
       queue.bump();
+      setLoading(false);
+      // The flow on screen is a new instance: a run of the old one has no owner.
+      setFlowEpoch((current) => current + 1);
       clearFlowError();
       applyFlow(created);
       draftsRef.current = {};
@@ -531,10 +552,31 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     await queue.flush();
   }, [queue]);
 
+  /**
+   * The explicit recovery for a flow this build cannot read: the stored row is
+   * deleted first (no read or save is allowed to do that), then the owner is
+   * read again. A scope switch during the delete leaves the new owner alone.
+   */
   const reset = useCallback(async () => {
-    beginScope(ownerRef.current);
-    await loadFlow(ownerRef.current);
-  }, [beginScope, loadFlow]);
+    const owner = ownerRef.current;
+    beginScope(owner);
+    const scope = queue.generation();
+    try {
+      const reply = await window.api.promptSession.deleteFlow(owner);
+      if (!queue.isCurrent(scope) || ownerRef.current !== owner) return;
+      if (reply.ok !== true) {
+        setLoading(false);
+        reportFlowError(reply.error.message);
+        return;
+      }
+    } catch (cause) {
+      if (!queue.isCurrent(scope) || ownerRef.current !== owner) return;
+      setLoading(false);
+      reportFlowError(describe(cause));
+      return;
+    }
+    await loadFlow(owner);
+  }, [beginScope, describe, loadFlow, queue, reportFlowError]);
 
   return {
     flowId,
@@ -545,6 +587,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     draft: drafts[stepId] ?? "",
     versions,
     settings,
+    flowEpoch,
+    loading,
     loadFailed,
     templateFailed,
     error,

@@ -5,7 +5,9 @@ import { parsePromptFlowTemplate } from "@prompthub/core/prompt-flow-template";
 import { renderWithI18n } from "../../helpers/i18n";
 import { PromptSessionWorkbench } from "../../../src/renderer/components/prompt/PromptSessionWorkbench";
 import {
+  canAttachDraftFlow,
   canOfferFlow,
+  draftFlowOwnerAfterInstall,
   flowFromOtherSkill,
 } from "../../../src/renderer/components/prompt/session-flow-availability";
 import type { PromptFlowState } from "../../../src/renderer/components/prompt/usePromptFlow";
@@ -97,6 +99,7 @@ function sessionState(overrides: Partial<SessionState> = {}): SessionState {
     running: false,
     routing: false,
     error: "",
+    prepareError: "",
     budget: {
       contextTokens: 32768,
       kvPoolTokens: null,
@@ -138,6 +141,7 @@ function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
   const templateValue = overrides.template ?? null;
   return {
     flowId: null,
+    flowEpoch: 0,
     flow: null,
     template: templateValue,
     stepId: templateValue?.steps[0]?.id ?? "",
@@ -145,6 +149,7 @@ function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
     draft: "",
     versions: () => [],
     settings: () => ({}),
+    loading: false,
     loadFailed: false,
     templateFailed: false,
     error: "",
@@ -300,6 +305,22 @@ describe("flowFromOtherSkill", () => {
   });
 });
 
+describe("draft flow ownership", () => {
+  it("refuses to hand another Skill's draft flow to a new session", () => {
+    expect(canAttachDraftFlow(null, "skill-b", true)).toBe(true);
+    expect(canAttachDraftFlow("skill-a", "skill-a", true)).toBe(true);
+    expect(canAttachDraftFlow("skill-a", "skill-b", true)).toBe(false);
+    // No flow on screen means nothing to attach either way.
+    expect(canAttachDraftFlow("skill-a", "skill-b", false)).toBe(true);
+  });
+
+  it("names the Skill that still owns a draft flow after an install", () => {
+    expect(draftFlowOwnerAfterInstall(true, "skill-a")).toBe("skill-a");
+    expect(draftFlowOwnerAfterInstall(false, "skill-a")).toBeNull();
+    expect(draftFlowOwnerAfterInstall(true, "  ")).toBeNull();
+  });
+});
+
 describe("PromptSessionWorkbench flow mode", () => {
   it("reads the selected Skill's flow template", async () => {
     await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
@@ -368,6 +389,45 @@ describe("PromptSessionWorkbench flow mode", () => {
     expect(screen.queryByTestId("session-flow-error")).toBeNull();
   });
 
+  it("shows the unreadable flow banner with its reset action", async () => {
+    currentFlow = flowState({
+      template,
+      flow: null,
+      step: null,
+      stepId: "",
+      loadFailed: true,
+      error: "Stored session flow is not valid JSON",
+    });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+
+    // A failed read must not be hidden just because the step is missing.
+    const banner = screen.getByTestId("session-flow-error");
+    expect(banner).toHaveTextContent(view.i18n.t("session.flow.readFailed"));
+    fireEvent.click(screen.getByTestId("session-flow-error-reset"));
+    expect(currentFlow.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows why Generate stopped inside the flow workspace", async () => {
+    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    currentSession = {
+      ...currentSession,
+      prepareError: "No chat model is configured",
+    };
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+
+    const banner = screen.getByTestId("session-flow-run-error");
+    expect(banner).toHaveTextContent(
+      view.i18n.t("session.flow.runFailed", {
+        reason: "No chat model is configured",
+      }),
+    );
+  });
+
   it("creates the flow from the template only when flow mode is entered", async () => {
     currentFlow = flowState({ template });
     await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
@@ -376,6 +436,40 @@ describe("PromptSessionWorkbench flow mode", () => {
     fireEvent.click(screen.getByTestId("session-mode-flow"));
     expect(currentFlow.createFromTemplate).toHaveBeenCalledWith(template);
     expect(screen.getByTestId("session-flow-workspace")).toBeInTheDocument();
+  });
+
+  it("creates nothing from the template while the stored flow is still being read", async () => {
+    // A read that has not answered may still bring a stored flow; creating now
+    // would replace that row with an empty document.
+    currentFlow = flowState({
+      template,
+      flow: null,
+      step: null,
+      stepId: "",
+      loading: true,
+    });
+    await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
+
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+    expect(currentFlow.createFromTemplate).not.toHaveBeenCalled();
+    expect(screen.getByTestId("session-flow-loading")).toBeInTheDocument();
+  });
+
+  it("offers no fresh start from the template after a failed read", async () => {
+    currentFlow = flowState({
+      template,
+      flow: null,
+      step: null,
+      stepId: "",
+      loadFailed: true,
+      error: "Stored session flow is not valid JSON",
+    });
+    await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
+
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+    // The unreadable row is only removable through the explicit reset.
+    expect(currentFlow.createFromTemplate).not.toHaveBeenCalled();
+    expect(screen.getByTestId("session-flow-read-failed")).toBeInTheDocument();
   });
 
   it("keeps a stored flow and its template when the Workbench loads it", async () => {
@@ -414,6 +508,65 @@ describe("PromptSessionWorkbench flow mode", () => {
     // The session hook reports only a save that created a session, never a load.
     sessionOptions?.onSessionCreated?.("s1");
     expect(currentFlow.attachToSession).toHaveBeenCalledWith("s1");
+  });
+
+  it("refuses to move another Skill's draft flow into the new session", async () => {
+    // Skill A's draft flow stays on screen while the user selects Skill B.
+    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    trackSkillSelection(view);
+    await chooseSkill(view, "skill-b", "Skill B");
+    await waitFor(() =>
+      expect(screen.getByTestId("session-flow-previous-skill")).toBeInTheDocument(),
+    );
+
+    // The next save creates a session for Skill B; it must not adopt A's flow.
+    sessionOptions?.onSessionCreated?.("s1");
+    expect(currentFlow.attachToSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps the previous Skill's flow notice after installing a Skill", async () => {
+    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    // Installing a Skill starts a fresh conversation with that Skill.
+    currentSession = {
+      ...currentSession,
+      installSkill: vi.fn(async () => {
+        currentSession = { ...currentSession, selectedSkillId: "skill-b" };
+      }),
+    };
+    view.rerender(<PromptSessionWorkbench />);
+
+    fireEvent.click(screen.getByTestId("session-install-skill"));
+    await waitFor(() => expect(currentSession.selectedSkillId).toBe("skill-b"));
+    view.rerender(<PromptSessionWorkbench />);
+
+    // The draft flow still belongs to the Skill it was written with.
+    await waitFor(() =>
+      expect(screen.getByTestId("session-flow-previous-skill")).toBeInTheDocument(),
+    );
+  });
+
+  it("offers to start the flow when flow mode moves to a flow-less session", async () => {
+    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+    expect(screen.getByTestId("session-flow-step-card")).toBeInTheDocument();
+
+    // Opening a session that stored no flow keeps flow mode on: the template
+    // still offers the surface, and it must not dead-end on an empty step.
+    currentFlow = flowState({ template, step: null, stepId: "" });
+    view.rerender(<PromptSessionWorkbench />);
+
+    expect(screen.getByTestId("session-flow-start-action")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("session-flow-start-action"));
+    expect(currentFlow.createFromTemplate).toHaveBeenCalledWith(template);
   });
 
   it("reads the new Skill's template when the Skill changes", async () => {

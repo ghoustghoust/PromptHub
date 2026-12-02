@@ -3,6 +3,7 @@ import { SCHEMA_TABLES } from "@prompthub/db";
 import DatabaseAdapter from "../../../src/main/database/sqlite";
 import {
   SESSION_FLOW_DRAFT_ID,
+  deleteSessionFlow,
   getSessionFlow,
   moveSessionFlow,
   saveSessionFlow,
@@ -154,9 +155,35 @@ describe("session flow service", () => {
       expect(() => saveSessionFlow(db, id, v2)).toThrow(/reserved/i);
       expect(() => getSessionFlow(db, id)).toThrow(/reserved/i);
       expect(() => moveSessionFlow(db, id)).toThrow(/reserved/i);
+      expect(() => deleteSessionFlow(db, id)).toThrow(/reserved/i);
     }
     expect(() => saveSessionFlow(db, "   ", v2)).toThrow(/session id/i);
     expect(() => saveSessionFlow(db, "bad id!", v2)).toThrow(/invalid/i);
+    expect(() => deleteSessionFlow(db, "bad id!")).toThrow(/invalid/i);
     expect(flowIds()).toEqual([]);
+  });
+
+  it("deletes an unreadable stored row only through the explicit reset", () => {
+    insertRaw("s1", "{not json");
+
+    // Every normal path keeps refusing the row so no write destroys it.
+    expect(() => getSessionFlow(db, "s1")).toThrow(/valid JSON/i);
+    expect(() => saveSessionFlow(db, "s1", v2)).toThrow(/valid JSON/i);
+    expect(storedRaw("s1")).toBe("{not json");
+
+    expect(deleteSessionFlow(db, "s1")).toBe(true);
+    expect(storedRaw("s1")).toBeNull();
+    expect(getSessionFlow(db, "s1")).toBeNull();
+
+    // A second reset finds nothing to remove and reports it.
+    expect(deleteSessionFlow(db, "s1")).toBe(false);
+  });
+
+  it("deletes the unsaved-session draft row without touching other owners", () => {
+    saveSessionFlow(db, null, v2);
+    insertRaw("draft", JSON.stringify({ schemaVersion: 2 }));
+
+    expect(deleteSessionFlow(db, null)).toBe(true);
+    expect(flowIds()).toEqual(["draft"]);
   });
 });

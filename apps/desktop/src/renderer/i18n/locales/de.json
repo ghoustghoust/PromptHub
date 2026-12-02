@@ -4850,6 +4850,9 @@
       "templateMissing": "Dieser Skill deklariert keinen Ablauf.",
       "templateInvalid": "Der Skill-Ablauf konnte nicht gelesen werden.",
       "emptyStep": "Wähle einen Schritt zum Starten.",
+      "start": "Diese Sitzung hat noch keinen Ablauf",
+      "startHint": "Beim Start wird der erste Schritt aus der Skill-Vorlage erstellt.",
+      "startAction": "Ablauf starten",
       "stage": {
         "outline": "Gliederung",
         "script": "Skript",
@@ -4885,6 +4888,7 @@
       "runMetaTruncated": "Modell {{model}} · {{duration}} s · Gekürzt",
       "runMetaTruncatedModel": "{{model}} · Gekürzt",
       "truncated": "Gekürzt",
+      "runFailed": "Der Schritt konnte nicht starten: {{reason}}",
       "error": {
         "unitImage": "Das Bild konnte nicht gespeichert werden.",
         "generic": "Der Stufenablauf ist fehlgeschlagen. Versuche es erneut oder lade den Ablauf neu.",

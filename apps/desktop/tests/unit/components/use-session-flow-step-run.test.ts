@@ -31,14 +31,21 @@ const input: SessionFlowStepRunInput = {
   llmModelId: "model-a",
 };
 
-function install(api: Parameters<typeof installWindowMocks>[0]["api"]) {
+function install(
+  api: Parameters<typeof installWindowMocks>[0]["api"],
+  flowId: string | null = "s1",
+) {
   installWindowMocks({ api });
-  return renderHook(() =>
-    useSessionFlowStepRun({
-      llmModelId: "model-a",
-      materialsText: "materials",
-      contextTokens: 32768,
-    }),
+  return renderHook(
+    ({ owner, epoch }: { owner: string | null; epoch: number }) =>
+      useSessionFlowStepRun({
+        llmModelId: "model-a",
+        materialsText: "materials",
+        contextTokens: 32768,
+        flowId: owner,
+        flowEpoch: epoch,
+      }),
+    { initialProps: { owner: flowId, epoch: 0 } },
   );
 }
 
@@ -222,5 +229,98 @@ describe("useSessionFlowStepRun", () => {
       await pending;
     });
     expect(result.current.running).toBe(false);
+  });
+
+  it("drops a reply that lands after the flow owner changed", async () => {
+    let release: (reply: unknown) => void = () => undefined;
+    const chat = vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    const cancel = vi.fn().mockResolvedValue({ ok: true, data: { canceled: true } });
+    const { result, rerender } = install(
+      {
+        promptSession: {
+          countTokens: vi.fn().mockResolvedValue({
+            ok: true,
+            data: { tokens: 120, method: "estimate" },
+          }),
+          chat,
+          cancel,
+        },
+      },
+      "s1",
+    );
+    const onComplete = vi.fn();
+
+    let pending: Promise<void> | undefined;
+    act(() => {
+      pending = result.current.run(input, onComplete);
+    });
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+    const runId = chat.mock.calls[0]?.[0]?.runId;
+    expect(runId).toBeTypeOf("string");
+
+    // The user opens another session; the run belongs to the one they left.
+    rerender({ owner: "s2", epoch: 0 });
+    expect(cancel).toHaveBeenCalledWith(runId);
+    expect(result.current.running).toBe(false);
+
+    await act(async () => {
+      release({ ok: true, data: { content: "Late text for the old session" } });
+      await pending;
+    });
+
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(result.current.draftText).toBe("");
+    expect(result.current.error).toBe("");
+    expect(result.current.running).toBe(false);
+  });
+
+  it("drops a reply that lands after the flow instance was replaced", async () => {
+    let release: (reply: unknown) => void = () => undefined;
+    const chat = vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    const cancel = vi.fn().mockResolvedValue({ ok: true, data: { canceled: true } });
+    const { result, rerender } = install(
+      {
+        promptSession: {
+          countTokens: vi.fn().mockResolvedValue({
+            ok: true,
+            data: { tokens: 120, method: "estimate" },
+          }),
+          chat,
+          cancel,
+        },
+      },
+      null,
+    );
+    const onComplete = vi.fn();
+
+    let pending: Promise<void> | undefined;
+    act(() => {
+      pending = result.current.run(input, onComplete);
+    });
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+
+    // Same draft owner, but its flow was discarded and rebuilt from the
+    // template: the run belongs to the instance that is gone.
+    rerender({ owner: null, epoch: 1 });
+    expect(cancel).toHaveBeenCalled();
+    expect(result.current.running).toBe(false);
+
+    await act(async () => {
+      release({ ok: true, data: { content: "Late text of the old draft" } });
+      await pending;
+    });
+
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(result.current.draftText).toBe("");
   });
 });

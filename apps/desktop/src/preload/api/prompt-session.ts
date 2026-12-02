@@ -98,6 +98,14 @@ export const promptSessionApi = {
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH, id) as Promise<
       PromptSessionIPCReply<PromptFlow | null>
     >,
+  /**
+   * Removes one stored flow on explicit user request. This is the only call
+   * allowed to drop a row the app cannot read; the caller re-reads afterwards.
+   */
+  deleteFlow: (id?: string | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_DELETE, id ?? null) as Promise<
+      PromptSessionIPCReply<{ removed: boolean }>
+    >,
   flowTemplate: (packId: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_TEMPLATE, { packId }) as Promise<
       PromptSessionIPCReply<PromptFlowTemplate | null>

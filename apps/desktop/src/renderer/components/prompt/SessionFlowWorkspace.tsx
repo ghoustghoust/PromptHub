@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { PlayIcon, RotateCcwIcon } from "lucide-react";
 import {
   currentPromptFlowVersion,
   nextPromptFlowStep,
@@ -17,6 +18,7 @@ import type {
 } from "@prompthub/shared/types";
 import { SessionFlowStepCard } from "./SessionFlowStepCard";
 import { SessionFlowStepRail } from "./SessionFlowStepRail";
+import { Button } from "../ui/Button";
 import { SESSION_UNIT_IMAGE_FAILED } from "./session-flow-error";
 import {
   buildFlowStepUserMessage,
@@ -42,6 +44,10 @@ const OWNER_MISMATCH_BLOCKER: FlowStepBlocker = "skillOwnerMismatch";
 
 export interface SessionFlowWorkspaceProps {
   flow: PromptFlow | null;
+  /** Stored owner the flow belongs to: a saved session id, or null for the draft. */
+  flowId: string | null;
+  /** Which flow instance of that owner is on screen; a new one ends a run. */
+  flowEpoch: number;
   template: PromptFlowTemplate | null;
   step: PromptFlowStep | null;
   stepId: string;
@@ -50,6 +56,8 @@ export interface SessionFlowWorkspaceProps {
   versions: PromptFlowVersion[];
   /** Stored settings of the current step. */
   settings: PromptFlowStepSettings;
+  /** A read of this owner's flow is still open; no flow exists yet. */
+  loading: boolean;
   loadFailed: boolean;
   saving: boolean;
   llmModelId: string;
@@ -60,6 +68,8 @@ export interface SessionFlowWorkspaceProps {
    * run on the Skill that wrote them, so generation waits for that Skill.
    */
   flowOwnerMismatch?: boolean;
+  /** The session's own error, e.g. a failed Skill prepare; named under the flow. */
+  sessionError?: string;
   materialsText: string;
   contextTokens: number;
   /** Prepares the selected Skill's text on demand, before a run without it. */
@@ -78,6 +88,8 @@ export interface SessionFlowWorkspaceProps {
   onSkip: (stepId: string) => void;
   onUnskip: (stepId: string) => void;
   onSettingsChange: (patch: PromptFlowStepSettings) => void;
+  /** Starts the flow from the template a flow-less session already offers. */
+  onStart: () => void;
   onReset: () => void;
   onFinish: () => void;
 }
@@ -90,18 +102,22 @@ export interface SessionFlowWorkspaceProps {
  */
 export function SessionFlowWorkspace({
   flow,
+  flowId,
+  flowEpoch,
   template,
   step,
   stepId,
   draft,
   versions,
   settings,
+  loading,
   loadFailed,
   saving,
   llmModelId,
   skillContent,
   skillSelected,
   flowOwnerMismatch = false,
+  sessionError = "",
   materialsText,
   contextTokens,
   prepareSkill,
@@ -113,6 +129,7 @@ export function SessionFlowWorkspace({
   onSkip,
   onUnskip,
   onSettingsChange,
+  onStart,
   onReset,
   onFinish,
 }: SessionFlowWorkspaceProps): ReactElement {
@@ -121,6 +138,8 @@ export function SessionFlowWorkspace({
     llmModelId,
     materialsText,
     contextTokens,
+    flowId,
+    flowEpoch,
   });
   const [fillError, setFillError] = useState("");
 
@@ -267,6 +286,15 @@ export function SessionFlowWorkspace({
         onSelect={onSelectStep}
       />
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        {sessionError.trim() && (
+          <p
+            role="alert"
+            className="border-b border-border bg-destructive/10 px-3 py-1.5 text-[11px] text-destructive"
+            data-testid="session-flow-run-error"
+          >
+            {t("session.flow.runFailed", { reason: sessionError.trim() })}
+          </p>
+        )}
         {step ? (
           <SessionFlowStepCard
             step={step}
@@ -295,6 +323,50 @@ export function SessionFlowWorkspace({
             onReset={onReset}
             onFinish={onFinish}
           />
+        ) : loadFailed ? (
+          // The row could not be read; only the explicit reset may remove it.
+          <div
+            className="mx-auto mt-6 flex max-w-md flex-col items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-[11px] text-destructive"
+            data-testid="session-flow-read-failed"
+          >
+            <p>{t("session.flow.readFailed")}</p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={onReset}
+              data-testid="session-flow-read-failed-reset"
+            >
+              <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("session.flow.reset")}
+            </Button>
+          </div>
+        ) : loading ? (
+          // Nothing may be started from a read that has not answered yet.
+          <div
+            className="mx-auto mt-6 max-w-md rounded-lg border border-dashed border-border/60 p-6 text-center text-[11px] text-muted-foreground"
+            data-testid="session-flow-loading"
+          >
+            {t("common.loading")}
+          </div>
+        ) : flow === null && template ? (
+          // The session stored no flow yet; its Skill template can start one.
+          <div
+            className="mx-auto mt-6 flex max-w-md flex-col items-start gap-2 rounded-lg border border-border/70 bg-card p-4 text-[11px]"
+            data-testid="session-flow-start"
+          >
+            <p className="font-medium">{t("session.flow.start")}</p>
+            <p className="text-muted-foreground">
+              {t("session.flow.startHint")}
+            </p>
+            <Button
+              size="sm"
+              onClick={onStart}
+              data-testid="session-flow-start-action"
+            >
+              <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("session.flow.startAction")}
+            </Button>
+          </div>
         ) : (
           <div
             className="mx-auto mt-6 max-w-md rounded-lg border border-dashed border-border/60 p-6 text-center text-[11px] text-muted-foreground"

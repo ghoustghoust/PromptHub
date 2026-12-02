@@ -144,4 +144,32 @@ describe("session flow IPC", () => {
     });
     expect(flowIds()).toEqual(["session-9", "session-draft"]);
   });
+
+  it("deletes one stored flow through the reset channel", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2, id: "session-9" });
+
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_DELETE, "session-9")).toMatchObject({
+      ok: true,
+      data: { removed: true },
+    });
+    expect(flowIds()).toEqual([]);
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_DELETE, "session-9")).toMatchObject({
+      ok: true,
+      data: { removed: false },
+    });
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_DELETE, "")).toMatchObject({
+      ok: false,
+      error: { message: /blank/ },
+    });
+  });
+
+  it("deletes the unsaved draft flow through the reset channel", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2 });
+
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_DELETE, null)).toMatchObject({
+      ok: true,
+      data: { removed: true },
+    });
+    expect(flowIds()).toEqual([]);
+  });
 });

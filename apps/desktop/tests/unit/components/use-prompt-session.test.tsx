@@ -42,8 +42,12 @@ const PREPARED: PromptSessionSkillPrepareResult = {
   tokenMethod: "tokenizer",
 };
 
-function install() {
-  const prepareSkill = vi.fn().mockResolvedValue({ ok: true, data: PREPARED });
+function install(overrides?: {
+  prepareSkill?: ReturnType<typeof vi.fn>;
+}) {
+  const prepareSkill =
+    overrides?.prepareSkill ??
+    vi.fn().mockResolvedValue({ ok: true, data: PREPARED });
   const chat = vi.fn().mockResolvedValue({ ok: true, data: { content: "第一拍：信使在雨夜送信。" } });
   const countTokens = vi.fn().mockResolvedValue({ ok: true, data: { tokens: 200, method: "tokenizer" } });
   installWindowMocks({
@@ -90,6 +94,27 @@ describe("usePromptSession skill chat", () => {
     }));
     expect(prepared?.content).toContain("先定档位");
     expect(hook.result.current.messages).toHaveLength(before);
+  });
+
+  it("reports the Skill prepare failure that stopped a stage run", async () => {
+    const prepareSkill = vi.fn().mockResolvedValue({
+      ok: false,
+      error: { code: "prepare", message: "the Skill pack could not be read" },
+    });
+    install({ prepareSkill });
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.selectedSkillId).toBe("pack-1"));
+    await waitFor(() => expect(hook.result.current.llmModelId).toBe("chat"));
+
+    let prepared: Awaited<ReturnType<typeof hook.result.current.prepareForStage>> = null;
+    await act(async () => {
+      prepared = await hook.result.current.prepareForStage("写一个大纲");
+    });
+
+    expect(prepared).toBeNull();
+    // The flow workspace shows this reason; Generate must not fail silently.
+    expect(hook.result.current.prepareError).toBe("the Skill pack could not be read");
+    expect(hook.result.current.error).toBe("the Skill pack could not be read");
   });
 
   it("loads the skill card, routes the first message and sends the skill content", async () => {

@@ -4850,6 +4850,9 @@
       "templateMissing": "この Skill は制作フローを宣言していません。",
       "templateInvalid": "Skill フローを読み取れませんでした。",
       "emptyStep": "開始するステップを選んでください。",
+      "start": "このセッションにはまだフローがありません",
+      "startHint": "開始すると Skill テンプレートから最初のステップを作成します。",
+      "startAction": "フローを開始",
       "stage": {
         "outline": "構成",
         "script": "脚本",
@@ -4885,6 +4888,7 @@
       "runMetaTruncated": "モデル {{model}} · {{duration}} 秒 · 切り詰め",
       "runMetaTruncatedModel": "{{model}} · 切り詰め",
       "truncated": "切り詰め",
+      "runFailed": "このステップを開始できませんでした: {{reason}}",
       "error": {
         "unitImage": "画像を保存できませんでした。",
         "generic": "ステージフローでエラーが発生しました。再試行するか、フローを読み直してください。",

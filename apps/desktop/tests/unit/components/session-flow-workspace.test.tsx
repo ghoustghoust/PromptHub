@@ -40,13 +40,17 @@ function workspaceProps(
 ): SessionFlowWorkspaceProps {
   return {
     flow: null,
+    flowId: null,
+    flowEpoch: 0,
     template,
     step: template.steps[0] ?? null,
     stepId: "a",
     draft: "",
     versions: [],
     settings: {},
+    loading: false,
     loadFailed: false,
+    sessionError: "",
     saving: false,
     llmModelId: "model-a",
     skillContent: "Skill text",
@@ -62,6 +66,7 @@ function workspaceProps(
     onSkip: () => undefined,
     onUnskip: () => undefined,
     onSettingsChange: () => undefined,
+    onStart: () => undefined,
     onReset: () => undefined,
     onFinish: () => undefined,
     ...overrides,
@@ -251,6 +256,111 @@ describe("session flow run ownership", () => {
     expect(onSave.mock.calls[0][0]).toBe("a");
     expect(onSave.mock.calls[0][1]).toBe("A run text");
   });
+
+  it("drops a run that finishes after the flow owner changed", async () => {
+    const { chat, release } = deferredChat();
+    installSession(chat);
+    const onSave = vi.fn();
+    const onStepDraft = vi.fn();
+    const props = workspaceProps({
+      flow: createPromptFlow(template),
+      flowId: "s1",
+      onSave,
+      onStepDraft,
+    });
+    const { rerender } = await renderWithI18n(
+      <SessionFlowWorkspace {...props} />,
+    );
+
+    fireEvent.click(screen.getByTestId("session-flow-step-run"));
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+
+    // The user opens another session's flow while the first run is still open.
+    rerender(
+      <SessionFlowWorkspace
+        {...props}
+        flowId="s2"
+        flow={createPromptFlow(template)}
+      />,
+    );
+    expect(window.api.promptSession.cancel).toHaveBeenCalled();
+    expect(screen.getByTestId("session-flow-step-draft")).toHaveValue("");
+
+    await act(async () => {
+      release({ ok: true, data: { content: "Late text of the first session" } });
+    });
+
+    // Neither a version nor the streamed text may land in the new session.
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onStepDraft).not.toHaveBeenCalled();
+    expect(screen.getByTestId("session-flow-step-draft")).toHaveValue("");
+  });
+
+  it("drops a run that finishes after the flow instance was replaced", async () => {
+    const { chat, release } = deferredChat();
+    installSession(chat);
+    const onSave = vi.fn();
+    const onStepDraft = vi.fn();
+    const props = workspaceProps({
+      flow: createPromptFlow(template),
+      flowId: null,
+      flowEpoch: 0,
+      onSave,
+      onStepDraft,
+    });
+    const { rerender } = await renderWithI18n(
+      <SessionFlowWorkspace {...props} />,
+    );
+
+    fireEvent.click(screen.getByTestId("session-flow-step-run"));
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+
+    // The draft owner stays the same, but the flow was discarded and rebuilt
+    // from its template: the run belongs to the instance that is gone.
+    rerender(
+      <SessionFlowWorkspace
+        {...props}
+        flowEpoch={1}
+        flow={createPromptFlow(template)}
+      />,
+    );
+    expect(window.api.promptSession.cancel).toHaveBeenCalled();
+    expect(screen.getByTestId("session-flow-step-draft")).toHaveValue("");
+
+    await act(async () => {
+      release({ ok: true, data: { content: "Late text of the discarded draft" } });
+    });
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onStepDraft).not.toHaveBeenCalled();
+  });
+
+  it("drops a run that finishes after the workspace closed", async () => {
+    const { chat, release } = deferredChat();
+    installSession(chat);
+    const onSave = vi.fn();
+    const view = await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: createPromptFlow(template),
+          flowId: "s1",
+          onSave,
+        })}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("session-flow-step-run"));
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+
+    // Back to chat closes the workspace while the stream is still open.
+    view.unmount();
+    expect(window.api.promptSession.cancel).toHaveBeenCalled();
+
+    await act(async () => {
+      release({ ok: true, data: { content: "Late text after closing" } });
+    });
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });
 
 describe("session flow workspace", () => {
@@ -364,5 +474,80 @@ describe("session flow workspace", () => {
       />,
     );
     expect(screen.queryByTestId("session-flow-finish")).toBeNull();
+  });
+
+  it("offers to start the flow when a template has no stored flow yet", async () => {
+    const onStart = vi.fn();
+    await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: null,
+          step: null,
+          stepId: "",
+          loading: false,
+          onStart,
+        })}
+      />,
+    );
+    // A flow-less session with a template must not dead-end on an empty step.
+    expect(screen.queryByTestId("session-flow-empty")).toBeNull();
+    fireEvent.click(screen.getByTestId("session-flow-start-action"));
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no start action while the stored flow is still being read", async () => {
+    await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({ flow: null, step: null, stepId: "", loading: true })}
+      />,
+    );
+    expect(screen.queryByTestId("session-flow-start-action")).toBeNull();
+    expect(screen.getByTestId("session-flow-loading")).toBeInTheDocument();
+  });
+
+  it("shows the read failure with a reset action even without a step", async () => {
+    const onReset = vi.fn();
+    await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: null,
+          step: null,
+          stepId: "",
+          loadFailed: true,
+          onReset,
+        })}
+      />,
+    );
+    expect(
+      screen.getByTestId("session-flow-read-failed").textContent,
+    ).toBeTruthy();
+    fireEvent.click(screen.getByTestId("session-flow-read-failed-reset"));
+    expect(onReset).toHaveBeenCalledTimes(1);
+    // A failed read never offers the template as a fresh start.
+    expect(screen.queryByTestId("session-flow-start-action")).toBeNull();
+  });
+
+  it("shows the session error that stopped Generate", async () => {
+    const view = await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: createPromptFlow(template),
+          sessionError: "No chat model is configured",
+        })}
+      />,
+    );
+    const banner = screen.getByTestId("session-flow-run-error");
+    expect(banner).toHaveTextContent(view.i18n.t("session.flow.runFailed", {
+      reason: "No chat model is configured",
+    }));
+  });
+
+  it("shows no run error banner without a session error", async () => {
+    await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({ flow: createPromptFlow(template) })}
+      />,
+    );
+    expect(screen.queryByTestId("session-flow-run-error")).toBeNull();
   });
 });

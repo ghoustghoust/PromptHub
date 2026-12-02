@@ -4851,6 +4851,9 @@
       "templateMissing": "Ce Skill ne déclare pas de flux.",
       "templateInvalid": "Le flux du Skill n'a pas pu être lu.",
       "emptyStep": "Choisissez une étape pour commencer.",
+      "start": "Cette session n'a pas encore de flux",
+      "startHint": "Le démarrer crée la première étape à partir du modèle du Skill.",
+      "startAction": "Démarrer le flux",
       "stage": {
         "outline": "Synopsis",
         "script": "Scénario",
@@ -4886,6 +4889,7 @@
       "runMetaTruncated": "Modèle {{model}} · {{duration}} s · Tronqué",
       "runMetaTruncatedModel": "{{model}} · Tronqué",
       "truncated": "Tronqué",
+      "runFailed": "L'étape n'a pas pu démarrer : {{reason}}",
       "error": {
         "unitImage": "L'image n'a pas pu être enregistrée.",
         "generic": "Le flux d'étapes a échoué. Réessayez ou rechargez le flux.",

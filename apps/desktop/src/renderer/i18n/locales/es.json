@@ -4850,6 +4850,9 @@
       "templateMissing": "Este Skill no declara un flujo.",
       "templateInvalid": "No se pudo leer el flujo del Skill.",
       "emptyStep": "Elige un paso para empezar.",
+      "start": "Esta sesión aún no tiene flujo",
+      "startHint": "Al iniciarlo se crea el primer paso desde la plantilla del Skill.",
+      "startAction": "Iniciar flujo",
       "stage": {
         "outline": "Esquema",
         "script": "Guion",
@@ -4885,6 +4888,7 @@
       "runMetaTruncated": "Modelo {{model}} · {{duration}} s · Truncado",
       "runMetaTruncatedModel": "{{model}} · Truncado",
       "truncated": "Truncado",
+      "runFailed": "El paso no pudo iniciarse: {{reason}}",
       "error": {
         "unitImage": "No se pudo guardar la imagen.",
         "generic": "El flujo de etapas falló. Reinténtalo o vuelve a cargar el flujo.",

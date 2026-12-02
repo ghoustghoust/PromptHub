@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SESSION_STAGE_OVER_BUDGET } from "./session-flow-error";
 import {
   buildFlowStepSystem,
@@ -16,6 +16,22 @@ export interface SessionFlowStepRunOptions {
   llmModelId: string;
   materialsText: string;
   contextTokens: number;
+  /**
+   * Owner of the flow on screen: a saved session id, or null for the draft.
+   * A run that started on another owner must never report into this one.
+   */
+  flowId: string | null;
+  /**
+   * Which flow instance of that owner is on screen. Replacing the flow without
+   * changing the owner (a discarded draft rebuilt from its template, a reset)
+   * also ends the run: its text was written for the flow that is gone.
+   */
+  flowEpoch: number;
+}
+
+/** One run owner: the stored owner plus the instance the run was started on. */
+function runOwnerToken(flowId: string | null, flowEpoch: number): string {
+  return `${flowId ?? "draft"}#${flowEpoch}`;
 }
 
 export interface SessionFlowStepRunState {
@@ -48,11 +64,17 @@ export interface SessionFlowStepRunState {
  * Runs one flow step through the session chat stream. The run owns its streamed
  * text and cancellation run id; the workspace owns saving a version, so a
  * canceled or over-budget run never writes over the stored flow.
+ *
+ * A run also belongs to the flow it started on: when the owner or the flow
+ * instance changes (another session, the draft attached to a session, a discarded
+ * draft rebuilt from its template, a reset), the run is stopped and a reply that
+ * still arrives is dropped before it can reach the new flow.
  */
 export function useSessionFlowStepRun(
   options: SessionFlowStepRunOptions,
 ): SessionFlowStepRunState {
-  const { llmModelId, materialsText, contextTokens } = options;
+  const { llmModelId, materialsText, contextTokens, flowId, flowEpoch } = options;
+  const owner = runOwnerToken(flowId, flowEpoch);
   const [running, setRunning] = useState(false);
   const [runStepId, setRunStepId] = useState<string | null>(null);
   const [draftText, setDraftText] = useState("");
@@ -60,18 +82,70 @@ export function useSessionFlowStepRun(
   const [canceled, setCanceled] = useState(false);
   const [stats, setStats] = useState<SessionFlowStepRunStats | null>(null);
   const runIdRef = useRef<string | null>(null);
+  /** Owner the visible run belongs to; a change ends the run. */
+  const ownerRef = useRef<string>(owner);
+  /** Bumped when the owner changes or the surface closes, so an older run cannot settle this scope. */
+  const generationRef = useRef(0);
+  /** False once the workspace is gone; StrictMode replays the setup back on. */
+  const mountedRef = useRef(true);
+
+  /** Stops one run; a failure is reported to the caller instead of thrown. */
+  const stopRun = useCallback(async (runId: string): Promise<string | null> => {
+    try {
+      await window.api.promptSession.cancel(runId);
+      return null;
+    } catch (cause) {
+      return cause instanceof Error ? cause.message : String(cause);
+    }
+  }, []);
 
   const cancel = useCallback(async (): Promise<void> => {
     const runId = runIdRef.current;
     if (!runId) return;
-    try {
-      await window.api.promptSession.cancel(runId);
-    } catch (cause) {
-      // The stream stays open until its reply lands; report the failure instead
-      // of leaving an unhandled rejection, and let the card localize it.
-      setError(cause instanceof Error ? cause.message : String(cause));
-    }
-  }, []);
+    // The stream stays open until its reply lands; report the failure instead
+    // of leaving an unhandled rejection, and let the card localize it.
+    const failure = await stopRun(runId);
+    if (failure) setError(failure);
+  }, [stopRun]);
+
+  // A run belongs to the flow it started on. Leaving that flow (history switch,
+  // new session, install, attach) or replacing it (a discarded draft rebuilt from
+  // its template, a reset) stops the stream and clears what it showed, so a late
+  // reply cannot be adopted by the next flow.
+  useEffect(() => {
+    if (ownerRef.current === owner) return;
+    ownerRef.current = owner;
+    generationRef.current += 1;
+    const openRun = runIdRef.current;
+    runIdRef.current = null;
+    setRunning(false);
+    setDraftText("");
+    setError("");
+    setCanceled(false);
+    setStats(null);
+    setRunStepId(null);
+    if (!openRun) return;
+    void stopRun(openRun).then((failure) => {
+      // The run left with its flow, so its cancel failure is diagnostic only.
+      if (failure) console.error(`Session flow run cancel failed: ${failure}`);
+    });
+  }, [owner, stopRun]);
+
+  // Closing the surface (back to chat, another Skill) is leaving the flow too:
+  // a reply that still arrives must not be saved by the surface it left.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      generationRef.current += 1;
+      const openRun = runIdRef.current;
+      runIdRef.current = null;
+      if (!openRun) return;
+      void stopRun(openRun).then((failure) => {
+        if (failure) console.error(`Session flow run cancel failed: ${failure}`);
+      });
+    };
+  }, [stopRun]);
 
   const reset = useCallback(() => {
     setDraftText("");
@@ -86,6 +160,18 @@ export function useSessionFlowStepRun(
       input: SessionFlowStepRunInput,
       onComplete: (result: SessionFlowStepRunResult) => void | Promise<void>,
     ): Promise<void> => {
+      // A surface that already closed must not start a stream nobody can own.
+      if (!mountedRef.current) return;
+      const generation = generationRef.current;
+      const runOwner = ownerRef.current;
+      /**
+       * The flow this run belongs to is no longer on screen, so neither its
+       * streamed text nor its reply may be written anywhere.
+       */
+      const abandoned = (): boolean =>
+        !mountedRef.current ||
+        generationRef.current !== generation ||
+        ownerRef.current !== runOwner;
       setError("");
       setCanceled(false);
       setStats(null);
@@ -104,6 +190,7 @@ export function useSessionFlowStepRun(
           system,
           messages: [{ role: "user", content: user }],
         });
+        if (abandoned()) return;
         let promptTokens = 0;
         if (counted.ok === true) promptTokens = counted.data.tokens;
         if (promptTokens + STEP_OUTPUT_TOKENS > contextTokens) {
@@ -122,10 +209,11 @@ export function useSessionFlowStepRun(
             onEvent: (event) => {
               if (event.type !== "delta") return;
               text += event.delta;
-              setDraftText(text);
+              if (!abandoned()) setDraftText(text);
             },
           },
         );
+        if (abandoned()) return;
         if (reply.ok !== true) {
           setError(reply.error.message);
           return;
@@ -160,10 +248,12 @@ export function useSessionFlowStepRun(
           },
         });
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause));
+        if (!abandoned()) {
+          setError(cause instanceof Error ? cause.message : String(cause));
+        }
       } finally {
-        runIdRef.current = null;
-        setRunning(false);
+        if (runIdRef.current === runId) runIdRef.current = null;
+        if (!abandoned()) setRunning(false);
       }
     },
     [contextTokens, llmModelId, materialsText],

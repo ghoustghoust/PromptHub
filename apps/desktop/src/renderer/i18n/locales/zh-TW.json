@@ -4850,6 +4850,9 @@
       "templateMissing": "目前的 Skill 未宣告製作流程。",
       "templateInvalid": "Skill 流程無法讀取。",
       "emptyStep": "選擇一個步驟開始。",
+      "start": "此會話還沒有流程",
+      "startHint": "開始後會用 Skill 範本建立第一步。",
+      "startAction": "開始流程",
       "stage": {
         "outline": "大綱",
         "script": "劇本",
@@ -4885,6 +4888,7 @@
       "runMetaTruncated": "模型 {{model}} · {{duration}} 秒 · 已截斷",
       "runMetaTruncatedModel": "{{model}} · 已截斷",
       "truncated": "已截斷",
+      "runFailed": "這一步無法開始：{{reason}}",
       "error": {
         "unitImage": "圖片未能儲存。",
         "generic": "階段流程出錯了，請重試或重新讀取流程。",

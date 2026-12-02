@@ -233,6 +233,8 @@ function saveRequestOf(input: unknown): PromptSessionSaveRequest {
 export function registerPromptSessionIPC(db: Database.Database): void {
   const knowledge = new PromptKnowledgeDB(db);
   const sessions = new PromptSessionDB(db);
+  // Run ids must be unique per in-flight run (Task 8 invariant): a reused id would
+  // register over a live run and let one cancel abort the other.
   const activeChatRuns = new Map<string, AbortController>();
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_SKILLS, () =>
     reply<PromptSessionSkill[]>(() => listSessionSkills(knowledge)),
@@ -247,7 +249,7 @@ export function registerPromptSessionIPC(db: Database.Database): void {
     const request = chatRequestOf(input);
     const runId = request.runId?.trim();
     const controller = runId ? new AbortController() : undefined;
-    if (runId && controller) activeChatRuns.set(runId, controller);
+    if (controller) activeChatRuns.set(runId, controller);
     return reply<PromptSessionChatReply>(async () => {
       try {
         return await sendSessionChat(
@@ -272,8 +274,10 @@ export function registerPromptSessionIPC(db: Database.Database): void {
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_CHAT_CANCEL, (_, input: unknown) =>
     reply<{ canceled: boolean }>(() => {
       const runId = runIdOf(input);
-      // An unknown run is already finished or never started; there is nothing to stop.
-      activeChatRuns.get(runId)?.abort();
+      const controller = activeChatRuns.get(runId);
+      // An unknown run is already finished or never started, so report that nothing was stopped.
+      if (!controller) return { canceled: false };
+      controller.abort();
       return { canceled: true };
     }),
   );

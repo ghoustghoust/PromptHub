@@ -4,6 +4,8 @@ import DatabaseAdapter from "../../../src/main/database/sqlite";
 
 const handleMock = vi.fn();
 const stubRuns: StubLlm[] = [];
+/** Set to make the next provider call fail without any abort involved. */
+let stubFailure: Error | undefined;
 
 vi.mock("electron", () => ({ ipcMain: { handle: handleMock } }));
 
@@ -21,6 +23,10 @@ class StubLlm {
   }
 
   complete(): Promise<string> {
+    if (stubFailure) {
+      const failure = stubFailure;
+      return Promise.reject(failure);
+    }
     return new Promise<string>((resolve, reject) => {
       const signal = this.config.signal;
       if (!signal) {
@@ -88,6 +94,7 @@ beforeEach(async () => {
   handleMock.mockReset();
   handlers.clear();
   stubRuns.length = 0;
+  stubFailure = undefined;
   handleMock.mockImplementation((channel: string, handler: Handler) => {
     handlers.set(channel, handler);
   });
@@ -121,7 +128,10 @@ describe("session chat cancel", () => {
     const second = chat("run-2");
     await vi.waitFor(() => expect(stubRuns).toHaveLength(2));
 
-    await invoke(channels.PROMPT_SESSION_CHAT_CANCEL, "missing-run");
+    expect(await invoke(channels.PROMPT_SESSION_CHAT_CANCEL, "missing-run")).toEqual({
+      ok: true,
+      data: { canceled: false },
+    });
     expect(stubRuns[0].config.signal?.aborted).toBe(false);
     expect(stubRuns[1].config.signal?.aborted).toBe(false);
 
@@ -157,6 +167,25 @@ describe("session chat cancel", () => {
 
     await invoke(channels.PROMPT_SESSION_CHAT_CANCEL, "run-1");
     expect(await second).toEqual({ ok: true, data: { content: "", canceled: true } });
+  });
+
+  it("settles a registered run failure as an error reply without a canceled flag", async () => {
+    stubFailure = new Error("provider stream broke");
+    const pending = chat("run-1");
+    await vi.waitFor(() => expect(stubRuns).toHaveLength(1));
+
+    const reply = await pending;
+
+    expect(reply).toEqual({
+      ok: false,
+      error: { code: "PROMPT_SESSION_IPC_ERROR", message: "provider stream broke" },
+    });
+    expect(stubRuns[0].config.signal?.aborted).toBe(false);
+    // The failed run deregistered itself, so a late cancel cannot claim it stopped anything.
+    expect(await invoke(channels.PROMPT_SESSION_CHAT_CANCEL, "run-1")).toEqual({
+      ok: true,
+      data: { canceled: false },
+    });
   });
 
   it("does not pass a signal for a run without an id", async () => {

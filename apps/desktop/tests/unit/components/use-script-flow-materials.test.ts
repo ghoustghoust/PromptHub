@@ -97,6 +97,7 @@ describe("useScriptFlow materials", () => {
       await result.current.saveVersion("EXT. 雨夜市场街 - NIGHT");
     });
     expect(result.current.versions[0]?.text).toBe("EXT. 雨夜市场街 - NIGHT");
-    expect(result.current.draft).toBe("");
+    // The saved output stays in the editor so the user can read or revise it.
+    expect(result.current.draft).toBe("EXT. 雨夜市场街 - NIGHT");
   });
 });

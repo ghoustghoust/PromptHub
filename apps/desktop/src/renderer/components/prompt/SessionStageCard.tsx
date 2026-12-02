@@ -114,6 +114,10 @@ export function SessionStageCard({
   const nextAction = blockers.length > 0 ? blockerText(blockers[0], missing, t) : "";
   const canAct = !running && !loadFailed && blockers.length === 0;
   const isUnit = stage === "unit";
+  // A save records the trimmed draft, so identical trimmed text would append a
+  // duplicate version. Keep the generated output visible but not re-savable.
+  const latestText = versions[0]?.text ?? "";
+  const draftAlreadySaved = draft.trim() !== "" && draft.trim() === latestText.trim();
 
   const primary = (() => {
     const stop = running;
@@ -200,7 +204,7 @@ export function SessionStageCard({
           size="sm"
           variant="secondary"
           onClick={onSave}
-          disabled={saving || running || loadFailed || !draft.trim()}
+          disabled={saving || running || loadFailed || !draft.trim() || draftAlreadySaved}
           data-testid="session-stage-save"
         >
           <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />

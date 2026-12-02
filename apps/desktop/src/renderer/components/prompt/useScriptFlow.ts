@@ -30,6 +30,11 @@ const SHOT_COUNT_PERSIST_MS = 400;
 /** Fallback when a write is blocked but no read error text is available. */
 const READ_BLOCKED_MESSAGE = "The script flow could not be read; reload it before saving";
 
+/** Stages edited on their own: one draft per stage, never one shared editor. */
+function emptyDrafts(): Record<PromptScriptStage, string> {
+  return { outline: "", script: "", storyboard: "", unit: "" };
+}
+
 export interface ScriptFlowState {
   /** Stored flow this state belongs to: the draft row or a session id. */
   flowId: string;
@@ -51,6 +56,7 @@ export interface ScriptFlowState {
   clearMaterialSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
   flow: PromptScriptFlow | null;
   stage: PromptScriptStage;
+  /** Editable text of the current stage; another stage's draft is never shown. */
   draft: string;
   versions: PromptScriptVersion[];
   saving: boolean;
@@ -90,7 +96,8 @@ export interface ScriptFlowState {
 export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlowState {
   const [flow, setFlow] = useState<PromptScriptFlow | null>(null);
   const [stage, setStage] = useState<PromptScriptStage>("outline");
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<PromptScriptStage, string>>(emptyDrafts);
+  const draft = drafts[stage];
   const [stepContext, setStepContext] = useState("");
   const [shotCount, setShotCountState] = useState(scriptFlowShotCount(null));
   const [durationSeconds, setDurationState] = useState(scriptFlowDuration(null));
@@ -183,7 +190,7 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
       setLoadFailed(false);
       flowRef.current = null;
       setFlow(null);
-      setDraft("");
+      setDrafts(emptyDrafts());
       // Step context came from the previous flow's versions; it must not feed the next one.
       setStepContext("");
       setError("");
@@ -354,13 +361,14 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
       // A pending setting write would duplicate this one; the saved flow
       // already carries the current settings.
       cancelPendingPersist();
-      // Capture the id the save is for: a switch while it is in flight must not
-      // let flow A's document become flow B's in-memory state.
+      // Capture the id and stage the save is for: a switch while it is in flight
+      // must not let flow A's document, or another stage's text, become this one.
       const id = flowIdRef.current;
+      const savedStage = stage;
       try {
         const current = flowRef.current ?? createScriptFlow();
         const result = recordScriptStep(current, {
-          stage,
+          stage: savedStage,
           text: text ?? draft,
           ...(run ? { run } : {}),
         });
@@ -373,7 +381,12 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
         }
         applyFlow(reply.data);
         applySettings(reply.data);
-        setDraft("");
+        // The saved output stays in its own stage's editor so the user can read
+        // it; the card disables Save while the draft still matches the version.
+        setDrafts((currentDrafts) => ({
+          ...currentDrafts,
+          [savedStage]: result.version.text,
+        }));
       } catch (cause) {
         // A trip for a flow id we already left is ignored like a stale reply.
         if (flowIdRef.current === id) setError(describe(cause));
@@ -389,8 +402,16 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
     setStepContext(text);
   }, []);
 
-  /** Puts a stored version into the editor without writing a new version. */
-  const loadVersionToDraft = useCallback((text: string) => setDraft(text), []);
+  /** Edits the current stage's draft, leaving every other stage untouched. */
+  const setDraft = useCallback(
+    (text: string) => {
+      setDrafts((current) => (current[stage] === text ? current : { ...current, [stage]: text }));
+    },
+    [stage],
+  );
+
+  /** Puts a stored version into the current stage's editor without writing one. */
+  const loadVersionToDraft = useCallback((text: string) => setDraft(text), [setDraft]);
 
   /**
    * Re-reads the current flow, or the flow named by `id`. A targeted id the hook

@@ -337,3 +337,79 @@ describe("useScriptFlow session scope", () => {
     expect(getScriptFlow).toHaveBeenLastCalledWith("session-a");
   });
 });
+
+describe("useScriptFlow per-stage drafts", () => {
+  it("keeps an outline draft when the user switches to the script stage and back", async () => {
+    const { result } = renderHook(() => useScriptFlow("session-a"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    act(() => result.current.setStage("outline"));
+
+    act(() => result.current.setDraft("Outline draft in progress."));
+    act(() => result.current.setStage("script"));
+    // The outline text must not follow the user into the script editor.
+    expect(result.current.draft).toBe("");
+
+    act(() => result.current.setDraft("Script draft in progress."));
+    act(() => result.current.setStage("outline"));
+    expect(result.current.draft).toBe("Outline draft in progress.");
+
+    act(() => result.current.setStage("script"));
+    expect(result.current.draft).toBe("Script draft in progress.");
+  });
+
+  it("saves the script draft as the script version and leaves the outline draft alone", async () => {
+    const { result } = renderHook(() => useScriptFlow("session-a"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    act(() => result.current.setStage("outline"));
+
+    act(() => result.current.setDraft("An untouched outline draft."));
+    act(() => result.current.setStage("script"));
+    act(() => result.current.setDraft("INT. MARKET - NIGHT: the courier runs."));
+
+    await act(async () => {
+      await result.current.saveVersion();
+    });
+
+    const saved = saveScriptFlow.mock.calls.at(-1)?.[0] as {
+      versions: { outline: Array<{ text: string }>; script: Array<{ text: string }> };
+    };
+    expect(saved.versions.script.at(-1)?.text).toBe("INT. MARKET - NIGHT: the courier runs.");
+    // The script save must not carry the outline draft into the outline chain.
+    expect(saved.versions.outline).toHaveLength(1);
+    expect(saved.versions.outline[0].text).toBe("A");
+
+    act(() => result.current.setStage("outline"));
+    expect(result.current.draft).toBe("An untouched outline draft.");
+  });
+
+  it("keeps the generated text in the editor after it became a version", async () => {
+    const { result } = renderHook(() => useScriptFlow("session-a"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    act(() => result.current.setStage("script"));
+    await act(async () => {
+      await result.current.saveVersion("A generated script.");
+    });
+
+    // The output stays visible and equals the latest script version, so the
+    // workbench can keep the Save action disabled until the user edits it.
+    expect(result.current.draft).toBe("A generated script.");
+    // Stage versions are listed newest first.
+    expect(result.current.versions[0]?.text).toBe("A generated script.");
+  });
+
+  it("clears every stage draft when the flow scope changes", async () => {
+    const { result, rerender } = renderHook(({ id }: { id: string }) => useScriptFlow(id), {
+      initialProps: { id: "session-a" },
+    });
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    act(() => result.current.setDraft("Outline draft in progress."));
+
+    rerender({ id: "draft" });
+    await waitFor(() => expect(getScriptFlow).toHaveBeenLastCalledWith("draft"));
+
+    expect(result.current.draft).toBe("");
+    act(() => result.current.setStage("outline"));
+    expect(result.current.draft).toBe("");
+  });
+});

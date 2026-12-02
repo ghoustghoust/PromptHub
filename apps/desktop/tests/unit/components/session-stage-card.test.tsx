@@ -87,6 +87,59 @@ describe("SessionStageCard", () => {
     );
   });
 
+  it("disables save when the draft already matches the latest version", async () => {
+    await renderWithI18n(
+      <SessionStageCard
+        stage="outline"
+        draft="An outline."
+        upstream=""
+        versions={[
+          { version: 1, text: "An outline.", createdAt: "2026-12-05T00:00:00.000Z" },
+        ]}
+        blockers={[]}
+        durationSeconds={8}
+        materials={createUnitMaterials("text")}
+        onDraftChange={() => undefined}
+        onGenerate={() => undefined}
+        onSave={() => undefined}
+        onLoadVersion={() => undefined}
+        onDurationChange={() => undefined}
+        onMaterialMode={() => undefined}
+        onFillSlot={() => undefined}
+        onClearSlot={() => undefined}
+        running={false}
+      />,
+    );
+    // Saving the same text again would append an identical version.
+    expect(screen.getByTestId("session-stage-save")).toBeDisabled();
+  });
+
+  it("enables save once the draft differs from the latest version", async () => {
+    await renderWithI18n(
+      <SessionStageCard
+        stage="outline"
+        draft="An outline, revised."
+        upstream=""
+        versions={[
+          { version: 1, text: "An outline.", createdAt: "2026-12-05T00:00:00.000Z" },
+        ]}
+        blockers={[]}
+        durationSeconds={8}
+        materials={createUnitMaterials("text")}
+        onDraftChange={() => undefined}
+        onGenerate={() => undefined}
+        onSave={() => undefined}
+        onLoadVersion={() => undefined}
+        onDurationChange={() => undefined}
+        onMaterialMode={() => undefined}
+        onFillSlot={() => undefined}
+        onClearSlot={() => undefined}
+        running={false}
+      />,
+    );
+    expect(screen.getByTestId("session-stage-save")).toBeEnabled();
+  });
+
   it("marks a truncated run and names the draft editor", async () => {
     const { i18n } = await renderWithI18n(
       <SessionStageCard

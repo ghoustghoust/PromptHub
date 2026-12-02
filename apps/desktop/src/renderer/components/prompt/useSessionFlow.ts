@@ -21,8 +21,6 @@ export interface SessionFlowState extends ScriptFlowState {
    * that already stores a version keeps its flow and the draft stays where it is.
    */
   attachToSession: (sessionId: string) => Promise<SessionFlowAttachOutcome>;
-  /** Deletes one session's flow without changing which flow is shown. */
-  deleteFlow: (sessionId: string) => Promise<void>;
   /** Deletes the draft row and reads it back, so the workbench starts empty. */
   resetDraft: () => Promise<void>;
 }
@@ -114,38 +112,6 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
     [flush, reload],
   );
 
-  const deleteFlow = useCallback(
-    async (sessionId: string): Promise<void> => {
-      const id = sessionId.trim();
-      if (!id) {
-        setLifecycleError("A script flow id is required to delete a flow");
-        return;
-      }
-      if (isDraftFlowScope(id)) {
-        // The draft has its own reset path; deleting it here would bypass it.
-        setLifecycleError("The draft flow is reset, not deleted");
-        return;
-      }
-      setLifecycleError("");
-      try {
-        // Same reason as the move: a queued write would recreate the deleted row.
-        await flush();
-        const reply = await window.api.promptOrchestrator.deleteScriptFlow(id);
-        if (reply.ok !== true) {
-          setLifecycleError(reply.error.message);
-          return;
-        }
-        // Nothing is read back here. Reloading by the removed id would adopt it
-        // again and send the next version to an orphan row: deleting the shown
-        // session re-scopes this hook to the draft through the session prop, and
-        // deleting any other session leaves the shown flow alone.
-      } catch (cause) {
-        setLifecycleError(cause instanceof Error ? cause.message : String(cause));
-      }
-    },
-    [flush],
-  );
-
   const resetDraft = useCallback(async (): Promise<void> => {
     setLifecycleError("");
     try {
@@ -166,7 +132,6 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
     error: lifecycleError || flow.error,
     reload: reloadAndClear,
     attachToSession,
-    deleteFlow,
     resetDraft,
   };
 }

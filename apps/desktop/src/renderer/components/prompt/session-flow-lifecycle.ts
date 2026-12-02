@@ -15,26 +15,28 @@ export function isDraftFlowScope(activeSessionId: string | null): boolean {
   return sessionFlowScopeId(activeSessionId) === SCRIPT_FLOW_DRAFT_ID;
 }
 
-/** The two calls that remove a session and the flow stored under the same id. */
+/** The one call that removes a session; its flow row shares the same id. */
 export interface SessionFlowRemoval {
   sessionId: string;
+  /** Writes any pending debounced flow edit before the row is removed. */
+  flushFlow: () => Promise<void>;
   deleteSession: (sessionId: string) => Promise<boolean>;
-  deleteFlow: (sessionId: string) => Promise<void>;
 }
 
 /**
- * Removes a session and then its flow. The flow is only removed once the session
- * row is gone, so a refused or failed removal leaves the stored flow untouched.
+ * Removes a session after flushing its flow. The main-process delete handler
+ * removes the session row and the flow stored under the same id in one
+ * transaction, so the renderer never deletes the flow on its own.
  *
- * Failures surface where the hooks already report them: the session hook sets its
- * history error when the session row cannot be removed, and the flow hook sets its
- * flow error when the flow row cannot be deleted. This helper adds no channel of
- * its own, so it returns nothing.
+ * The flush runs first so a queued write cannot recreate the flow row after the
+ * handler removed it. Failures surface where the hooks already report them: the
+ * session hook sets its history error when the session row cannot be removed,
+ * and the flow hook keeps the stored flow when the delete does not run. This
+ * helper adds no channel of its own, so it returns nothing.
  */
 export async function deleteSessionWithFlow(removal: SessionFlowRemoval): Promise<void> {
-  const removed = await removal.deleteSession(removal.sessionId);
-  if (!removed) return;
-  await removal.deleteFlow(removal.sessionId);
+  await removal.flushFlow();
+  await removal.deleteSession(removal.sessionId);
 }
 
 /**
@@ -52,6 +54,11 @@ export function draftNeedsDiscardConfirmation(
 export interface NewSessionGuardOptions {
   flow: PromptScriptFlow | null;
   activeSessionId: string | null;
+  /**
+   * Writes a pending debounced flow edit. The flow is about to leave the
+   * screen, so an edit still waiting in the debounce would otherwise be lost.
+   */
+  flushFlow: () => Promise<void>;
   /** Asks the user before an unattached draft is cleared. */
   confirmDiscard: () => Promise<boolean>;
   /**
@@ -63,8 +70,9 @@ export interface NewSessionGuardOptions {
 }
 
 /**
- * Starts a new session. An unattached draft with a version is only cleared after
- * the user confirms, and a cancel starts nothing.
+ * Starts a new session. The current flow is flushed first, then an unattached
+ * draft with a version is only cleared after the user confirms; a cancel starts
+ * nothing and keeps the flushed draft.
  *
  * The guard cannot observe a failed `resetDraft`: the flow hook reports it and
  * keeps the draft row, which the new session still shows. The session therefore
@@ -73,6 +81,7 @@ export interface NewSessionGuardOptions {
 export async function startNewSessionWithGuard(
   options: NewSessionGuardOptions,
 ): Promise<void> {
+  await options.flushFlow();
   if (draftNeedsDiscardConfirmation(options.flow, options.activeSessionId)) {
     if (!(await options.confirmDiscard())) return;
     await options.resetDraft();

@@ -1,7 +1,7 @@
 import { dialog, ipcMain } from "electron";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { PromptKnowledgeDB, PromptSessionDB } from "@prompthub/db";
+import { PromptKnowledgeDB, PromptScriptFlowDB, PromptSessionDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
 import { IPC_CHANNELS } from "@prompthub/shared/constants/ipc-channels";
 import type {
@@ -233,8 +233,9 @@ function saveRequestOf(input: unknown): PromptSessionSaveRequest {
 export function registerPromptSessionIPC(db: Database.Database): void {
   const knowledge = new PromptKnowledgeDB(db);
   const sessions = new PromptSessionDB(db);
-  // Run ids must be unique per in-flight run (Task 8 invariant): a reused id would
-  // register over a live run and let one cancel abort the other.
+  const scriptFlows = new PromptScriptFlowDB(db);
+  // Run ids must be unique per in-flight run: a reused id would register over a
+  // live run and let one cancel abort the other.
   const activeChatRuns = new Map<string, AbortController>();
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_SKILLS, () =>
     reply<PromptSessionSkill[]>(() => listSessionSkills(knowledge)),
@@ -300,7 +301,17 @@ export function registerPromptSessionIPC(db: Database.Database): void {
     reply<PromptSessionRecord>(() => sessions.save(saveRequestOf(input))),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_DELETE, (_, input: unknown) =>
-    reply<{ removed: boolean }>(() => ({ removed: sessions.delete(sessionIdOf(input)) })),
+    reply<{ removed: boolean }>(() => {
+      const id = sessionIdOf(input);
+      // The session and its flow share one id. Both rows are removed in one
+      // transaction, and the flow is only touched when a session row went: an
+      // unknown session must leave whatever flow is stored under that id.
+      return db.transaction(() => {
+        const removed = sessions.delete(id);
+        if (removed) scriptFlows.delete(id);
+        return { removed };
+      })();
+    }),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_HISTORY_RENAME, (_, input: unknown) =>
     reply<PromptSessionRecord | null>(() => {

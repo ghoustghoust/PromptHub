@@ -183,13 +183,31 @@ export function PromptSessionWorkbench() {
       confirmText: t("common.delete"),
     });
     if (!confirmed) return;
-    // The flow row shares the session id, so it goes away with the session. A
-    // failed removal keeps the flow for the session that still exists.
+    // The flow row shares the session id and the delete handler removes both in
+    // one transaction. The flush keeps a queued edit from recreating the row.
     await deleteSessionWithFlow({
       sessionId: id,
+      flushFlow: flow.flush,
       deleteSession: session.deleteSession,
-      deleteFlow: flow.deleteFlow,
     });
+  }
+
+  // Every scope switch leaves the current flow. Flush first: a debounced length,
+  // mode or shot-count edit would otherwise be cancelled by the new scope.
+  async function openSession(id: string): Promise<void> {
+    await flow.flush();
+    await session.loadSession(id);
+  }
+
+  async function switchSkill(id: string): Promise<void> {
+    await flow.flush();
+    session.selectSkill(id);
+  }
+
+  // Installing a skill starts a fresh conversation, so it is a scope switch too.
+  async function installSkill(): Promise<void> {
+    await flow.flush();
+    await session.installSkill();
   }
 
   // An unattached draft is the only flow a new session would drop; a saved
@@ -198,6 +216,7 @@ export function PromptSessionWorkbench() {
     await startNewSessionWithGuard({
       flow: flow.flow,
       activeSessionId: session.activeSessionId,
+      flushFlow: flow.flush,
       confirmDiscard: () =>
         requestConfirmation({
           message: t("session.flow.discardDraft"),
@@ -242,7 +261,7 @@ export function PromptSessionWorkbench() {
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={session.selectedSkillId}
-            onChange={session.selectSkill}
+            onChange={(id) => void switchSkill(id)}
             options={session.skills.map((skill) => ({ value: skill.id, label: skill.name }))}
             placeholder={t("session.noSkill")}
             ariaLabel={t("session.skill")}
@@ -281,7 +300,7 @@ export function PromptSessionWorkbench() {
             variant="ghost"
             aria-label={t("session.installSkill")}
             title={t("session.installSkill")}
-            onClick={() => void session.installSkill()}
+            onClick={() => void installSkill()}
             disabled={session.installingSkill || session.running}
             data-testid="session-install-skill"
           >
@@ -1011,7 +1030,7 @@ export function PromptSessionWorkbench() {
                         type="button"
                         className="min-w-0 flex-1 text-left"
                         onClick={() => {
-                          void session.loadSession(entry.id);
+                          void openSession(entry.id);
                           setShowHistory(false);
                         }}
                       >

@@ -29,34 +29,25 @@ const SETTINGS_ONLY_FLOW: PromptScriptFlow = {
 };
 
 describe("session flow cleanup", () => {
-  it("deletes a session's flow only after the session row is gone", async () => {
+  it("flushes the current flow before removing the session", async () => {
     const calls: string[] = [];
     await deleteSessionWithFlow({
       sessionId: "session-a",
+      flushFlow: async () => {
+        calls.push("flush");
+      },
       deleteSession: async (id) => {
         calls.push(`session:${id}`);
         return true;
       },
-      deleteFlow: async (id) => {
-        calls.push(`flow:${id}`);
-      },
     });
 
-    expect(calls).toEqual(["session:session-a", "flow:session-a"]);
+    // A queued debounced edit belongs to the row the session handler removes,
+    // so it lands before the delete and cannot recreate a removed row.
+    expect(calls).toEqual(["flush", "session:session-a"]);
   });
 
-  it("keeps the stored flow when the session could not be removed", async () => {
-    const deleteFlow = vi.fn(async () => undefined);
-    await deleteSessionWithFlow({
-      sessionId: "session-a",
-      deleteSession: async () => false,
-      deleteFlow,
-    });
-
-    expect(deleteFlow).not.toHaveBeenCalled();
-  });
-
-  it("removes the flow through the session flow hook it is wired to", async () => {
+  it("does not remove the flow itself when the session could not be removed", async () => {
     const deleteScriptFlow = vi.fn(async () => ({ ok: true as const, data: true }));
     installWindowMocks({
       api: {
@@ -72,26 +63,44 @@ describe("session flow cleanup", () => {
     await act(async () => {
       await deleteSessionWithFlow({
         sessionId: "session-a",
-        deleteSession: async () => true,
-        deleteFlow: result.current.deleteFlow,
+        flushFlow: result.current.flush,
+        deleteSession: async () => false,
       });
     });
 
-    expect(deleteScriptFlow).toHaveBeenCalledWith("session-a");
+    expect(deleteScriptFlow).not.toHaveBeenCalled();
+  });
+
+  it("leaves flow removal to the session handler that also removes the session row", async () => {
+    const deleteScriptFlow = vi.fn(async () => ({ ok: true as const, data: true }));
+    installWindowMocks({
+      api: {
+        promptOrchestrator: {
+          getScriptFlow: vi.fn(async () => ({ ok: true as const, data: null })),
+          deleteScriptFlow,
+        },
+      },
+    });
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(result.current.flow).toBeNull());
+
+    await act(async () => {
+      await deleteSessionWithFlow({
+        sessionId: "session-a",
+        flushFlow: result.current.flush,
+        deleteSession: async () => true,
+      });
+    });
+
+    // The delete handler removes the flow in the same transaction as the
+    // session; a second renderer delete would be a competing removal path.
+    expect(deleteScriptFlow).not.toHaveBeenCalled();
   });
 });
 
 describe("session flow scope after deletion", () => {
-  type DeleteReply = { ok: true; data: boolean };
-
   /** Serves stored rows by id and records the writes the hook makes. */
-  function mockOrchestrator(
-    rows: Map<string, PromptScriptFlow>,
-    removeRow: (id: string) => Promise<DeleteReply> = async (id) => {
-      rows.delete(id);
-      return { ok: true, data: true };
-    },
-  ) {
+  function mockOrchestrator(rows: Map<string, PromptScriptFlow>) {
     const getScriptFlow = vi.fn(async (id?: string) => ({
       ok: true as const,
       data: rows.get(id ?? SCRIPT_FLOW_DRAFT_ID) ?? null,
@@ -100,7 +109,10 @@ describe("session flow scope after deletion", () => {
       ok: true as const,
       data: flow,
     }));
-    const deleteScriptFlow = vi.fn(removeRow);
+    const deleteScriptFlow = vi.fn(async (id: string) => {
+      rows.delete(id);
+      return { ok: true as const, data: true };
+    });
     installWindowMocks({
       api: {
         promptOrchestrator: { getScriptFlow, saveScriptFlow, deleteScriptFlow },
@@ -109,19 +121,9 @@ describe("session flow scope after deletion", () => {
     return { getScriptFlow, saveScriptFlow, deleteScriptFlow };
   }
 
-  it("saves the next version to the draft after the active session's flow is deleted", async () => {
+  it("saves the next version to the draft after the active session is removed", async () => {
     const rows = new Map<string, PromptScriptFlow>([["session-a", flowWithOutline()]]);
-    // The delete call is held open so the session prop can re-scope the hook
-    // while the captured deleteFlow closure is still in flight.
-    let releaseDelete = (): void => {};
-    const gate = new Promise<void>((resolve) => {
-      releaseDelete = resolve;
-    });
-    const { getScriptFlow, saveScriptFlow } = mockOrchestrator(rows, async (id) => {
-      await gate;
-      rows.delete(id);
-      return { ok: true, data: true };
-    });
+    const { getScriptFlow, saveScriptFlow } = mockOrchestrator(rows);
 
     const { result, rerender } = renderHook(
       ({ sessionId }: { sessionId: string | null }) => useSessionFlow(sessionId),
@@ -129,52 +131,17 @@ describe("session flow scope after deletion", () => {
     );
     await waitFor(() => expect(result.current.flow).not.toBeNull());
 
-    // The session row is gone, so the workbench drops the id while the captured
-    // deleteFlow closure for session-a is still waiting on the delete reply.
-    let pending = Promise.resolve();
-    act(() => {
-      pending = result.current.deleteFlow("session-a");
-    });
+    // The session is gone, so the workbench drops its id and the hook re-scopes.
     rerender({ sessionId: null });
     await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith(SCRIPT_FLOW_DRAFT_ID));
-    releaseDelete();
-    await act(async () => {
-      await pending;
-    });
 
     await act(async () => {
       await result.current.saveVersion("A new beat.");
     });
 
-    // The deleted row must not be re-adopted: its next write belongs to the draft.
+    // The removed row must not be re-adopted: its next write belongs to the draft.
     expect(saveScriptFlow).toHaveBeenLastCalledWith(expect.anything(), SCRIPT_FLOW_DRAFT_ID);
     expect(saveScriptFlow.mock.calls.map((call) => call[1])).not.toContain("session-a");
-  });
-
-  it("keeps the displayed flow when another session's flow is deleted", async () => {
-    const rows = new Map<string, PromptScriptFlow>([["session-a", flowWithOutline()]]);
-    const { getScriptFlow, saveScriptFlow, deleteScriptFlow } = mockOrchestrator(rows);
-
-    const { result } = renderHook(() => useSessionFlow("session-a"));
-    await waitFor(() => expect(result.current.flow).not.toBeNull());
-    getScriptFlow.mockClear();
-
-    await act(async () => {
-      await result.current.deleteFlow("session-b");
-    });
-
-    expect(deleteScriptFlow).toHaveBeenCalledWith("session-b");
-    // No read of another owner: the flow on screen still belongs to session-a.
-    expect(getScriptFlow).not.toHaveBeenCalled();
-    expect(result.current.flowId).toBe("session-a");
-    expect(result.current.flow?.versions.outline[0].text).toBe(
-      "A courier crosses a wet market.",
-    );
-
-    await act(async () => {
-      await result.current.saveVersion("A second beat.");
-    });
-    expect(saveScriptFlow).toHaveBeenLastCalledWith(expect.anything(), "session-a");
   });
 });
 
@@ -200,16 +167,20 @@ describe("new session draft guard", () => {
   });
 
   it("keeps the draft and starts nothing when the user cancels", async () => {
+    const flushFlow = vi.fn(async () => undefined);
     const resetDraft = vi.fn(async () => undefined);
     const startNewSession = vi.fn();
     await startNewSessionWithGuard({
       flow: flowWithOutline(),
       activeSessionId: null,
+      flushFlow,
       confirmDiscard: async () => false,
       resetDraft,
       startNewSession,
     });
 
+    // A pending debounced edit is still written before the user decides.
+    expect(flushFlow).toHaveBeenCalledTimes(1);
     expect(resetDraft).not.toHaveBeenCalled();
     expect(startNewSession).not.toHaveBeenCalled();
   });
@@ -219,6 +190,9 @@ describe("new session draft guard", () => {
     await startNewSessionWithGuard({
       flow: flowWithOutline(),
       activeSessionId: null,
+      flushFlow: async () => {
+        calls.push("flush");
+      },
       confirmDiscard: async () => {
         calls.push("confirm");
         return true;
@@ -231,7 +205,7 @@ describe("new session draft guard", () => {
       },
     });
 
-    expect(calls).toEqual(["confirm", "reset", "start"]);
+    expect(calls).toEqual(["flush", "confirm", "reset", "start"]);
   });
 
   it("starts a new session without asking when a session is saved", async () => {
@@ -242,6 +216,7 @@ describe("new session draft guard", () => {
     await startNewSessionWithGuard({
       flow: flowWithOutline(),
       activeSessionId: "session-a",
+      flushFlow: async () => undefined,
       confirmDiscard,
       resetDraft,
       startNewSession,
@@ -259,6 +234,7 @@ describe("new session draft guard", () => {
     await startNewSessionWithGuard({
       flow: null,
       activeSessionId: null,
+      flushFlow: async () => undefined,
       confirmDiscard,
       resetDraft: async () => undefined,
       startNewSession,

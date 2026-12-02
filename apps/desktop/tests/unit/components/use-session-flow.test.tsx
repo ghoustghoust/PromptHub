@@ -129,7 +129,7 @@ describe("useSessionFlow attach", () => {
     expect(flushed).toBeLessThan(moved);
   });
 
-  it("trims the session id before reading, moving and deleting", async () => {
+  it("trims the session id before reading and moving", async () => {
     const { result } = renderHook(() => useSessionFlow(null));
     await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
 
@@ -138,11 +138,6 @@ describe("useSessionFlow attach", () => {
     });
     expect(getScriptFlow).toHaveBeenCalledWith("session-a");
     expect(attachScriptFlow).toHaveBeenCalledWith("session-a");
-
-    await act(async () => {
-      await result.current.deleteFlow(" session-a ");
-    });
-    expect(deleteScriptFlow).toHaveBeenCalledWith("session-a");
   });
 
   it("reports an empty draft instead of claiming the flow was attached", async () => {
@@ -359,38 +354,7 @@ describe("session flow stage upstream", () => {
   });
 });
 
-describe("useSessionFlow delete and reset", () => {
-  it("deletes the shown session flow without reading the removed id back", async () => {
-    const stored: PromptScriptFlow | null = storedFlow("session D outline");
-    getScriptFlow.mockImplementation(async () => ({ ok: true as const, data: stored }));
-    deleteScriptFlow.mockImplementation(async () => ({ ok: true as const, data: true }));
-    const { result } = renderHook(() => useSessionFlow("session-d"));
-    await waitFor(() => expect(result.current.flow).not.toBeNull());
-    getScriptFlow.mockClear();
-
-    await act(async () => {
-      await result.current.deleteFlow("session-d");
-    });
-
-    expect(deleteScriptFlow).toHaveBeenCalledWith("session-d");
-    // Reading the deleted id back would re-adopt it, and the next version would
-    // be written to that removed row. The scope change reloads the draft instead.
-    expect(getScriptFlow).not.toHaveBeenCalled();
-  });
-
-  it("deletes another session flow without reloading the current one", async () => {
-    const { result } = renderHook(() => useSessionFlow(null));
-    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
-    getScriptFlow.mockClear();
-
-    await act(async () => {
-      await result.current.deleteFlow("session-other");
-    });
-
-    expect(deleteScriptFlow).toHaveBeenCalledWith("session-other");
-    expect(getScriptFlow).not.toHaveBeenCalled();
-  });
-
+describe("useSessionFlow reset", () => {
   it("resets the draft row and reads it back", async () => {
     const { result } = renderHook(() => useSessionFlow(null));
     await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
@@ -404,7 +368,7 @@ describe("useSessionFlow delete and reset", () => {
     expect(getScriptFlow).toHaveBeenCalledWith("draft");
   });
 
-  it("reports a failed delete instead of pretending the flow is gone", async () => {
+  it("reports a failed draft reset instead of pretending the flow is gone", async () => {
     deleteScriptFlow.mockImplementation(async () => ({
       ok: false as const,
       error: { code: "SCRIPT_FLOW_ID_INVALID", message: "Script flow id is invalid" },
@@ -413,33 +377,9 @@ describe("useSessionFlow delete and reset", () => {
     await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
 
     await act(async () => {
-      await result.current.deleteFlow("session-a");
+      await result.current.resetDraft();
     });
 
     expect(result.current.error).toBe("Script flow id is invalid");
-  });
-
-  it("rejects a blank flow id without deleting anything", async () => {
-    const { result } = renderHook(() => useSessionFlow(null));
-    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
-
-    await act(async () => {
-      await result.current.deleteFlow("   ");
-    });
-
-    expect(deleteScriptFlow).not.toHaveBeenCalled();
-    expect(result.current.error).toMatch(/id/i);
-  });
-
-  it("rejects the draft id so the draft is only removed through resetDraft", async () => {
-    const { result } = renderHook(() => useSessionFlow(null));
-    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
-
-    await act(async () => {
-      await result.current.deleteFlow("draft");
-    });
-
-    expect(deleteScriptFlow).not.toHaveBeenCalled();
-    expect(result.current.error).toMatch(/draft/i);
   });
 });

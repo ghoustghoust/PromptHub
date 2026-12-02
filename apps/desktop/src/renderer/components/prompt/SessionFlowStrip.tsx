@@ -33,7 +33,7 @@ export function SessionFlowStrip({
   const { t } = useTranslation();
   return (
     <div
-      className="flex shrink-0 gap-1 overflow-x-auto border-b border-border/60 px-3 py-1.5"
+      className="flex min-w-0 shrink-0 gap-1 overflow-x-auto border-b border-border/60 px-3 py-1.5"
       data-testid="session-flow-strip"
       role="tablist"
       aria-label={t("session.flow.title")}

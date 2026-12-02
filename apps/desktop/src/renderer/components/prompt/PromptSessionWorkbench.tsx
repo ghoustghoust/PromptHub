@@ -37,6 +37,7 @@ import { SessionFlowStrip } from "./SessionFlowStrip";
 import { SessionStageCard } from "./SessionStageCard";
 import { previousStageText } from "./script-flow-view";
 import { sessionFlowErrorKey } from "./session-flow-error";
+import { deleteSessionWithFlow, startNewSessionWithGuard } from "./session-flow-lifecycle";
 import { planStageCompletion } from "./session-stage-completion";
 import { usePromptSession } from "./usePromptSession";
 import { useSessionFlow } from "./useSessionFlow";
@@ -181,7 +182,30 @@ export function PromptSessionWorkbench() {
       variant: "destructive",
       confirmText: t("common.delete"),
     });
-    if (confirmed) await session.deleteSession(id);
+    if (!confirmed) return;
+    // The flow row shares the session id, so it goes away with the session. A
+    // failed removal keeps the flow for the session that still exists.
+    await deleteSessionWithFlow({
+      sessionId: id,
+      deleteSession: session.deleteSession,
+      deleteFlow: flow.deleteFlow,
+    });
+  }
+
+  // An unattached draft is the only flow a new session would drop; a saved
+  // session keeps its own row, so it starts without asking.
+  async function beginNewSession(): Promise<void> {
+    await startNewSessionWithGuard({
+      flow: flow.flow,
+      activeSessionId: session.activeSessionId,
+      confirmDiscard: () =>
+        requestConfirmation({
+          message: t("session.flow.discardDraft"),
+          variant: "destructive",
+        }),
+      resetDraft: flow.resetDraft,
+      startNewSession: session.startNewSession,
+    });
   }
 
   async function commitRename(id: string): Promise<void> {
@@ -903,8 +927,10 @@ export function PromptSessionWorkbench() {
           <Button
             size="sm"
             onClick={() => {
-              session.startNewSession();
+              // Close the history list first so the discard question is not
+              // stacked on top of another dialog.
               setShowHistory(false);
+              void beginNewSession();
             }}
             data-testid="session-new"
           >

@@ -152,7 +152,7 @@ export function SessionStageCard({
 
   return (
     <section
-      className="shrink-0 border-b border-border/60 bg-muted/10 px-3 py-2"
+      className="max-h-[45vh] min-w-0 shrink-0 overflow-y-auto border-b border-border/60 bg-muted/10 px-3 py-2"
       data-testid="session-stage-card"
       aria-label={t(`session.flow.stage.${stage}`)}
     >

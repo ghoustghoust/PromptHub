@@ -11,6 +11,7 @@ import {
   currentPromptFlowVersion,
   migrateLegacyScriptFlow,
   nextPromptFlowStep,
+  promptFlowHasContent,
   recordPromptFlowStep,
   skipPromptFlowStep,
   stalePromptFlowSteps,
@@ -70,6 +71,22 @@ describe("prompt flow rules", () => {
     const unit = recordPromptFlowStep(flow, { stepId: "unit", text: "U" });
     expect(unit.flow.skipped).toContain("draft");
     expect(unit.version.basedOn).toEqual({});
+  });
+
+  it("reports whether a flow holds any saved version", () => {
+    expect(promptFlowHasContent(null)).toBe(false);
+    const empty = createPromptFlow(template);
+    expect(promptFlowHasContent(empty)).toBe(false);
+    const settingsOnly: PromptFlow = {
+      ...empty,
+      settings: { outline: { shotCount: 4 } },
+    };
+    expect(promptFlowHasContent(settingsOnly)).toBe(false);
+    expect(
+      promptFlowHasContent(
+        recordPromptFlowStep(empty, { stepId: "outline", text: "A" }).flow,
+      ),
+    ).toBe(true);
   });
 
   it("only skips optional steps and can unskip them again", () => {

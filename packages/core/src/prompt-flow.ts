@@ -92,6 +92,16 @@ export function currentPromptFlowVersion(
   return list[list.length - 1];
 }
 
+/**
+ * Whether a stored flow holds any saved version. A missing flow and a row that
+ * only carries settings are both empty: there is no text to keep, so leaving the
+ * draft owner (a new session, another Skill) can drop it without asking.
+ */
+export function promptFlowHasContent(flow: PromptFlow | null | undefined): boolean {
+  if (!flow) return false;
+  return Object.values(flow.versions).some((list) => list.length > 0);
+}
+
 function stepById(flow: PromptFlow, stepId: string): PromptFlowStep | undefined {
   return flow.template.steps.find((step) => step.id === stepId);
 }

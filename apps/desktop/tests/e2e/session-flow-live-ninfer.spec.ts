@@ -623,7 +623,13 @@ function buildRunRecord(
   };
 }
 
-test("five live session unit-flow runs keep versions, materials and restore", async () => {
+/**
+ * Skipped: this live acceptance drives the deleted four-stage session UI
+ * (`session-flow-strip`, `session-stage-*`). Task 9 replaces it with a live run
+ * of the N-step workspace, so the spec is kept as its input instead of being
+ * updated against a surface it no longer targets.
+ */
+test.skip("five live session unit-flow runs keep versions, materials and restore", async () => {
   test.setTimeout(4 * 60 * 60 * 1000);
   test.skip(
     process.env.PROMPTHUB_SESSION_FLOW_LIVE !== "1",

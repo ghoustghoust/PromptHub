@@ -77,6 +77,25 @@ describe("PromptScriptFlowDB ownership", () => {
     expect(db.all("SELECT id FROM prompt_script_flow")).toEqual([{ id: "draft" }]);
   });
 
+  it("reports absent, corrupt and stored rows separately", () => {
+    migratePromptScriptFlow(db);
+    const store = new PromptScriptFlowDB(db);
+    expect(store.readStored("session-a")).toEqual({ state: "absent" });
+
+    db.prepare(
+      "INSERT INTO prompt_script_flow (id, flow_json, updated_at) VALUES ('session-a', '{not json', 1)",
+    ).run();
+    expect(store.readStored("session-a")).toEqual({ state: "corrupt" });
+    // The v1 read keeps treating an unparseable row as empty.
+    expect(store.get("session-a")).toBeNull();
+
+    store.save(flow("stored"), "session-b");
+    expect(store.readStored("session-b")).toEqual({
+      state: "stored",
+      value: flow("stored"),
+    });
+  });
+
   it("deletes one flow and rejects unsafe ids", () => {
     migratePromptScriptFlow(db);
     const store = new PromptScriptFlowDB(db);

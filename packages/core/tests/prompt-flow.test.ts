@@ -129,6 +129,25 @@ describe("prompt flow rules", () => {
     expect(unit.version.run).toEqual(run);
   });
 
+  it("copies the run snapshot by value so later edits cannot rewrite history", () => {
+    let flow = createPromptFlow(template);
+    flow = recordPromptFlowStep(flow, { stepId: "outline", text: "A" }).flow;
+    flow = skipPromptFlowStep(flow, "draft");
+    const source: PromptScriptRunSnapshot = {
+      ...run,
+      budgetTotal: 1200,
+    };
+
+    const recorded = recordPromptFlowStep(flow, {
+      stepId: "unit",
+      text: "U",
+      run: source,
+    });
+    source.budgetTotal = 999;
+
+    expect(recorded.version.run?.budgetTotal).toBe(1200);
+  });
+
   it("copies unit materials by value so later edits cannot rewrite history", () => {
     const source: PromptUnitMaterials = {
       mode: "references",

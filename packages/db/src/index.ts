@@ -106,6 +106,7 @@ export {
   PromptScriptFlowDB,
   PROMPT_SCRIPT_FLOW_SCHEMA,
   migratePromptScriptFlow,
+  type StoredScriptFlow,
 } from "./prompt-script-flow";
 export { SCRIPT_FLOW_DRAFT_ID } from "@prompthub/shared/constants/prompt-script-flow";
 export {

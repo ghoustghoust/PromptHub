@@ -1,65 +1,97 @@
 import { PromptScriptFlowDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
 import { migrateLegacyScriptFlow } from "@prompthub/core";
+import {
+  RESERVED_FLOW_OWNER_IDS,
+  SCRIPT_FLOW_ID_PATTERN,
+  SESSION_FLOW_DRAFT_ID,
+} from "@prompthub/shared/constants/prompt-script-flow";
 import type { PromptFlow } from "@prompthub/shared/types";
 
 /**
  * One v2 flow per session, stored in its own row: the unsaved session uses the
- * `session-draft` owner, and a saved session keeps its raw id. The orchestrator
- * assistant uses `draft` and the orchestrator APIs, so the two cannot collide.
+ * `session-draft` owner, and a saved session keeps its raw id. The owners the
+ * flow store itself uses (`draft`, `session-draft`, the legacy `default` row)
+ * are reserved, so a session id can never read or replace another owner's flow.
  */
-export const SESSION_FLOW_DRAFT_ID = "session-draft";
+export { SESSION_FLOW_DRAFT_ID };
+
+const UNREADABLE_STORED_FLOW =
+  "Stored session flow is not valid JSON; refusing to read or replace it";
+const UNSUPPORTED_STORED_FLOW =
+  "Stored session flow has an unsupported schema; refusing to read or replace it";
 
 function storageId(sessionId: string | null): string {
-  if (!sessionId) return SESSION_FLOW_DRAFT_ID;
+  if (sessionId === null) return SESSION_FLOW_DRAFT_ID;
   const id = sessionId.trim();
-  if (!id || id === SESSION_FLOW_DRAFT_ID) {
-    throw new Error("A saved session id is required");
+  if (!id) throw new Error("A saved session id is required");
+  if (!SCRIPT_FLOW_ID_PATTERN.test(id)) {
+    throw new Error(`Session flow id is invalid: ${id}`);
+  }
+  if (RESERVED_FLOW_OWNER_IDS.includes(id)) {
+    throw new Error(`Session flow id is reserved: ${id}`);
   }
   return id;
 }
 
+/** Reads one stored flow, or throws when the row cannot be read as a flow. */
+function readStoredFlow(
+  store: PromptScriptFlowDB,
+  flowId: string,
+): PromptFlow | null {
+  const stored = store.readStored(flowId);
+  if (stored.state === "absent") return null;
+  if (stored.state === "corrupt") throw new Error(UNREADABLE_STORED_FLOW);
+  const migrated = migrateLegacyScriptFlow(stored.value);
+  if (!migrated) throw new Error(UNSUPPORTED_STORED_FLOW);
+  return migrated;
+}
+
 /**
  * Reads one session flow, migrating a legacy four-stage row on the way. A row
- * that exists but cannot be read as a flow is an error, never an empty result:
- * otherwise the next save would replace history the user can no longer see.
+ * that exists but cannot be read as a flow is an error, never an empty result.
  */
 export function getSessionFlow(
   db: Database.Database,
   sessionId: string | null,
 ): PromptFlow | null {
-  const store = new PromptScriptFlowDB(db);
-  const stored = store.get(storageId(sessionId));
-  if (stored === null) return null;
-  const migrated = migrateLegacyScriptFlow(stored);
-  if (!migrated) {
-    throw new Error(
-      "Stored session flow has an unsupported schema; refusing to replace it",
-    );
-  }
-  return migrated;
+  return readStoredFlow(new PromptScriptFlowDB(db), storageId(sessionId));
 }
 
-/** Stores a validated v2 flow; a payload that is not a flow is rejected. */
+/**
+ * Stores a validated v2 flow. The existing row is read first: a row this build
+ * cannot read back is never overwritten, so unsupported or unparseable history
+ * is not destroyed by the next save.
+ */
 export function saveSessionFlow(
   db: Database.Database,
   sessionId: string | null,
   value: unknown,
 ): PromptFlow {
-  const store = new PromptScriptFlowDB(db);
+  const id = storageId(sessionId);
   const migrated = migrateLegacyScriptFlow(value);
   if (!migrated) throw new Error("Session flow must be a v2 object");
-  store.save(migrated, storageId(sessionId));
+  const store = new PromptScriptFlowDB(db);
+  readStoredFlow(store, id);
+  store.save(migrated, id);
   return migrated;
 }
 
 /**
- * Hands the unsaved-session flow to its saved session id. A missing draft, an
- * occupied target or a same-id move all leave storage unchanged.
+ * Hands the unsaved-session flow to its saved session id. Returns true when the
+ * draft row moved and false when there was no draft. A target that already owns
+ * a flow is a conflict: renaming into it is refused by storage, and leaving the
+ * draft behind would silently orphan it, so this throws instead.
  */
 export function moveSessionFlow(
   db: Database.Database,
   sessionId: string,
-): void {
-  new PromptScriptFlowDB(db).move(SESSION_FLOW_DRAFT_ID, storageId(sessionId));
+): boolean {
+  const target = storageId(sessionId);
+  const store = new PromptScriptFlowDB(db);
+  if (store.move(SESSION_FLOW_DRAFT_ID, target)) return true;
+  if (store.readStored(SESSION_FLOW_DRAFT_ID).state !== "absent") {
+    throw new Error(`Session ${target} already has a flow; refusing to overwrite it`);
+  }
+  return false;
 }

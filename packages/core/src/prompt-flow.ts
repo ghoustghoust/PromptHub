@@ -123,8 +123,8 @@ function canStartStep(flow: PromptFlow, step: PromptFlowStep): boolean {
 }
 
 /**
- * Materials are copied by value: a version keeps the branch it was planned for
- * even after the settings it came from are edited in place.
+ * Materials and run facts are copied by value: a version keeps the branch and
+ * the run it was written from even after those objects are edited in place.
  */
 function copyUnitMaterials(value: PromptUnitMaterials): PromptUnitMaterials {
   return {
@@ -171,7 +171,9 @@ export function recordPromptFlowStep(
     ...(step.kind === "unit" && settings?.materials
       ? { materials: copyUnitMaterials(settings.materials) }
       : {}),
-    ...(step.kind === "unit" && input.run ? { run: input.run } : {}),
+    ...(step.kind === "unit" && input.run
+      ? { run: structuredClone(input.run) }
+      : {}),
   };
   return {
     flow: flowWithSkipped(

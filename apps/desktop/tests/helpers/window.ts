@@ -1,5 +1,16 @@
 import { vi } from "vitest";
 import { MCP_VERSION_PAGE_SIZE } from "@prompthub/shared/types/mcp";
+import {
+  PROMPT_FLOW_SCHEMA_VERSION,
+  type PromptFlow,
+} from "@prompthub/shared/types/prompt-flow";
+
+/** Minimal stored flow a saved session flow mock can return. */
+const emptyPromptFlow: PromptFlow = {
+  schemaVersion: PROMPT_FLOW_SCHEMA_VERSION,
+  template: { id: "test-flow", title: "Test flow", version: 1, steps: [] },
+  versions: {},
+};
 
 type MockRecord = Record<string, unknown>;
 
@@ -125,7 +136,7 @@ function createWindowApiDefaults() {
       renameHistory: vi.fn().mockResolvedValue({ ok: true, data: null }),
       exportHistory: vi.fn().mockResolvedValue({ ok: true, data: { path: null, canceled: true } }),
       getFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
-      saveFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
+      saveFlow: vi.fn().mockResolvedValue({ ok: true, data: emptyPromptFlow }),
       attachFlow: vi.fn().mockResolvedValue({ ok: true, data: null }),
     },
     promptReference: {

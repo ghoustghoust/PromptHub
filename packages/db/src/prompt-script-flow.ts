@@ -1,4 +1,5 @@
 import {
+  LEGACY_FLOW_ID,
   SCRIPT_FLOW_DRAFT_ID,
   SCRIPT_FLOW_ID_PATTERN,
 } from "@prompthub/shared/constants/prompt-script-flow";
@@ -20,8 +21,17 @@ CREATE TABLE IF NOT EXISTS prompt_script_flow (
 );
 `;
 
-const LEGACY_FLOW_ID = "default";
 const MAX_FLOW_CHARS = 2_000_000;
+
+/**
+ * What one flow id currently holds. `absent` and `corrupt` are kept apart so a
+ * caller can refuse to replace a row it cannot read; the v1 `get()` still folds
+ * both into null.
+ */
+export type StoredScriptFlow =
+  | { state: "absent" }
+  | { state: "corrupt" }
+  | { state: "stored"; value: unknown };
 
 function requireFlowId(value: string): string {
   // Ids arrive from IPC and renderer state, so the type is checked before the
@@ -44,16 +54,26 @@ export function migratePromptScriptFlow(db: Database.Database): void {
 export class PromptScriptFlowDB {
   constructor(private readonly db: Database.Database) {}
 
-  /** Raw stored JSON for one flow, or null when absent or unreadable. */
+  /**
+   * Raw stored JSON for one flow, or null when absent or unreadable. Kept for
+   * the v1 orchestrator read path; callers that must not destroy a row they
+   * cannot read use `readStored` instead.
+   */
   get(flowId: string = SCRIPT_FLOW_DRAFT_ID): unknown {
+    const stored = this.readStored(flowId);
+    return stored.state === "stored" ? stored.value : null;
+  }
+
+  /** Current state of one flow id: nothing, unparseable JSON, or the value. */
+  readStored(flowId: string = SCRIPT_FLOW_DRAFT_ID): StoredScriptFlow {
     const row = this.db.get("SELECT flow_json FROM prompt_script_flow WHERE id = ?", [
       requireFlowId(flowId),
     ]) as { flow_json: string } | undefined;
-    if (!row) return null;
+    if (!row) return { state: "absent" };
     try {
-      return JSON.parse(row.flow_json);
+      return { state: "stored", value: JSON.parse(row.flow_json) };
     } catch {
-      return null;
+      return { state: "corrupt" };
     }
   }
 

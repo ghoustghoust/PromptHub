@@ -123,12 +123,17 @@ function sessionIdOf(input: unknown): string {
   return input.trim();
 }
 
-/** Flow reads and saves use null for the unsaved-session draft. */
-function sessionIdOrNull(input: unknown): string | null {
+/**
+ * Flow reads and saves use null for the unsaved-session draft. A blank string
+ * is a caller mistake, not a draft: mapping it to the draft would let an empty
+ * id read or replace the flow of an unsaved session.
+ */
+function sessionFlowIdOf(input: unknown): string | null {
   if (input === null || input === undefined) return null;
   if (typeof input !== "string") throw new Error("session id must be a string or null");
   const id = input.trim();
-  return id ? id : null;
+  if (!id) throw new Error("session id must not be blank");
+  return id;
 }
 
 function sessionFlowSaveOf(input: unknown): { id: string | null; flow: unknown } {
@@ -137,7 +142,7 @@ function sessionFlowSaveOf(input: unknown): { id: string | null; flow: unknown }
   }
   const value = input as { id?: unknown; flow?: unknown };
   if (value.flow === undefined) throw new Error("A session flow payload is required");
-  return { id: sessionIdOrNull(value.id), flow: value.flow };
+  return { id: sessionFlowIdOf(value.id), flow: value.flow };
 }
 
 /** Cancel targets a chat run, so the run id is the whole payload. */
@@ -315,7 +320,7 @@ export function registerPromptSessionIPC(db: Database.Database): void {
     }),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_GET, (_, input: unknown) =>
-    reply<PromptFlow | null>(() => getSessionFlow(db, sessionIdOrNull(input))),
+    reply<PromptFlow | null>(() => getSessionFlow(db, sessionFlowIdOf(input))),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_SAVE, (_, input: unknown) =>
     reply<PromptFlow>(() => {

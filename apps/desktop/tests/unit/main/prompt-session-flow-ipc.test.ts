@@ -109,4 +109,39 @@ describe("session flow IPC", () => {
     });
     expect(flowIds()).toEqual(["session-9"]);
   });
+
+  it("rejects a blank save id instead of treating it as the draft", async () => {
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2, id: "  " })).toMatchObject(
+      {
+        ok: false,
+        error: { message: /blank/ },
+      },
+    );
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_GET, "")).toMatchObject({
+      ok: false,
+      error: { message: /blank/ },
+    });
+    expect(flowIds()).toEqual([]);
+  });
+
+  it("rejects a reserved session id", async () => {
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2, id: "draft" })).toMatchObject(
+      {
+        ok: false,
+        error: { message: /reserved/ },
+      },
+    );
+    expect(flowIds()).toEqual([]);
+  });
+
+  it("reports a conflict when the target already owns a flow", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2 });
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2, id: "session-9" });
+
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, "session-9")).toMatchObject({
+      ok: false,
+      error: { message: /already has a flow/ },
+    });
+    expect(flowIds()).toEqual(["session-9", "session-draft"]);
+  });
 });

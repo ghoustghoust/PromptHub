@@ -72,6 +72,26 @@ describe("usePromptSession skill chat", () => {
     } as Partial<ReturnType<typeof useSettingsStore.getState>>);
   });
 
+  it("prepares the selected skill for a stage without adding a chat message", async () => {
+    const { prepareSkill } = install();
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.selectedSkillId).toBe("pack-1"));
+    const before = hook.result.current.messages.length;
+
+    let prepared: Awaited<ReturnType<typeof hook.result.current.prepareForStage>> = null;
+    await act(async () => {
+      prepared = await hook.result.current.prepareForStage("写一个大纲");
+    });
+
+    expect(prepareSkill).toHaveBeenCalledWith(expect.objectContaining({
+      packId: "pack-1",
+      userMessage: "写一个大纲",
+      llmModelId: "chat",
+    }));
+    expect(prepared?.content).toContain("先定档位");
+    expect(hook.result.current.messages).toHaveLength(before);
+  });
+
   it("loads the skill card, routes the first message and sends the skill content", async () => {
     const { prepareSkill, chat } = install();
     const hook = renderHook(() => usePromptSession(32768, 11264));

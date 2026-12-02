@@ -505,6 +505,39 @@ export function usePromptSession(
     t,
   ]);
 
+  /** Stage cards prepare the selected skill without requiring a chat turn first. */
+  const prepareForStage = useCallback(async (
+    userMessage: string,
+  ): Promise<PromptSessionSkillPrepareResult | null> => {
+    if (prepared) return prepared;
+    if (!selectedSkillId || !llmModelId) {
+      setError("Choose a skill and a text model before running this stage.");
+      return null;
+    }
+    setRouting(true);
+    setError("");
+    try {
+      const reply = await window.api.promptSession.prepareSkill({
+        packId: selectedSkillId,
+        userMessage,
+        llmModelId,
+        contextTokens: effectiveBudgetTokens,
+      });
+      if (reply.ok !== true) {
+        setError(reply.error.message);
+        return null;
+      }
+      setPrepared(reply.data);
+      setCard(reply.data.card);
+      return reply.data;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      return null;
+    } finally {
+      setRouting(false);
+    }
+  }, [effectiveBudgetTokens, llmModelId, prepared, selectedSkillId]);
+
   const sendMessage = useCallback(async (text: string) => {
     const userText = text.trim();
     if (!userText || running || !llmModelId || !selectedSkillId) return;
@@ -701,6 +734,7 @@ export function usePromptSession(
     firstTokenMs,
     canSend,
     sendMessage,
+    prepareForStage,
     savingMessageId,
     savedPromptIds,
     truncatedMessageIds,

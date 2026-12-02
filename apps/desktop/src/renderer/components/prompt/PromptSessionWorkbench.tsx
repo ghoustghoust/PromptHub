@@ -44,6 +44,7 @@ import { useSessionFlow } from "./useSessionFlow";
 import { useSessionMaterials } from "./useSessionMaterials";
 import { useSessionStageRun } from "./useSessionStageRun";
 import {
+  buildSessionStageUserMessage,
   resolveSessionStageBlockers,
   type SessionStageRunInput,
 } from "./session-stage-run";
@@ -102,6 +103,7 @@ export function PromptSessionWorkbench() {
     durationSeconds: flow.durationSeconds,
     materials: flow.materials,
     llmModelId: session.llmModelId,
+    skillSelected: Boolean(session.selectedSkillId),
   };
   const stageBlockers = resolveSessionStageBlockers(stageRunInput);
   // A run belongs to the stage it started on; its error and truncation mark must
@@ -531,16 +533,26 @@ export function PromptSessionWorkbench() {
             stats={stageRun.stats}
             onDraftChange={flow.setDraft}
             onGenerate={() =>
-              void stageRun.run(stageRunInput, async (result) => {
-                const completion = planStageCompletion(result);
-                // A canceled run keeps its streamed text as a draft; it never
-                // writes a version the model did not finish.
-                if (completion.action === "keep-draft") {
-                  flow.setDraft(completion.draft);
-                  return;
+              void (async () => {
+                let skillContent = stageRunInput.skillContent;
+                if (!skillContent.trim()) {
+                  const prepared = await session.prepareForStage(
+                    buildSessionStageUserMessage(stageRunInput),
+                  );
+                  if (!prepared) return;
+                  skillContent = prepared.content;
                 }
-                await flow.saveVersion(completion.text, completion.run);
-              })
+                await stageRun.run({ ...stageRunInput, skillContent }, async (result) => {
+                  const completion = planStageCompletion(result);
+                  // A canceled run keeps its streamed text as a draft; it never
+                  // writes a version the model did not finish.
+                  if (completion.action === "keep-draft") {
+                    flow.setDraft(completion.draft);
+                    return;
+                  }
+                  await flow.saveVersion(completion.text, completion.run);
+                });
+              })()
             }
             onCancel={() => void stageRun.cancel()}
             onSave={() => void flow.saveVersion()}

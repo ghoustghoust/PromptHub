@@ -23,6 +23,8 @@ export interface SessionStageRunInput {
   durationSeconds: number;
   materials: PromptUnitMaterials;
   llmModelId?: string;
+  /** A selected skill is enough; its content is prepared on demand at run time. */
+  skillSelected?: boolean;
 }
 
 /** Why a stage cannot run yet; each value maps to a concrete fix. */
@@ -102,7 +104,7 @@ export function resolveSessionStageBlockers(
 ): SessionStageBlocker[] {
   const blockers: SessionStageBlocker[] = [];
   if (!input.llmModelId?.trim()) blockers.push("model");
-  if (!input.skillContent.trim()) blockers.push("skill");
+  if (!input.skillContent.trim() && input.skillSelected !== true) blockers.push("skill");
   const index = SCRIPT_STAGE_ORDER.indexOf(input.stage);
   if (index > 0 && !input.upstream.trim()) blockers.push("upstream");
   if (input.stage === "unit") {

@@ -125,6 +125,18 @@ describe("session stage run prompts", () => {
     ).toEqual(["skill"]);
   });
 
+  it("allows a selected skill whose content is prepared on demand", () => {
+    expect(
+      resolveSessionStageBlockers({
+        ...base,
+        stage: "outline",
+        skillContent: "",
+        skillSelected: true,
+        llmModelId: "m",
+      }),
+    ).toEqual([]);
+  });
+
   it("does not apply the unit checks to earlier stages", () => {
     expect(
       resolveSessionStageBlockers({

@@ -24,6 +24,7 @@ async function invoke<T>(channel: string, input?: unknown): Promise<PromptOrches
   if (!handler) throw new Error(`No handler registered for ${channel}`);
   // The IPC module always resolves its reply envelope; a rejection would fail
   // this await and break the structured-error contract under test.
+  // Test-only widening: the mocked handler resolves the real reply envelope.
   return (await handler({}, input)) as PromptOrchestratorIPCReply<T>;
 }
 
@@ -87,6 +88,18 @@ describe("script flow IPC", () => {
       "",
     );
     expect(emptyAttach).toMatchObject({ ok: false, error: { message: /session/i } });
+
+    const arrayPayload = await invoke<PromptScriptFlow>(
+      channels.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_SAVE,
+      [{ flow: { versions: { outline: [outline] } } }],
+    );
+    expect(arrayPayload).toMatchObject({ ok: false, error: { message: /payload/i } });
+
+    const emptySaveId = await invoke<PromptScriptFlow>(
+      channels.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_SAVE,
+      { flow: { versions: { outline: [outline] } }, flowId: "" },
+    );
+    expect(emptySaveId).toMatchObject({ ok: false, error: { message: /flow id/i } });
   });
 
   it("moves the draft to the session and deletes it", async () => {

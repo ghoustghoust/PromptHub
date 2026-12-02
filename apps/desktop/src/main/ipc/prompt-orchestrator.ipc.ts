@@ -19,7 +19,7 @@ function errorCode(error: unknown): string {
 }
 
 function isRecordPayload(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function reply<T>(

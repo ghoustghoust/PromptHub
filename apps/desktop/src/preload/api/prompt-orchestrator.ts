@@ -115,7 +115,9 @@ export const promptOrchestratorApi = {
   saveScriptFlow: (flow: PromptScriptFlow, flowId?: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ORCHESTRATOR_SCRIPT_FLOW_SAVE, {
       flow,
-      ...(flowId ? { flowId } : {}),
+      // Forward any supplied id, including "", so the db id guard rejects an
+      // explicitly empty id; only an omitted id falls back to the draft row.
+      ...(flowId === undefined ? {} : { flowId }),
     }) as Promise<PromptOrchestratorIPCReply<PromptScriptFlow>>,
   attachScriptFlow: (sessionId: string) =>
     ipcRenderer.invoke(

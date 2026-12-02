@@ -1448,12 +1448,15 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   改为 `{ flow, flowId? }`，`script-flow:get` 直接接收 id 字符串或空值。类型校验全部
   放在 `reply(...)` 内，畸形载荷（非对象、缺 `flow`、空会话 id）返回
   `{ ok: false, error }` 结构化错误，不会以 rejected promise 形式抛给渲染端。
-- **preload**：`getScriptFlow(id?)`、`saveScriptFlow(flow, id?)`（自动包成
-  `{ flow, flowId }`）、`attachScriptFlow(id)`、`deleteScriptFlow(id)`。
+- **preload**：`getScriptFlow(id?)`、`saveScriptFlow(flow, id?)`（包成 `{ flow, flowId? }`）、
+  `attachScriptFlow(id)`、`deleteScriptFlow(id)`。省略 id 时载荷只有 `{ flow }`，主进程回落
+  到 `draft`；显式传入的 id（含空串）原样转发，由 db 层 id 校验统一拒绝空串，避免 `""`
+  静默写入 `draft` 行而与 get/delete 对空串的拒绝不一致。
 - **渲染端边界**：本批只扩接口，`useScriptFlow` 仍按缺省 `draft` 读写；会话 id、
   挂接时机与删除入口由后续批次接入。
 - **验证**：流程服务 10 例（新增会话隔离/挂接/删除、空会话 id 拒绝，并把损坏行用例
-  改为写入 `draft`）、IPC 3 例（preload 载荷形状、畸形载荷结构化错误、挂接后删除）、
+  改为写入 `draft`）、IPC 3 例（preload 载荷形状、畸形载荷含数组与空串 id 的结构化错误、
+  挂接后删除）、preload 3 例（缺省/空串/会话 id 的 `flowId` 转发）、
   `useScriptFlow` 素材 5 例通过；`@prompthub/db`、`@prompthub/shared`、
   `@prompthub/desktop` 的 `typecheck` 与桌面 `typecheck:tests`、改动文件 ESLint、
   文件行数检查通过。未跑全量 unit 与生产构建。

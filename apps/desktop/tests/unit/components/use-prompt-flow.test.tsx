@@ -440,6 +440,8 @@ describe("usePromptFlow", () => {
 
     expect(attached).toBe(true);
     expect(attachFlow).toHaveBeenCalledWith("s9");
+    // The adopted owner is visible in this render, not only in the next prop.
+    expect(result.current.flowId).toBe("s9");
     expect(result.current.flow?.versions.a[0]?.text).toBe("moved a");
     expect(result.current.stepId).toBe("a");
     // The move reply carried the flow; the new owner is not read a second time.
@@ -456,6 +458,10 @@ describe("usePromptFlow", () => {
 
     const slowWrite = deferred<SaveReply>();
     saveFlow.mockImplementationOnce(() => slowWrite.promise);
+    attachFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(chainTemplate),
+    }));
     act(() => result.current.setStepSettings("a", { shotCount: 7 }));
 
     let attaching: Promise<boolean> = Promise.resolve(false);
@@ -471,5 +477,226 @@ describe("usePromptFlow", () => {
     });
     expect(attached).toBe(true);
     expect(attachFlow).toHaveBeenCalledWith("s9");
+  });
+
+  it("clears the open save when a template starts a new flow", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(chainTemplate),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    const slowSave = deferred<SaveReply>();
+    saveFlow.mockImplementationOnce(() => slowSave.promise);
+    act(() => result.current.setDraft("A text"));
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      saving = result.current.saveVersion();
+    });
+    expect(result.current.saving).toBe(true);
+
+    // The user starts the flow over from a Skill template while the write is open.
+    act(() => result.current.createFromTemplate(template));
+    expect(result.current.saving).toBe(false);
+    expect(result.current.template?.id).toBe("demo");
+
+    await act(async () => {
+      slowSave.resolve({ ok: true, data: createPromptFlow(chainTemplate) });
+      await saving;
+    });
+    expect(result.current.saving).toBe(false);
+    // The abandoned write must not replace the flow the user started.
+    expect(result.current.template?.id).toBe("demo");
+    expect(result.current.versions("a")).toEqual([]);
+    expect(result.current.versions("b")).toEqual([]);
+  });
+
+  it("does not offer a required step that a stored flow lists as skipped", async () => {
+    // Only a stored document can carry this shape; the gate must still refuse it,
+    // because recording the step would be refused for the same reason.
+    const requiredSkipped: PromptFlow = {
+      ...createPromptFlow(chainTemplate),
+      skipped: ["a"],
+    };
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: requiredSkipped,
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    expect(result.current.canRun("a")).toBe(false);
+    expect(result.current.canRun("b")).toBe(true);
+
+    act(() => result.current.setStep("a"));
+    act(() => result.current.setDraft("A text"));
+    await act(async () => {
+      await result.current.saveVersion();
+    });
+    expect(result.current.error).toContain("unfinished dependencies");
+  });
+
+  it("reloads the target and reports a move that found nothing to move", async () => {
+    getFlow.mockImplementation(async (id?: string | null) =>
+      id === "s9"
+        ? { ok: true, data: null }
+        : { ok: true, data: createPromptFlow(chainTemplate) },
+    );
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    attachFlow.mockImplementation(async () => ({ ok: true, data: null }));
+
+    let attached = true;
+    await act(async () => {
+      attached = await result.current.attachToSession("s9");
+    });
+
+    expect(attached).toBe(false);
+    expect(getFlow).toHaveBeenCalledWith("s9");
+    expect(result.current.flowId).toBe("s9");
+    expect(result.current.flow).toBeNull();
+    expect(result.current.error).toContain("No stored flow was moved");
+  });
+
+  it("reports nothing to move without an error when neither side has a flow", async () => {
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+    attachFlow.mockImplementation(async () => ({ ok: true, data: null }));
+
+    let attached = true;
+    await act(async () => {
+      attached = await result.current.attachToSession("s9");
+    });
+
+    expect(attached).toBe(false);
+    expect(result.current.flowId).toBe("s9");
+    expect(result.current.flow).toBeNull();
+    expect(result.current.error).toBe("");
+  });
+
+  it("saves the draft typed in the same tick as the save", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(chainTemplate),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      result.current.setDraft("same tick");
+      saving = result.current.saveVersion();
+    });
+    await act(async () => {
+      await saving;
+    });
+
+    expect(result.current.error).toBe("");
+    expect(result.current.versions("a")).toHaveLength(1);
+    expect(result.current.versions("a")[0]?.text).toBe("same tick");
+  });
+
+  it("ignores a step the flow does not have", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(chainTemplate),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    act(() => result.current.setStep("missing"));
+    expect(result.current.stepId).toBe("a");
+    expect(result.current.step?.id).toBe("a");
+
+    act(() => result.current.setStep("b"));
+    expect(result.current.stepId).toBe("b");
+  });
+
+  it("keeps drafts on reload and drops them on reset", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: storedFlow(chainTemplate, "stored a"),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    saveFlow.mockClear();
+
+    act(() => result.current.setDraft("uncommitted a"));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.draft).toBe("uncommitted a");
+    expect(result.current.versions("a")[0]?.text).toBe("stored a");
+
+    await act(async () => {
+      await result.current.reset();
+    });
+    expect(result.current.draft).toBe("");
+    expect(result.current.stepId).toBe("a");
+    expect(result.current.versions("a")[0]?.text).toBe("stored a");
+    expect(saveFlow).not.toHaveBeenCalled();
+  });
+
+  it("puts a stored version into the editor without writing one", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: storedFlow(chainTemplate, "stored a"),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    saveFlow.mockClear();
+
+    act(() => result.current.loadVersionToDraft("stored a"));
+    expect(result.current.draft).toBe("stored a");
+    expect(saveFlow).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.saveVersion();
+    });
+    expect(result.current.versions("a")).toHaveLength(2);
+    expect(result.current.versions("a")[1]?.text).toBe("stored a");
+  });
+
+  it("treats a whitespace-only session id as the unsaved draft", async () => {
+    const { result } = renderHook(() => usePromptFlow("   "));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+    expect(result.current.flowId).toBeNull();
+
+    act(() => result.current.createFromTemplate(template));
+    await waitFor(() =>
+      expect(saveFlow).toHaveBeenCalledWith(expect.anything(), null),
+    );
+  });
+
+  it("keeps the latest skill template when an older reply answers late", async () => {
+    const slow = deferred<TemplateReply>();
+    flowTemplate.mockImplementationOnce(() => slow.promise);
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+
+    let firstRead: Promise<PromptFlowTemplate | null> = Promise.resolve(null);
+    act(() => {
+      firstRead = result.current.loadTemplate("pack-slow");
+    });
+
+    flowTemplate.mockImplementationOnce(async () => ({
+      ok: true,
+      data: template,
+    }));
+    let second: PromptFlowTemplate | null = null;
+    await act(async () => {
+      second = await result.current.loadTemplate("pack-fast");
+    });
+    expect(second?.id).toBe("demo");
+    expect(result.current.template?.id).toBe("demo");
+
+    let late: PromptFlowTemplate | null = template;
+    await act(async () => {
+      slow.resolve({ ok: true, data: chainTemplate });
+      late = await firstRead;
+    });
+    expect(late).toBeNull();
+    expect(result.current.template?.id).toBe("demo");
   });
 });

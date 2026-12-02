@@ -941,7 +941,11 @@ git commit -m "feat(session): load skill-declared flow templates"
 
 **Files:**
 - Create: `apps/desktop/src/renderer/components/prompt/usePromptFlow.ts`
+- Create: `apps/desktop/src/renderer/components/prompt/prompt-flow-write-queue.ts`
 - Create: `apps/desktop/tests/unit/components/use-prompt-flow.test.tsx`
+- Create: `apps/desktop/tests/unit/components/prompt-flow-write-queue.test.ts`
+- Modify: `packages/core/src/prompt-flow.ts`（导出 `canStartPromptFlowStep`）
+- Modify: `packages/core/tests/prompt-flow.test.ts`
 - Modify: `apps/desktop/tests/helpers/window.ts`
 
 **Interfaces:**
@@ -957,9 +961,13 @@ git commit -m "feat(session): load skill-declared flow templates"
 - 未保存会话用 `null` id（服务内部映射 `session-draft`）；已保存用 session id。
 - 切换 flowId 时清空当前状态并重载；读取失败冻结写入。
 - `template` 先取 flow 自带模板，再取当前 Skill 的 `flow.json`；`beginScope` 不清 Skill 模板，它属于所选 Skill 而非某个会话。
-- `saveVersion` 在写入前先采用新版本，并发的设置写入才不会基于旧文档把该版本丢掉；只把被保存步骤的草稿更新为版本正文；写入未落地时切换 flowId 的回包按代次丢弃。失败时本地仍保留该版本，重试会追加下一个版本号。
-- `attachToSession` 先等待在途写入再移动 draft，避免移动后又被旧 id 的写入重建；移动后按切换 id 的规则清空本地草稿，并以移动回包作为该会话的权威流程状态，不再二次读取。
+- `canRun(stepId)` 与 `recordPromptFlowStep` 共用 core 的 `canStartPromptFlowStep`：依赖还没有版本即不可运行，必需步骤被列进 `skipped` 时同样不可运行，未知步骤返回 false，避免 UI 允许运行而写入被拒。
+- `saveVersion` 在写入前先采用新版本，并发的设置写入才不会基于旧文档把该版本丢掉；只把被保存步骤的草稿更新为版本正文；写入未落地时切换 flowId 的回包按代次丢弃。失败时本地仍保留该版本，重试会追加下一个版本号。草稿同时保存在 ref 中，同一 tick 内的 `setDraft` 后立即 `saveVersion` 会保存刚输入的文本。
+- `saving` 只属于当前代次：`beginScope`/`createFromTemplate` 递增代次时清零，在途旧写入的回包既不会把它重新置起，也不会误清同代次的新写入。
+- `attachToSession` 先等待在途写入再移动 draft，避免移动后又被旧 id 的写入重建；移动后按切换 id 的规则清空本地草稿，并以移动回包作为该会话的权威流程状态，不再二次读取。回包为 `{ ok: true, data: null }` 表示没有可移动的 draft：改为读取目标会话作为权威状态并返回 false，本地存在流程时明确报告未移动，不把空 scope 当作移动成功。
+- `flowId` 是状态而不只来自 prop：adopt（移动或显式切换）时更新，供调用方在当前渲染内读到新 owner；`setStep` 忽略当前 flow 没有的步骤；同一代次的多次读取按读取序号丢弃较早的回包。
 - `reload()` 保留未提交草稿重读；`reset()` 丢弃本地状态后重读；两者都不写库。`loadFailed` 期间 `saveVersion`/`skipStep`/`unskipStep`/`setStepSettings`/`createFromTemplate` 一律拒绝并保留读取错误文案。
+- 写入队列、代次令牌、`saving` 计数与移动前的在途写入等待都在 `prompt-flow-write-queue.ts`，并有独立单测；hook 只编排读取、状态与 core 规则。hook 仍约 490 行，其中约 90 行是导出的 `PromptFlowState` 合约类型，其余是必须原子更新的会话状态（flow、stepId、按步骤草稿、settings、template、loadFailed）；再拆会把同一状态分散到多个模块，后续行为继续按职责放进 write queue。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -1104,7 +1112,7 @@ Expected: PASS。
 - [ ] **Step 5: 检查点（需授权后才提交）**
 
 ```bash
-git add apps/desktop/src/renderer/components/prompt/usePromptFlow.ts apps/desktop/tests/unit/components/use-prompt-flow.test.tsx apps/desktop/tests/helpers/window.ts
+git add apps/desktop/src/renderer/components/prompt/usePromptFlow.ts apps/desktop/src/renderer/components/prompt/prompt-flow-write-queue.ts apps/desktop/tests/unit/components/use-prompt-flow.test.tsx apps/desktop/tests/unit/components/prompt-flow-write-queue.test.ts apps/desktop/tests/helpers/window.ts
 git commit -m "feat(session): add the v2 flow state hook"
 ```
 

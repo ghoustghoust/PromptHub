@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  canStartPromptFlowStep,
   createPromptFlow,
-  currentPromptFlowVersion,
   nextPromptFlowStep,
   recordPromptFlowStep,
   skipPromptFlowStep,
@@ -16,6 +16,7 @@ import type {
   PromptFlowVersion,
   PromptScriptRunSnapshot,
 } from "@prompthub/shared/types";
+import { PromptFlowWriteQueue } from "./prompt-flow-write-queue";
 
 /** Fallback when a write is blocked but no read error text is available. */
 const READ_BLOCKED_MESSAGE =
@@ -54,6 +55,7 @@ export interface PromptFlowState {
   loadFailed: boolean;
   error: string;
   saving: boolean;
+  /** Selects a step of the current flow; a step the flow lacks is ignored. */
   setStep: (stepId: string) => void;
   setDraft: (text: string) => void;
   loadVersionToDraft: (text: string) => void;
@@ -62,6 +64,7 @@ export interface PromptFlowState {
   setStepSettings: (stepId: string, patch: PromptFlowStepSettings) => void;
   skipStep: (stepId: string) => void;
   unskipStep: (stepId: string) => void;
+  /** The core start gate: a dependency without a version must be skipped first. */
   canRun: (stepId: string) => boolean;
   /** First step still missing or written against an older upstream. */
   nextStep: string | null;
@@ -72,7 +75,11 @@ export interface PromptFlowState {
   createFromTemplate: (template: PromptFlowTemplate) => void;
   /** Reads the flow a Skill declares in its `flow.json`, or null when it has none. */
   loadTemplate: (packId: string) => Promise<PromptFlowTemplate | null>;
-  /** Moves the draft flow onto the saved session id the session was given. */
+  /**
+   * Moves the draft flow onto the saved session id the session was given.
+   * Resolves false when the move found no stored draft: the target is read
+   * instead, so an empty session is never reported as a completed move.
+   */
   attachToSession: (sessionId: string) => Promise<boolean>;
   /** Re-reads the stored flow, keeping drafts the user has not committed yet. */
   reload: () => Promise<void>;
@@ -88,9 +95,12 @@ export interface PromptFlowState {
  * reply for a session the user already left is dropped instead of becoming the
  * current flow. A stored row that cannot be read (`loadFailed`) freezes writes:
  * an empty in-memory flow must never replace a row the user can still recover.
+ * Write ordering, the scope token and the `saving` flag live in
+ * `PromptFlowWriteQueue`; this hook orchestrates state and reads.
  */
 export function usePromptFlow(sessionId: string | null): PromptFlowState {
-  const flowId = normalizeFlowId(sessionId);
+  const requestedFlowId = normalizeFlowId(sessionId);
+  const [flowId, setFlowIdState] = useState<string | null>(requestedFlowId);
   const [flow, setFlow] = useState<PromptFlow | null>(null);
   const [skillTemplate, setSkillTemplate] = useState<PromptFlowTemplate | null>(
     null,
@@ -105,17 +115,29 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   /** Latest flow, so a write never resurrects an older one. */
   const flowRef = useRef<PromptFlow | null>(null);
   /** Owner the in-memory flow belongs to; reads and writes follow it. */
-  const flowIdRef = useRef<string | null>(flowId);
-  /** Bumped whenever the hook leaves a flow; replies for older scopes are dropped. */
-  const generation = useRef(0);
+  const ownerRef = useRef<string | null>(requestedFlowId);
+  /** Drafts as typed, so a save in the same tick sees what was just typed. */
+  const draftsRef = useRef<Record<string, string>>({});
   /** Read failures are checked from callbacks, so they also live in a ref. */
   const loadFailedRef = useRef(false);
   /** Message of the last failed read, re-surfaced when a write is blocked. */
   const loadErrorRef = useRef("");
   /** Latest `flowTemplate` read, so an older reply cannot offer another Skill's steps. */
   const templateRequest = useRef(0);
-  /** Writes still in flight; a flow is only moved to a session after they land. */
-  const pendingWrites = useRef<Set<Promise<unknown>>>(new Set());
+  /** Latest read, so a slower reply for the same owner cannot overwrite it. */
+  const readRequest = useRef(0);
+
+  const [queue] = useState(
+    () =>
+      new PromptFlowWriteQueue(
+        {
+          // Resolved per call: the preload bridge is installed per window.
+          saveFlow: (next, owner) =>
+            window.api.promptSession.saveFlow(next, owner),
+        },
+        { onError: setError, onSavingChange: setSaving },
+      ),
+  );
 
   const describe = useCallback((cause: unknown): string => {
     return cause instanceof Error ? cause.message : String(cause);
@@ -126,20 +148,10 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     setFlow(next);
   }, []);
 
-  const trackWrite = useCallback((write: Promise<unknown>): void => {
-    pendingWrites.current.add(write);
-    const forget = (): void => {
-      pendingWrites.current.delete(write);
-    };
-    void write.then(forget, forget);
-  }, []);
-
-  /**
-   * Writes are only moved to another owner once they landed: a write queued
-   * against the draft id would otherwise recreate the draft row after the move.
-   */
-  const flushWrites = useCallback(async (): Promise<void> => {
-    await Promise.allSettled([...pendingWrites.current]);
+  /** Replaces one step's draft, keeping every other step's text. */
+  const writeDraft = useCallback((id: string, text: string) => {
+    draftsRef.current = { ...draftsRef.current, [id]: text };
+    setDrafts(draftsRef.current);
   }, []);
 
   /**
@@ -149,32 +161,39 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
    */
   const beginScope = useCallback(
     (id: string | null) => {
-      flowIdRef.current = id;
-      generation.current += 1;
+      ownerRef.current = id;
+      // An older scope's reads and writes, and any save it left open, end here.
+      queue.bump();
       loadFailedRef.current = false;
       loadErrorRef.current = "";
       setLoadFailed(false);
       setError("");
       applyFlow(null);
+      draftsRef.current = {};
       setDrafts({});
       setStepIdState("");
-      setSaving(false);
+      setFlowIdState(id);
     },
-    [applyFlow],
+    [applyFlow, queue],
   );
 
   /**
    * The single read path: mount, flow id change, reload and reset all read
    * through it, so they cannot disagree about what an empty or failed read does.
-   * A failed read keeps the flow it had (a reload) and freezes writes.
+   * Only the latest read of the current owner is applied; a failed read keeps
+   * the flow it had (a reload) and freezes writes.
    */
   const loadFlow = useCallback(
     async (id: string | null) => {
-      const token = generation.current;
+      const scope = queue.generation();
+      readRequest.current += 1;
+      const read = readRequest.current;
+      /** A newer owner, or a newer read, has taken over while this one ran. */
+      const stillWanted = (): boolean =>
+        queue.isCurrent(scope) && readRequest.current === read;
       try {
         const reply = await window.api.promptSession.getFlow(id);
-        // A newer scope took over while this read was in flight.
-        if (generation.current !== token) return;
+        if (!stillWanted()) return;
         if (reply.ok !== true) {
           loadFailedRef.current = true;
           loadErrorRef.current = reply.error.message;
@@ -190,7 +209,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         applyFlow(reply.data);
         setStepIdState((current) => initialStepId(reply.data, current));
       } catch (cause) {
-        if (generation.current !== token) return;
+        if (!stillWanted()) return;
         const message = describe(cause);
         loadFailedRef.current = true;
         loadErrorRef.current = message;
@@ -198,17 +217,17 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         setError(message);
       }
     },
-    [applyFlow, describe],
+    [applyFlow, describe, queue],
   );
 
   // Mount and flow id changes share one path: clear the previous flow's state,
   // then read the new one.
   useEffect(() => {
-    if (loaded.current && flowIdRef.current === flowId) return;
+    if (loaded.current && ownerRef.current === requestedFlowId) return;
     loaded.current = true;
-    beginScope(flowId);
-    void loadFlow(flowId);
-  }, [beginScope, flowId, loadFlow]);
+    beginScope(requestedFlowId);
+    void loadFlow(requestedFlowId);
+  }, [beginScope, loadFlow, requestedFlowId]);
 
   /** Writes are refused while the stored row could not be read. */
   const blockedByRead = useCallback((): boolean => {
@@ -217,71 +236,36 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     return true;
   }, []);
 
-  /**
-   * Writes one flow and keeps the failure on screen. A reply for a scope the
-   * hook already left is dropped; `onSaved` receives the stored document.
-   */
-  const storeFlow = useCallback(
-    (
-      next: PromptFlow,
-      id: string | null,
-      token: number,
-      onSaved?: (stored: PromptFlow) => void,
-    ): Promise<void> => {
-      const write = window.api.promptSession
-        .saveFlow(next, id)
-        .then((reply) => {
-          if (generation.current !== token) return;
-          if (reply.ok !== true) {
-            setError(reply.error.message);
-            return;
-          }
-          if (onSaved) onSaved(reply.data);
-        })
-        .catch((cause: unknown) => {
-          if (generation.current === token) setError(describe(cause));
-        });
-      trackWrite(write);
-      return write;
-    },
-    [describe, trackWrite],
-  );
-
-  /** Stores a flow without waiting and without adopting the reply. */
-  const persist = useCallback(
-    (next: PromptFlow, id: string | null, token: number): void => {
-      void storeFlow(next, id, token);
-    },
-    [storeFlow],
-  );
-
   const createFromTemplate = useCallback(
     (template: PromptFlowTemplate) => {
       if (blockedByRead()) return;
       const created = createPromptFlow(template);
-      // A read that started before this flow must not clear it when it answers.
-      generation.current += 1;
+      // A read or a save that started before this flow must not clear it.
+      queue.bump();
       setError("");
       applyFlow(created);
+      draftsRef.current = {};
       setDrafts({});
       setStepIdState(template.steps[0]?.id ?? "");
-      persist(created, flowIdRef.current, generation.current);
+      queue.persist(created, ownerRef.current, queue.generation());
     },
-    [applyFlow, blockedByRead, persist],
+    [applyFlow, blockedByRead, queue],
   );
 
   /** Edits the current step's draft, leaving every other step untouched. */
   const setDraft = useCallback(
     (text: string) => {
-      setDrafts((current) =>
-        current[stepId] === text ? current : { ...current, [stepId]: text },
-      );
+      if (draftsRef.current[stepId] === text) return;
+      writeDraft(stepId, text);
     },
-    [stepId],
+    [stepId, writeDraft],
   );
 
   /** Puts a stored version into the current step's editor without writing one. */
-  const loadVersionToDraft = useCallback((text: string) => setDraft(text), [setDraft]);
+  const loadVersionToDraft = useCallback(
+    (text: string) => setDraft(text),
+    [setDraft],
+  );
 
   const saveVersion = useCallback(
     async (text?: string, run?: PromptScriptRunSnapshot) => {
@@ -291,14 +275,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       // Capture the owner and the step the save is for: a switch while it is in
       // flight must not let another session's row, or another step's text,
       // become this version.
-      const id = flowIdRef.current;
-      const token = generation.current;
+      const owner = ownerRef.current;
+      const scope = queue.generation();
       const savedStep = stepId;
       let result: RecordPromptFlowStepResult;
       try {
         result = recordPromptFlowStep(current, {
           stepId: savedStep,
-          text: text ?? drafts[savedStep] ?? "",
+          text: text ?? draftsRef.current[savedStep] ?? "",
           ...(run ? { run } : {}),
         });
       } catch (cause) {
@@ -308,80 +292,78 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       // The new version is adopted before the write so a settings edit made
       // while the write is open is based on a flow that still has it.
       applyFlow(result.flow);
-      setSaving(true);
-      await storeFlow(result.flow, id, token, (stored) => {
-        // A local edit during the write keeps its own flow; the reply is older.
-        if (flowRef.current === result.flow) applyFlow(stored);
-        // The saved text stays in the step it belongs to, even when the user
-        // has already moved to another step.
-        setDrafts((currentDrafts) => ({
-          ...currentDrafts,
-          [savedStep]: result.version.text,
-        }));
-      });
-      if (generation.current === token) setSaving(false);
+      const stored = await queue.save(result.flow, owner, scope);
+      // A failed or superseded write already reported itself; nothing is adopted.
+      if (!stored) return;
+      // A local edit during the write keeps its own flow; the reply is older.
+      if (flowRef.current === result.flow) applyFlow(stored);
+      // The saved text stays in the step it belongs to, even when the user has
+      // already moved to another step.
+      writeDraft(savedStep, result.version.text);
     },
-    [applyFlow, blockedByRead, describe, drafts, stepId, storeFlow],
+    [applyFlow, blockedByRead, describe, queue, stepId, writeDraft],
+  );
+
+  /**
+   * The one path for an edit that a core rule accepts: the rule either returns
+   * the next flow or throws the reason to show, and an accepted flow is adopted
+   * and written. Nothing is written while the stored row cannot be read.
+   */
+  const applyStepEdit = useCallback(
+    (edit: (current: PromptFlow) => PromptFlow) => {
+      const current = flowRef.current;
+      if (!current || blockedByRead()) return;
+      let next: PromptFlow;
+      try {
+        next = edit(current);
+      } catch (cause) {
+        setError(describe(cause));
+        return;
+      }
+      setError("");
+      applyFlow(next);
+      queue.persist(next, ownerRef.current, queue.generation());
+    },
+    [applyFlow, blockedByRead, describe, queue],
   );
 
   const skipStep = useCallback(
-    (id: string) => {
-      const current = flowRef.current;
-      if (!current || blockedByRead()) return;
-      let next: PromptFlow;
-      try {
-        next = skipPromptFlowStep(current, id);
-      } catch (cause) {
-        setError(describe(cause));
-        return;
-      }
-      setError("");
-      applyFlow(next);
-      persist(next, flowIdRef.current, generation.current);
-    },
-    [applyFlow, blockedByRead, describe, persist],
+    (id: string) => applyStepEdit((current) => skipPromptFlowStep(current, id)),
+    [applyStepEdit],
   );
 
   const unskipStep = useCallback(
-    (id: string) => {
-      const current = flowRef.current;
-      if (!current || blockedByRead()) return;
-      let next: PromptFlow;
-      try {
-        next = unskipPromptFlowStep(current, id);
-      } catch (cause) {
-        setError(describe(cause));
-        return;
-      }
-      setError("");
-      applyFlow(next);
-      persist(next, flowIdRef.current, generation.current);
-    },
-    [applyFlow, blockedByRead, describe, persist],
+    (id: string) =>
+      applyStepEdit((current) => unskipPromptFlowStep(current, id)),
+    [applyStepEdit],
   );
 
   /** Writes one step's scene settings, keeping the other steps' settings. */
   const setStepSettings = useCallback(
     (id: string, patch: PromptFlowStepSettings) => {
-      const current = flowRef.current;
-      if (!current || blockedByRead()) return;
-      if (!current.template.steps.some((step) => step.id === id)) {
-        setError(`Unknown flow step: ${id}`);
-        return;
-      }
-      setError("");
-      const next: PromptFlow = {
-        ...current,
-        settings: {
-          ...current.settings,
-          [id]: { ...current.settings?.[id], ...patch },
-        },
-      };
-      applyFlow(next);
-      persist(next, flowIdRef.current, generation.current);
+      applyStepEdit((current) => {
+        if (!current.template.steps.some((step) => step.id === id)) {
+          throw new Error(`Unknown flow step: ${id}`);
+        }
+        return {
+          ...current,
+          settings: {
+            ...current.settings,
+            [id]: { ...current.settings?.[id], ...patch },
+          },
+        };
+      });
     },
-    [applyFlow, blockedByRead, persist],
+    [applyStepEdit],
   );
+
+  /** Selects a step of the current flow; an unknown step leaves the choice. */
+  const setStep = useCallback((id: string) => {
+    const current = flowRef.current;
+    if (!current) return;
+    if (!current.template.steps.some((step) => step.id === id)) return;
+    setStepIdState(id);
+  }, []);
 
   const settings = useCallback(
     (id: string): PromptFlowStepSettings => flowRef.current?.settings?.[id] ?? {},
@@ -393,21 +375,11 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     [flow],
   );
 
-  /**
-   * A step can start once every dependency has a version or was skipped. The
-   * flow rules own the same gate when a version is recorded.
-   */
+  /** The rule that records a version owns the gate, so both always agree. */
   const canRun = useCallback((id: string): boolean => {
     const current = flowRef.current;
     if (!current) return false;
-    const step = current.template.steps.find((entry) => entry.id === id);
-    if (!step) return false;
-    const skipped = current.skipped ?? [];
-    return step.dependsOn.every(
-      (dependency) =>
-        currentPromptFlowVersion(current, dependency) !== undefined ||
-        skipped.includes(dependency),
-    );
+    return canStartPromptFlowStep(current, id);
   }, []);
 
   /**
@@ -444,9 +416,10 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
 
   /**
    * Hands the draft flow to the session that was just saved. The move reply is
-   * authoritative (a session that already stored a flow keeps it), so the target
-   * is not read a second time. Local drafts are cleared like any other flow id
-   * change: the workbench commits the step before the session is saved.
+   * authoritative (a session that already stored a flow keeps it), so a moved
+   * target is not read a second time. A reply with no flow means nothing moved:
+   * the target is read instead and the caller is told, because the local flow is
+   * only stored under the draft owner when its write landed.
    */
   const attachToSession = useCallback(
     async (sessionId: string): Promise<boolean> => {
@@ -455,7 +428,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         setError("A saved session id is required to attach the flow");
         return false;
       }
-      await flushWrites();
+      const localFlow = flowRef.current;
+      await queue.flush();
       try {
         const reply = await window.api.promptSession.attachFlow(id);
         if (reply.ok !== true) {
@@ -463,6 +437,13 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
           return false;
         }
         beginScope(id);
+        if (reply.data === null) {
+          await loadFlow(id);
+          if (localFlow) {
+            setError(`No stored flow was moved to session ${id}`);
+          }
+          return false;
+        }
         applyFlow(reply.data);
         setStepIdState((current) => initialStepId(reply.data, current));
         return true;
@@ -471,16 +452,16 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         return false;
       }
     },
-    [applyFlow, beginScope, describe, flushWrites],
+    [applyFlow, beginScope, describe, loadFlow, queue],
   );
 
   const reload = useCallback(async () => {
-    await loadFlow(flowIdRef.current);
+    await loadFlow(ownerRef.current);
   }, [loadFlow]);
 
   const reset = useCallback(async () => {
-    beginScope(flowIdRef.current);
-    await loadFlow(flowIdRef.current);
+    beginScope(ownerRef.current);
+    await loadFlow(ownerRef.current);
   }, [beginScope, loadFlow]);
 
   return {
@@ -495,7 +476,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     loadFailed,
     error,
     saving,
-    setStep: setStepIdState,
+    setStep,
     setDraft,
     loadVersionToDraft,
     saveVersion,

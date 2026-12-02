@@ -44,6 +44,18 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
     setLifecycleError("");
   }, [flowId]);
 
+  /**
+   * A reload makes the stored flow (or its read error) the current state, so a
+   * message left by an earlier lifecycle call must not sit on top of it.
+   */
+  const reloadAndClear = useCallback(
+    async (id?: string) => {
+      await reload(id);
+      setLifecycleError("");
+    },
+    [reload],
+  );
+
   const attachToSession = useCallback(
     async (sessionId: string): Promise<SessionFlowAttachOutcome> => {
       const id = sessionId.trim();
@@ -64,7 +76,7 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
         }
         if (scriptFlowHasContent(target.data)) {
           // The session already stores versions: keep them and leave the draft.
-          await reload();
+          await reload(id);
           return "existing";
         }
         if (target.data) {
@@ -82,7 +94,14 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
         }
         // A null target means no draft row existed, so nothing was handed over.
         if (moved.data === null) return "empty";
-        await reload();
+        // The move is refused when the target fills between the read and the move.
+        // The draft row would still exist then; report the session's own flow.
+        const draftLeft = await window.api.promptOrchestrator.getScriptFlow(SCRIPT_FLOW_DRAFT_ID);
+        if (draftLeft.ok === true && draftLeft.data !== null) {
+          await reload(id);
+          return "existing";
+        }
+        await reload(id);
         return "attached";
       } catch (cause) {
         setLifecycleError(cause instanceof Error ? cause.message : String(cause));
@@ -99,6 +118,11 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
         setLifecycleError("A script flow id is required to delete a flow");
         return;
       }
+      if (id === SCRIPT_FLOW_DRAFT_ID) {
+        // The draft has its own reset path; deleting it here would bypass it.
+        setLifecycleError("The draft flow is reset, not deleted");
+        return;
+      }
       setLifecycleError("");
       try {
         // Same reason as the move: a queued write would recreate the deleted row.
@@ -108,7 +132,7 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
           setLifecycleError(reply.error.message);
           return;
         }
-        if (scopeId === id) await reload();
+        if (scopeId === id) await reload(id);
       } catch (cause) {
         setLifecycleError(cause instanceof Error ? cause.message : String(cause));
       }
@@ -134,6 +158,7 @@ export function useSessionFlow(activeSessionId: string | null): SessionFlowState
   return {
     ...flow,
     error: lifecycleError || flow.error,
+    reload: reloadAndClear,
     attachToSession,
     deleteFlow,
     resetDraft,

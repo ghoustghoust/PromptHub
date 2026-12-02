@@ -84,6 +84,12 @@ export function usePromptSession(
   const activeSessionIdRef = useRef<string | null>(null);
   const sessionTitleRef = useRef("");
   const skipNextSaveRef = useRef(false);
+  /**
+   * Bumped whenever the workbench leaves the conversation a save belongs to
+   * (new session, loaded session, skill switch). A save that resolves after the
+   * bump must not hand its flow to, or rebind, the conversation now on screen.
+   */
+  const sessionGenerationRef = useRef(0);
   const materialsSnapshot = persistence.materialsSnapshot ?? EMPTY_MATERIALS;
   const restoreMaterials = persistence.restoreMaterials;
   /**
@@ -138,6 +144,8 @@ export function usePromptSession(
   const loadSession = useCallback(async (id: string) => {
     const getHistory = window.api.promptSession.getHistory;
     if (!getHistory) return;
+    // Switching to another conversation invalidates saves for the previous one.
+    sessionGenerationRef.current += 1;
     setHistoryLoading(true);
     setError("");
     try {
@@ -240,6 +248,7 @@ export function usePromptSession(
   }, [loadSession]);
 
   const startNewSession = useCallback(() => {
+    sessionGenerationRef.current += 1;
     activeSessionIdRef.current = null;
     sessionTitleRef.current = "";
     skipNextSaveRef.current = false;
@@ -316,6 +325,8 @@ export function usePromptSession(
       if (!installedId) throw new Error("The selected folder did not contain an installable skill");
       const cardReply = await window.api.promptSession.skillCard(installedId);
       if (cardReply.ok !== true) throw new Error(cardReply.error.message);
+      // A new skill starts a fresh conversation; saves for the old one are stale.
+      sessionGenerationRef.current += 1;
       activeSessionIdRef.current = null;
       sessionTitleRef.current = "";
       setActiveSessionId(null);
@@ -349,6 +360,8 @@ export function usePromptSession(
     setStreamStats(null);
     setFirstTokenMs(null);
     setTruncatedMessageIds({});
+    // Switching skill starts a fresh conversation; saves for the old one are stale.
+    sessionGenerationRef.current += 1;
     activeSessionIdRef.current = null;
     sessionTitleRef.current = "";
     setActiveSessionId(null);
@@ -439,6 +452,10 @@ export function usePromptSession(
         materials: materialsSnapshot,
         ...(route ? { route } : {}),
       };
+      // Capture both facts before the await: a creation is a request that had no
+      // id, and the reply is only current while the generation is unchanged.
+      const requestGeneration = sessionGenerationRef.current;
+      const createdThisRequest = activeSessionIdRef.current === null;
       void save(request)
         .then((reply) => {
           if (reply.ok !== true) {
@@ -446,13 +463,15 @@ export function usePromptSession(
             return;
           }
           const saved = reply.data;
-          // An unsaved conversation just became a session: the draft flow now
-          // belongs to it. Updating a saved session moves no flow.
-          const created = activeSessionIdRef.current === null;
-          activeSessionIdRef.current = saved.id;
-          sessionTitleRef.current = saved.title;
-          setActiveSessionId(saved.id);
-          setSessionTitle(saved.title);
+          const stillCurrent = sessionGenerationRef.current === requestGeneration;
+          // A save that resolves after the conversation was left keeps its history
+          // entry but must not rebind the view to the abandoned session.
+          if (stillCurrent) {
+            activeSessionIdRef.current = saved.id;
+            sessionTitleRef.current = saved.title;
+            setActiveSessionId(saved.id);
+            setSessionTitle(saved.title);
+          }
           setHistory((current) => [
             {
               id: saved.id,
@@ -466,7 +485,9 @@ export function usePromptSession(
             ...current.filter((entry) => entry.id !== saved.id),
           ]);
           setHistoryError("");
-          if (created) onSessionCreatedRef.current?.(saved.id);
+          // An unsaved conversation just became a session: the draft flow now
+          // belongs to it. A stale reply from a left conversation must not fire.
+          if (createdThisRequest && stillCurrent) onSessionCreatedRef.current?.(saved.id);
         })
         .catch((cause: unknown) => {
           setHistoryError(cause instanceof Error ? cause.message : String(cause));

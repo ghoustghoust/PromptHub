@@ -65,7 +65,12 @@ export interface ScriptFlowState {
   loadVersionToDraft: (text: string) => void;
   saveVersion: (text?: string, run?: PromptScriptRunSnapshot) => Promise<void>;
   loadVersion: (text: string) => void;
-  reload: () => Promise<void>;
+  /**
+   * Re-reads the current flow, or the flow named by `id`. A targeted id the hook
+   * is not showing is adopted first, so a lifecycle call can read the owner it
+   * just wrote before the workbench re-renders with the new id.
+   */
+  reload: (id?: string) => Promise<void>;
   /** Writes a pending debounced edit now, e.g. before leaving the flow. */
   flush: () => Promise<void>;
   /** Deletes the stored flow and starts again from an empty one. */
@@ -164,27 +169,38 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
     [applySettings, describe],
   );
 
+  /**
+   * Drops everything that belonged to the flow the hook showed, so a slow read
+   * of the next id cannot leave the previous flow's versions and settings on
+   * screen. Also used when a targeted reload adopts another owner.
+   */
+  const beginScope = useCallback(
+    (id: string) => {
+      flowIdRef.current = id;
+      cancelPendingPersist();
+      loadFailedRef.current = false;
+      loadErrorRef.current = "";
+      setLoadFailed(false);
+      flowRef.current = null;
+      setFlow(null);
+      setDraft("");
+      // Step context came from the previous flow's versions; it must not feed the next one.
+      setStepContext("");
+      setError("");
+      setStage("outline");
+      applySettings(null);
+    },
+    [applySettings, cancelPendingPersist],
+  );
+
   // Mount and flow id changes share one path: clear the previous flow's state,
-  // then read the new one. Without the clear, a slow read would leave the old
-  // flow's versions and settings on screen under the new id.
+  // then read the new one.
   useEffect(() => {
     if (loaded.current && flowIdRef.current === flowId) return;
     loaded.current = true;
-    flowIdRef.current = flowId;
-    cancelPendingPersist();
-    loadFailedRef.current = false;
-    loadErrorRef.current = "";
-    setLoadFailed(false);
-    flowRef.current = null;
-    setFlow(null);
-    setDraft("");
-    // Step context came from the previous flow's versions; it must not feed the next one.
-    setStepContext("");
-    setError("");
-    setStage("outline");
-    applySettings(null);
+    beginScope(flowId);
     void loadFlow(flowId);
-  }, [applySettings, cancelPendingPersist, flowId, loadFlow]);
+  }, [beginScope, flowId, loadFlow]);
 
   useEffect(
     () => () => {
@@ -377,11 +393,21 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
   const loadVersionToDraft = useCallback((text: string) => setDraft(text), []);
 
   /**
-   * Re-reads the current flow. The stage is re-derived from the stored flow
-   * (`nextScriptStage`), so a reload is not stage-preserving: a caller that must
-   * keep the user's current stage should restore it after reloading.
+   * Re-reads the current flow, or the flow named by `id`. A targeted id the hook
+   * is not showing is adopted: its scope is cleared and `flowIdRef` follows it,
+   * so the reply is not dropped as stale and later writes land on that owner.
+   * The stage is re-derived from the stored flow (`nextScriptStage`), so a reload
+   * is not stage-preserving: a caller that must keep the user's current stage
+   * should restore it after reloading.
    */
-  const reload = useCallback(() => loadFlow(flowIdRef.current), [loadFlow]);
+  const reload = useCallback(
+    async (id?: string) => {
+      const target = id ?? flowIdRef.current;
+      if (target !== flowIdRef.current) beginScope(target);
+      await loadFlow(target);
+    },
+    [beginScope, loadFlow],
+  );
 
   const flush = useCallback(async () => {
     if (!persistTimer.current) return;

@@ -46,17 +46,32 @@ const RECORD: PromptSessionRecord = {
   updatedAt: 2,
 };
 
-const saveHistory = vi.fn(async (request: PromptSessionSaveRequest) => ({
-  ok: true as const,
-  data: {
+/** The row a save replies with, built from the request it stored. */
+function savedRecord(request: PromptSessionSaveRequest, id: string): PromptSessionRecord {
+  return {
     ...request,
-    id: request.id ?? "s2",
+    id,
     title: request.title ?? "Untitled session",
     createdAt: 1,
     updatedAt: 3,
-    messages: request.messages,
-  } satisfies PromptSessionRecord,
-}));
+  };
+}
+
+/** A promise the test resolves by hand, to hold a save reply in flight. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve };
+}
+
+const saveHistory = vi.fn(
+  async (request: PromptSessionSaveRequest): Promise<{ ok: true; data: PromptSessionRecord }> => ({
+    ok: true,
+    data: savedRecord(request, request.id ?? "s2"),
+  }),
+);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -248,5 +263,36 @@ describe("usePromptSession persistence", () => {
     await waitFor(() => expect(saveHistory).toHaveBeenCalled());
     expect(saveHistory.mock.calls.at(-1)?.[0]?.id).toBe("s1");
     expect(onSessionCreated).not.toHaveBeenCalled();
+  });
+
+  it("does not report a creation when the session switched while the save was in flight", async () => {
+    const onSessionCreated = vi.fn();
+    const pending = deferred<{ ok: true; data: PromptSessionRecord }>();
+    saveHistory.mockImplementationOnce(() => pending.promise);
+
+    const hook = renderHook(() =>
+      usePromptSession(32768, 11264, "", 0, { onSessionCreated }),
+    );
+    await waitFor(() => expect(hook.result.current.activeSessionId).toBe("s1"));
+
+    // Start an unsaved conversation and let its first save go in flight.
+    act(() => hook.result.current.startNewSession());
+    await act(async () => {
+      await hook.result.current.sendMessage("新的开场");
+    });
+    await waitFor(() => expect(saveHistory).toHaveBeenCalled());
+    const request = saveHistory.mock.calls.at(-1)?.[0] as PromptSessionSaveRequest;
+
+    // The user abandons that conversation before the reply lands.
+    act(() => hook.result.current.startNewSession());
+    await act(async () => {
+      pending.resolve({ ok: true, data: savedRecord(request, "s2") });
+      await pending.promise;
+    });
+
+    // The reply belongs to the abandoned conversation: it must not hand its flow
+    // to the fresh session or rebind the fresh session to the old id.
+    expect(onSessionCreated).not.toHaveBeenCalled();
+    expect(hook.result.current.activeSessionId).toBeNull();
   });
 });

@@ -60,8 +60,8 @@ describe("useSessionFlow attach", () => {
 
     expect(outcome).toBe("attached");
     expect(attachScriptFlow).toHaveBeenCalledWith("session-a");
-    // The move is followed by a read of the flow this hook is showing.
-    expect(getScriptFlow).toHaveBeenLastCalledWith("draft");
+    // The move is followed by a read of the session it attached, not the empty draft.
+    expect(getScriptFlow).toHaveBeenLastCalledWith("session-a");
     expect(result.current.error).toBe("");
   });
 
@@ -196,6 +196,137 @@ describe("useSessionFlow attach", () => {
     expect(attachScriptFlow).not.toHaveBeenCalled();
     expect(result.current.error).toMatch(/session id/i);
   });
+
+  it("refuses the literal draft id, which belongs to resetDraft", async () => {
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+    getScriptFlow.mockClear();
+
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.attachToSession("draft");
+    });
+
+    expect(outcome).toBe("failed");
+    expect(getScriptFlow).not.toHaveBeenCalled();
+    expect(attachScriptFlow).not.toHaveBeenCalled();
+    expect(result.current.error).toMatch(/session id/i);
+  });
+
+  it("reloads the session flow it just attached, not the stale draft", async () => {
+    let moved = false;
+    getScriptFlow.mockImplementation(async (flowId?: string) => ({
+      ok: true as const,
+      data: flowId === "session-a" && moved ? storedFlow("session A outline") : null,
+    }));
+    attachScriptFlow.mockImplementation(async () => {
+      moved = true;
+      return { ok: true as const, data: storedFlow("moved into session-a") };
+    });
+    // The hook still shows the draft: the workbench has not re-rendered yet.
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(result.current.flowId).toBe("draft"));
+
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.attachToSession("session-a");
+    });
+
+    expect(outcome).toBe("attached");
+    // The reload targets the session, so the workbench shows the session's row.
+    expect(getScriptFlow).toHaveBeenLastCalledWith("session-a");
+    expect(result.current.flow?.versions.outline[0].text).toBe("session A outline");
+  });
+
+  it("reports the session's own flow as existing when the target fills during the move", async () => {
+    // The target reads as absent, but another writer takes it before the move.
+    // The draft row survives and the session keeps the flow it just got.
+    getScriptFlow.mockImplementation(async (flowId?: string) => ({
+      ok: true as const,
+      data: flowId === "session-race" ? null : storedFlow("draft outline"),
+    }));
+    attachScriptFlow.mockImplementation(async () => ({
+      ok: true as const,
+      data: storedFlow("session-race outline"),
+    }));
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.attachToSession("session-race");
+    });
+
+    expect(outcome).toBe("existing");
+    expect(result.current.error).toBe("");
+  });
+
+  it("reports a failed move without claiming the flow was attached", async () => {
+    attachScriptFlow.mockImplementation(async () => ({
+      ok: false as const,
+      error: { code: "SCRIPT_FLOW_MOVE_FAILED", message: "Script flow move failed" },
+    }));
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.attachToSession("session-a");
+    });
+
+    expect(outcome).toBe("failed");
+    expect(attachScriptFlow).toHaveBeenCalledWith("session-a");
+    expect(result.current.error).toBe("Script flow move failed");
+  });
+
+  it("does not move when the settings-only row cannot be cleared", async () => {
+    getScriptFlow.mockImplementation(async (flowId?: string) => ({
+      ok: true as const,
+      data: flowId === "session-c" ? SETTINGS_ONLY_FLOW : null,
+    }));
+    deleteScriptFlow.mockImplementation(async () => ({
+      ok: false as const,
+      error: { code: "SCRIPT_FLOW_DELETE_FAILED", message: "Script flow delete failed" },
+    }));
+    const { result } = renderHook(() => useSessionFlow("session-c"));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("session-c"));
+
+    let outcome = "";
+    await act(async () => {
+      outcome = await result.current.attachToSession("session-c");
+    });
+
+    expect(outcome).toBe("failed");
+    expect(attachScriptFlow).not.toHaveBeenCalled();
+    expect(result.current.error).toBe("Script flow delete failed");
+  });
+
+  it("clears a stale lifecycle error once a reload succeeds", async () => {
+    getScriptFlow.mockImplementation(async (flowId?: string) => {
+      if (flowId === "session-broken") {
+        return {
+          ok: false as const,
+          error: { code: "SCRIPT_FLOW_READ_FAILED", message: "Script flow row is corrupt" },
+        };
+      }
+      return { ok: true as const, data: null };
+    });
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+
+    await act(async () => {
+      await result.current.attachToSession("session-broken");
+    });
+    expect(result.current.error).toBe("Script flow row is corrupt");
+
+    // A later clean read must replace the previous session's notice.
+    getScriptFlow.mockImplementation(async () => ({ ok: true as const, data: null }));
+    await act(async () => {
+      await result.current.reload();
+    });
+
+    expect(result.current.error).toBe("");
+  });
 });
 
 describe("useSessionFlow delete and reset", () => {
@@ -258,5 +389,29 @@ describe("useSessionFlow delete and reset", () => {
     });
 
     expect(result.current.error).toBe("Script flow id is invalid");
+  });
+
+  it("rejects a blank flow id without deleting anything", async () => {
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+
+    await act(async () => {
+      await result.current.deleteFlow("   ");
+    });
+
+    expect(deleteScriptFlow).not.toHaveBeenCalled();
+    expect(result.current.error).toMatch(/id/i);
+  });
+
+  it("rejects the draft id so the draft is only removed through resetDraft", async () => {
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+
+    await act(async () => {
+      await result.current.deleteFlow("draft");
+    });
+
+    expect(deleteScriptFlow).not.toHaveBeenCalled();
+    expect(result.current.error).toMatch(/draft/i);
   });
 });

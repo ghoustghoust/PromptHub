@@ -133,6 +133,20 @@ describe("useScriptFlow session scope", () => {
     expect(getScriptFlow).toHaveBeenCalledWith("session-a");
   });
 
+  it("reloads a targeted flow id and adopts it before the displayed id flips", async () => {
+    const { result } = renderHook(() => useScriptFlow("draft"));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+    getScriptFlow.mockClear();
+
+    await act(async () => {
+      await result.current.reload("session-a");
+    });
+
+    // The reload follows the id it was given, not the draft the hook still shows.
+    expect(getScriptFlow).toHaveBeenCalledWith("session-a");
+    expect(result.current.flow?.versions.outline[0].text).toBe("A");
+  });
+
   it("stops autosave when the stored flow could not be read", async () => {
     getScriptFlow.mockImplementation(async () => ({
       ok: false as const,

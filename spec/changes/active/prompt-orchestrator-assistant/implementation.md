@@ -1620,6 +1620,38 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   51 例通过；根 `typecheck`、桌面 `typecheck:tests`、桌面 ESLint 与文件行数检查通过。未跑全量
   unit、生产构建与真实窗口。
 
+#### 5.72 流程条、阶段卡片与单元素材：评审修复（2026-12-02）
+
+- **上游来源**：`script-flow-view.ts` 新增纯函数 `previousStageText(flow, stage)`，取紧邻上一阶段
+  的最新版本文本；outline 与未读到的流程返回 `""`。阶段卡片的上游行与 `stageRunInput.upstream`
+  都改用它，草稿行与会话行同样成立。`stepContext` 仍只属于编排器的手工上游，不再参与会话阶段
+  阻断，script/storyboard/unit 不会因为一个会话从不写入的字段被永久阻断。
+- **完成计划**：新增纯模块 `session-stage-completion.ts`，`planStageCompletion(result)` 把
+  取消的回复判为 `keep-draft`（流式文本留作草稿，不写版本），正常或截断的回复判为 `save`
+  （文本 + 运行快照，截断标记在快照里）。工作台只执行计划，不再在回调里判断取消。
+- **错误文案**：新增纯模块 `session-flow-error.ts`，持有 `OVER_BUDGET` 常量与错误码词表，把
+  `CODE: detail` 或裸码映射到 `session.flow.error.*`；未知消息（传输错误、生命周期英文提示）统一
+  落到 `session.flow.error.generic`，原始文本不再出现在卡片或流程错误行上。
+- **阶段切换清理**：`useSessionStageRun` 增加 `reset()`，清空流式文本、错误、取消标记与运行统计；
+  工作台在 `flow.stage` 变化时调用，上一阶段的错误或截断标记不会盖住下一阶段。
+- **取消拒绝**：`cancel()` 捕获 IPC 拒绝并写入 `error`，不再产生未处理的 rejection；该错误同样经
+  错误码映射显示为本地化文案。
+- **i18n**：流程条与卡片的组合文案改用插值（`session.flow.stageStatus`、
+  `session.flow.blocker.materialsMissing`、`session.flow.runMetaTruncated` /
+  `runMetaTruncatedModel`），不再拼接已翻译字符串；草稿输入框补 `aria-label`
+  （`session.flow.draftLabel`）。七语言补齐 `session.flow.saving`、上述新键与 `session.flow.error.*`，
+  删除未使用的 `session.flow.loadVersion`；同时补齐 zh-TW/ja/fr/de/es 缺失的 `session.generating`、
+  `session.kvPool`、`session.kvPoolDegraded`、`session.tokensPerSecond`。
+- **死参数**：`useSessionStageRun` 选项去掉未使用的 `skillContent`（运行输入自身携带 skill）。
+- **验证**：`script-flow-view` 10 例（新增上游 4 例：outline 为空、取 outline v2、下游 stale 仍取
+  最新、空流程为空）、`session-stage-completion` 3 例（正常/取消/截断）、`session-flow-error` 2 例、
+  阶段卡片 6 例（新增改写标签、截断标记与可访问名、已知错误码与未知错误文案）、阶段运行 hook 5 例
+  （新增 reset 清理、取消拒绝上报）、`use-session-flow` 22 例（新增会话行与草稿移交后两处上游推导）、
+  `session-flow-i18n` 2 例（扫描流程组件全部 `t()` 键、比对 `session.flow` 子树七语言一致），
+  连同流程条、阶段提示、流程 hook、素材、术语选择、i18n smoke 与硬编码回归共 18 文件 114 例通过；
+  多语言回归 5 文件 23 例通过；桌面 `typecheck`、`typecheck:tests`、改动文件 ESLint（`--max-warnings 0`）、
+  文件行数检查通过。未跑全量 unit、生产构建与真实窗口。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

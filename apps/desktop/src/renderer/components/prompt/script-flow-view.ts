@@ -33,6 +33,21 @@ export function canSaveStage(flow: PromptScriptFlow, stage: PromptScriptStage): 
   return currentScriptVersion(flow, SCRIPT_STAGE_ORDER[index - 1]) !== undefined;
 }
 
+/**
+ * The text a stage builds on: the latest version of the stage immediately
+ * before it. The outline and an unread flow have no upstream, so they return an
+ * empty string rather than blocking the run on text nobody can supply.
+ */
+export function previousStageText(
+  flow: PromptScriptFlow | null,
+  stage: PromptScriptStage,
+): string {
+  if (!flow) return "";
+  const index = SCRIPT_STAGE_ORDER.indexOf(stage);
+  if (index <= 0) return "";
+  return currentScriptVersion(flow, SCRIPT_STAGE_ORDER[index - 1])?.text ?? "";
+}
+
 function copyMaterials(materials: PromptUnitMaterials): PromptUnitMaterials {
   return { ...materials, slots: materials.slots.map((slot) => ({ ...slot })) };
 }

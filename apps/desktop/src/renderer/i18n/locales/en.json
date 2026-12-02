@@ -5001,9 +5001,11 @@
         "stale": "Upstream updated",
         "empty": "Not started"
       },
+      "stageStatus": "{{stage}} — {{status}}",
       "generate": "Generate",
       "rewrite": "Rewrite",
       "save": "Save draft",
+      "saving": "Saving…",
       "history": "Versions",
       "nextAction": "Next action",
       "blocker": {
@@ -5011,18 +5013,31 @@
         "skill": "Choose a Skill.",
         "upstream": "The upstream stage has no text yet.",
         "duration": "Unit length must be a whole number from 1 to 15 seconds.",
-        "materials": "Unit materials are missing"
+        "materials": "Unit materials are missing",
+        "materialsMissing": "Unit materials are missing: {{slots}}"
       },
       "discardDraft": "This draft is not attached to a session yet; continuing clears it. Continue?",
       "readFailed": "The stage flow could not be read. Reset it before generating or saving.",
       "reset": "Reset flow",
       "draftPlaceholder": "Write this stage's text, or generate it.",
+      "draftLabel": "Stage text",
       "stop": "Stop",
       "emptyHistory": "No saved versions for this stage yet.",
       "versionTitle": "Version {{version}}",
-      "loadVersion": "Use this version",
       "runMeta": "Model {{model}} · {{duration}}s",
+      "runMetaTruncated": "Model {{model}} · {{duration}}s · Truncated",
+      "runMetaTruncatedModel": "{{model}} · Truncated",
       "truncated": "Truncated",
+      "error": {
+        "generic": "The stage flow failed. Try again, or reload the flow.",
+        "overBudget": "This stage does not fit the context window. Shorten the skill or materials, or use a larger model.",
+        "emptyStage": "This stage has no text yet. Write or generate it first.",
+        "unknownStage": "The stage is not recognized. Reload the flow.",
+        "outOfOrder": "An earlier stage is still empty. Finish the stages in order.",
+        "missingDependency": "The previous stage is missing. Generate it first.",
+        "duration": "Unit length must be a whole number from 1 to 15 seconds.",
+        "runSnapshot": "The run record is invalid. Generate the stage again."
+      },
       "unit": {
         "duration": "Length (seconds)",
         "modeLabel": "Material type",

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import type { PromptScriptRunSnapshot } from "@prompthub/core/prompt-script-flow";
+import { SESSION_STAGE_OVER_BUDGET } from "./session-flow-error";
 import {
   buildSessionStageSystem,
   buildSessionStageUserMessage,
@@ -8,9 +9,6 @@ import {
 
 /** Reply budget a session stage run plans for; matches the chat reserve. */
 const STAGE_OUTPUT_TOKENS = 4096;
-
-/** Typed error code for a stage that does not fit its context window. */
-export const SESSION_STAGE_OVER_BUDGET = "OVER_BUDGET";
 
 export interface SessionStageRunResult {
   text: string;
@@ -27,7 +25,6 @@ export interface SessionStageRunStats {
 
 export interface SessionStageRunOptions {
   llmModelId: string;
-  skillContent: string;
   materialsText: string;
   contextTokens: number;
 }
@@ -43,6 +40,8 @@ export interface SessionStageRunState {
     onComplete: (result: SessionStageRunResult) => void | Promise<void>,
   ) => Promise<void>;
   cancel: () => Promise<void>;
+  /** Drops the last run's text, error and stats, e.g. when the stage changes. */
+  reset: () => void;
   running: boolean;
   draftText: string;
   error: string;
@@ -56,7 +55,7 @@ export interface SessionStageRunState {
  * so a canceled or over-budget run never writes over the stored flow.
  */
 export function useSessionStageRun(options: SessionStageRunOptions): SessionStageRunState {
-  const { llmModelId, skillContent, materialsText, contextTokens } = options;
+  const { llmModelId, materialsText, contextTokens } = options;
   const [running, setRunning] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [error, setError] = useState("");
@@ -67,7 +66,20 @@ export function useSessionStageRun(options: SessionStageRunOptions): SessionStag
   const cancel = useCallback(async (): Promise<void> => {
     const runId = runIdRef.current;
     if (!runId) return;
-    await window.api.promptSession.cancel(runId);
+    try {
+      await window.api.promptSession.cancel(runId);
+    } catch (cause) {
+      // The stream stays open until its reply lands; report the failure instead
+      // of leaving an unhandled rejection, and let the card localize it.
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  }, []);
+
+  const reset = useCallback(() => {
+    setDraftText("");
+    setError("");
+    setCanceled(false);
+    setStats(null);
   }, []);
 
   const run = useCallback(
@@ -150,5 +162,5 @@ export function useSessionStageRun(options: SessionStageRunOptions): SessionStag
     [contextTokens, llmModelId, materialsText],
   );
 
-  return { run, cancel, running, draftText, error, canceled, stats };
+  return { run, cancel, reset, running, draftText, error, canceled, stats };
 }

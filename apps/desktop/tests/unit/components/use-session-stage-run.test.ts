@@ -1,10 +1,8 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createUnitMaterials } from "@prompthub/core/prompt-script-flow";
-import {
-  SESSION_STAGE_OVER_BUDGET,
-  useSessionStageRun,
-} from "../../../src/renderer/components/prompt/useSessionStageRun";
+import { SESSION_STAGE_OVER_BUDGET } from "../../../src/renderer/components/prompt/session-flow-error";
+import { useSessionStageRun } from "../../../src/renderer/components/prompt/useSessionStageRun";
 import { installWindowMocks } from "../../helpers/window";
 
 const input = {
@@ -23,7 +21,6 @@ function install(api: Parameters<typeof installWindowMocks>[0]["api"]) {
   return renderHook(() =>
     useSessionStageRun({
       llmModelId: "model-a",
-      skillContent: "# Skill\nFollow the method.",
       materialsText: "materials",
       contextTokens: 32768,
     }),
@@ -112,6 +109,71 @@ describe("useSessionStageRun", () => {
     expect(result.current.error).toBe(SESSION_STAGE_OVER_BUDGET);
     expect(chat).not.toHaveBeenCalled();
     expect(onComplete).not.toHaveBeenCalled();
+    expect(result.current.running).toBe(false);
+  });
+
+  it("clears its error, stats and streamed text on reset", async () => {
+    const { result } = install({
+      promptSession: {
+        countTokens: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { tokens: 120, method: "estimate" },
+        }),
+        chat: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { content: "A finished outline.", truncated: true },
+        }),
+      },
+    });
+
+    await act(async () => {
+      await result.current.run(input, vi.fn());
+    });
+    expect(result.current.stats?.truncated).toBe(true);
+    expect(result.current.draftText).toBe("A finished outline.");
+
+    act(() => result.current.reset());
+
+    expect(result.current.stats).toBeNull();
+    expect(result.current.error).toBe("");
+    expect(result.current.draftText).toBe("");
+    expect(result.current.canceled).toBe(false);
+  });
+
+  it("reports a rejected cancel instead of leaving an unhandled rejection", async () => {
+    let release: (reply: unknown) => void = () => undefined;
+    const chat = vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    const { result } = install({
+      promptSession: {
+        countTokens: vi.fn().mockResolvedValue({
+          ok: true,
+          data: { tokens: 120, method: "estimate" },
+        }),
+        chat,
+        cancel: vi.fn().mockRejectedValue(new Error("cancel channel closed")),
+      },
+    });
+
+    let pending: Promise<void> | undefined;
+    await act(async () => {
+      pending = result.current.run(input, vi.fn());
+    });
+    await waitFor(() => expect(chat).toHaveBeenCalled());
+
+    await act(async () => {
+      await result.current.cancel();
+    });
+    expect(result.current.error).toBe("cancel channel closed");
+
+    await act(async () => {
+      release({ ok: true, data: { content: "A finished outline." } });
+      await pending;
+    });
     expect(result.current.running).toBe(false);
   });
 });

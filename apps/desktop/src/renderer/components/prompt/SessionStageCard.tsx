@@ -19,7 +19,7 @@ import type {
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { SessionUnitMaterials, unitKindKey } from "./SessionUnitMaterials";
-import { SESSION_STAGE_OVER_BUDGET } from "./useSessionStageRun";
+import { sessionFlowErrorKey } from "./session-flow-error";
 import type { SessionStageBlocker } from "./session-stage-run";
 
 interface SessionStageCardProps {
@@ -60,24 +60,22 @@ function blockerText(
   missing: string[],
   t: TFunction,
 ): string {
-  const base = t(`session.flow.blocker.${blocker}`);
-  return blocker === "materials" && missing.length > 0
-    ? `${base}: ${missing.join(", ")}`
-    : base;
-}
-
-/** The one run-time error code the card translates; other messages are shown as-is. */
-function errorText(error: string, t: TFunction): string {
-  if (error === SESSION_STAGE_OVER_BUDGET) return t("session.budgetOver");
-  return error;
+  if (blocker === "materials" && missing.length > 0) {
+    return t("session.flow.blocker.materialsMissing", { slots: missing.join(", ") });
+  }
+  return t(`session.flow.blocker.${blocker}`);
 }
 
 function runSummary(run: PromptScriptRunSnapshot, t: TFunction): string {
-  const base =
-    run.durationSeconds === undefined
-      ? run.modelId
-      : t("session.flow.runMeta", { model: run.modelId, duration: run.durationSeconds });
-  return run.truncated ? `${base} · ${t("session.flow.truncated")}` : base;
+  const duration = run.durationSeconds;
+  if (run.truncated) {
+    return duration === undefined
+      ? t("session.flow.runMetaTruncatedModel", { model: run.modelId })
+      : t("session.flow.runMetaTruncated", { model: run.modelId, duration });
+  }
+  return duration === undefined
+    ? run.modelId
+    : t("session.flow.runMeta", { model: run.modelId, duration });
 }
 
 /**
@@ -113,7 +111,7 @@ export function SessionStageCard({
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const missing = useMemo(() => missingSlotLabels(materials, t), [materials, t]);
-  const blockedReason = blockers.map((blocker) => blockerText(blocker, missing, t)).join(" · ");
+  const nextAction = blockers.length > 0 ? blockerText(blockers[0], missing, t) : "";
   const canAct = !running && !loadFailed && blockers.length === 0;
   const isUnit = stage === "unit";
 
@@ -121,11 +119,12 @@ export function SessionStageCard({
     const stop = running;
     const disabled = stop ? !onCancel : !canAct;
     const handler = stop ? onCancel : onGenerate;
-    const title = !stop && !canAct
-      ? isUnit
-        ? t("session.flow.unit.runBlocked", { reason: blockedReason })
-        : blockedReason
-      : undefined;
+    const title =
+      !stop && !canAct && nextAction
+        ? isUnit
+          ? t("session.flow.unit.runBlocked", { reason: nextAction })
+          : nextAction
+        : undefined;
     const label = stop
       ? t("session.flow.stop")
       : isUnit
@@ -187,6 +186,7 @@ export function SessionStageCard({
         value={draft}
         onChange={(event) => onDraftChange(event.target.value)}
         placeholder={t("session.flow.draftPlaceholder")}
+        aria-label={t("session.flow.draftLabel")}
         disabled={loadFailed}
         readOnly={running}
         rows={4}
@@ -242,7 +242,7 @@ export function SessionStageCard({
         >
           <p className="font-medium">
             <span>{t("session.flow.nextAction")}: </span>
-            <span>{blockerText(blockers[0], missing, t)}</span>
+            <span>{nextAction}</span>
           </p>
           {blockers.length > 1 && (
             <ul className="list-disc pl-4">
@@ -256,7 +256,7 @@ export function SessionStageCard({
 
       {error && (
         <p className="mt-2 text-[11px] text-destructive" data-testid="session-stage-error">
-          {errorText(error, t)}
+          {t(sessionFlowErrorKey(error))}
         </p>
       )}
 

@@ -4,7 +4,12 @@ import {
   createUnitMaterials,
   recordScriptStep,
 } from "@prompthub/core/prompt-script-flow";
-import { canSaveStage, scriptStageStatus, stageVersions } from "../../../src/renderer/components/prompt/script-flow-view";
+import {
+  canSaveStage,
+  previousStageText,
+  scriptStageStatus,
+  stageVersions,
+} from "../../../src/renderer/components/prompt/script-flow-view";
 
 function filled(through: number) {
   let flow = createScriptFlow();
@@ -98,5 +103,34 @@ describe("script flow view", () => {
     flow = recordScriptStep(flow, { stage: "outline", text: "outline v2" }).flow;
     expect(scriptStageStatus(flow, "outline")).toBe("done");
     expect(scriptStageStatus(flow, "script")).toBe("stale");
+  });
+});
+
+describe("previous stage text", () => {
+  it("gives the outline no upstream", () => {
+    expect(previousStageText(filled(1), "outline")).toBe("");
+  });
+
+  it("uses the latest upstream version once the outline was rewritten", () => {
+    const flow = recordScriptStep(filled(0), {
+      stage: "outline",
+      text: "outline v2",
+      now: new Date(Date.UTC(2026, 10, 5)),
+    }).flow;
+    expect(previousStageText(flow, "script")).toBe("outline v2");
+  });
+
+  it("returns the latest text even when the downstream stage is stale", () => {
+    let flow = filled(1);
+    flow = recordScriptStep(flow, { stage: "outline", text: "outline v2" }).flow;
+    expect(scriptStageStatus(flow, "script")).toBe("stale");
+    expect(previousStageText(flow, "storyboard")).toBe("script text");
+    expect(previousStageText(flow, "script")).toBe("outline v2");
+  });
+
+  it("returns empty text for a missing or empty flow", () => {
+    expect(previousStageText(null, "script")).toBe("");
+    expect(previousStageText(createScriptFlow(), "script")).toBe("");
+    expect(previousStageText(createScriptFlow(), "unit")).toBe("");
   });
 });

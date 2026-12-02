@@ -4999,9 +4999,11 @@
         "stale": "上游已更新",
         "empty": "未开始"
       },
+      "stageStatus": "{{stage}} — {{status}}",
       "generate": "生成",
       "rewrite": "改写",
       "save": "保存草稿",
+      "saving": "保存中…",
       "history": "历史版本",
       "nextAction": "下一步",
       "blocker": {
@@ -5009,18 +5011,31 @@
         "skill": "未选择 Skill。",
         "upstream": "缺少上游阶段内容。",
         "duration": "单元时长需为 1–15 的整数秒。",
-        "materials": "单元素材未补齐"
+        "materials": "单元素材未补齐",
+        "materialsMissing": "单元素材未补齐：{{slots}}"
       },
       "discardDraft": "当前草稿还没有归属到会话，继续会清空。确定继续？",
       "readFailed": "阶段流程读取失败，重置前无法生成或保存。",
       "reset": "重置流程",
       "draftPlaceholder": "书写本阶段文本，或直接生成。",
+      "draftLabel": "阶段文本",
       "stop": "停止",
       "emptyHistory": "该阶段还没有已保存的版本。",
       "versionTitle": "第 {{version}} 版",
-      "loadVersion": "使用该版本",
       "runMeta": "模型 {{model}} · {{duration}} 秒",
+      "runMetaTruncated": "模型 {{model}} · {{duration}} 秒 · 已截断",
+      "runMetaTruncatedModel": "{{model}} · 已截断",
       "truncated": "已截断",
+      "error": {
+        "generic": "阶段流程出错了，请重试或重新读取流程。",
+        "overBudget": "本阶段超出上下文窗口，请精简 Skill 或素材，或换用更大的模型。",
+        "emptyStage": "该阶段还没有内容，请先书写或生成。",
+        "unknownStage": "无法识别该阶段，请重新读取流程。",
+        "outOfOrder": "前面的阶段还是空的，请按顺序完成各阶段。",
+        "missingDependency": "缺少上一阶段内容，请先生成。",
+        "duration": "单元时长需为 1–15 的整数秒。",
+        "runSnapshot": "运行记录无效，请重新生成该阶段。"
+      },
       "unit": {
         "duration": "时长（秒）",
         "modeLabel": "素材类型",

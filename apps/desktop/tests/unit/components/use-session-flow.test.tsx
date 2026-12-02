@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PromptScriptFlow } from "@prompthub/core/prompt-script-flow";
 import type { PromptOrchestratorIPCReply } from "@prompthub/shared/types/prompt-orchestrator";
 import { useSessionFlow } from "../../../src/renderer/components/prompt/useSessionFlow";
+import { previousStageText } from "../../../src/renderer/components/prompt/script-flow-view";
 import { installWindowMocks } from "../../helpers/window";
 
 /** A stored session flow with one outline version. */
@@ -326,6 +327,35 @@ describe("useSessionFlow attach", () => {
     });
 
     expect(result.current.error).toBe("");
+  });
+});
+
+describe("session flow stage upstream", () => {
+  it("reads the upstream from the outline an existing session stored", async () => {
+    getScriptFlow.mockImplementation(async (flowId?: string) => ({
+      ok: true as const,
+      data: flowId === "session-b" ? storedFlow("session B outline") : null,
+    }));
+    const { result } = renderHook(() => useSessionFlow("session-b"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    expect(previousStageText(result.current.flow, "script")).toBe("session B outline");
+  });
+
+  it("reads the upstream from the draft after it moved into a session", async () => {
+    // The moved row is what the workbench reads back after the handover.
+    getScriptFlow.mockImplementation(async (flowId?: string) => ({
+      ok: true as const,
+      data: flowId === "session-a" ? storedFlow("moved into session-a") : null,
+    }));
+    const { result } = renderHook(() => useSessionFlow(null));
+    await waitFor(() => expect(getScriptFlow).toHaveBeenCalledWith("draft"));
+
+    await act(async () => {
+      await result.current.attachToSession("session-a");
+    });
+
+    expect(previousStageText(result.current.flow, "script")).toBe("moved into session-a");
   });
 });
 

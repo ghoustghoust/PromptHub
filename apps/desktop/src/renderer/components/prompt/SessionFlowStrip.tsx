@@ -48,6 +48,10 @@ export function SessionFlowStrip({
         const active = stage === item;
         const stageLabel = t(`session.flow.stage.${item}`);
         const statusLabel = t(`session.flow.status.${status}`);
+        const stepLabel = t("session.flow.stageStatus", {
+          stage: stageLabel,
+          status: statusLabel,
+        });
         return (
           <button
             key={item}
@@ -57,7 +61,7 @@ export function SessionFlowStrip({
             data-status={status}
             data-active={active}
             aria-selected={active}
-            aria-label={`${stageLabel} — ${statusLabel}`}
+            aria-label={stepLabel}
             title={statusLabel}
             onClick={() => onStageChange(item)}
             className={`flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors ${

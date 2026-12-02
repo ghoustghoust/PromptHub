@@ -35,6 +35,9 @@ import { PromptReferencePicker } from "./PromptReferencePicker";
 import { PromptTermPicker } from "./PromptTermPicker";
 import { SessionFlowStrip } from "./SessionFlowStrip";
 import { SessionStageCard } from "./SessionStageCard";
+import { previousStageText } from "./script-flow-view";
+import { sessionFlowErrorKey } from "./session-flow-error";
+import { planStageCompletion } from "./session-stage-completion";
 import { usePromptSession } from "./usePromptSession";
 import { useSessionFlow } from "./useSessionFlow";
 import { useSessionMaterials } from "./useSessionMaterials";
@@ -83,14 +86,16 @@ export function PromptSessionWorkbench() {
   }, [flow]);
   const stageRun = useSessionStageRun({
     llmModelId: session.llmModelId,
-    skillContent: session.prepared?.content ?? "",
     materialsText: materials.materialsText,
     contextTokens: session.budget.contextTokens,
   });
+  // The upstream stage is the flow's own latest version, not a value the session
+  // writes: the draft and a saved session both derive it the same way.
+  const upstream = previousStageText(flow.flow, flow.stage);
   const stageRunInput: SessionStageRunInput = {
     stage: flow.stage,
     skillContent: session.prepared?.content ?? "",
-    upstream: flow.stepContext,
+    upstream,
     draft: flow.draft,
     shotCount: flow.shotCount,
     durationSeconds: flow.durationSeconds,
@@ -98,6 +103,12 @@ export function PromptSessionWorkbench() {
     llmModelId: session.llmModelId,
   };
   const stageBlockers = resolveSessionStageBlockers(stageRunInput);
+  // A run belongs to the stage it started on; its error and truncation mark must
+  // not sit over the next stage the user opened.
+  const resetStageRun = stageRun.reset;
+  useEffect(() => {
+    resetStageRun();
+  }, [flow.stage, resetStageRun]);
   const requestSettingsSection = useUIStore((state) => state.requestSettingsSection);
   const [composer, setComposer] = useState("");
   const [showOriginal, setShowOriginal] = useState(false);
@@ -465,7 +476,7 @@ export function PromptSessionWorkbench() {
           <SessionStageCard
             stage={flow.stage}
             draft={stageRun.running ? stageRun.draftText : flow.draft}
-            upstream={flow.stepContext}
+            upstream={upstream}
             versions={flow.versions}
             blockers={stageBlockers}
             durationSeconds={flow.durationSeconds}
@@ -478,13 +489,14 @@ export function PromptSessionWorkbench() {
             onDraftChange={flow.setDraft}
             onGenerate={() =>
               void stageRun.run(stageRunInput, async (result) => {
+                const completion = planStageCompletion(result);
                 // A canceled run keeps its streamed text as a draft; it never
                 // writes a version the model did not finish.
-                if (result.canceled) {
-                  flow.setDraft(result.text);
+                if (completion.action === "keep-draft") {
+                  flow.setDraft(completion.draft);
                   return;
                 }
-                await flow.saveVersion(result.text, result.run);
+                await flow.saveVersion(completion.text, completion.run);
               })
             }
             onCancel={() => void stageRun.cancel()}
@@ -501,7 +513,7 @@ export function PromptSessionWorkbench() {
               className="border-b border-border bg-destructive/10 px-4 py-1 text-[11px] text-destructive"
               data-testid="session-flow-error"
             >
-              {flow.error}
+              {t(sessionFlowErrorKey(flow.error))}
             </p>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto p-4" data-testid="session-messages">

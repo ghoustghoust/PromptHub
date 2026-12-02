@@ -6,6 +6,7 @@ import {
 import { migratePromptTestHistory } from "./prompt-test-history";
 import { migratePromptFeedback } from "./prompt-feedback";
 import { migratePromptOrchestratorState } from "./prompt-orchestrator-state";
+import { migratePromptScriptFlow } from "./prompt-script-flow";
 import { migratePromptKnowledge } from "./prompt-knowledge";
 import { migratePromptReference } from "./prompt-reference";
 import { migratePromptCorpus } from "./prompt-corpus";
@@ -1080,6 +1081,7 @@ export function initDatabase(
       migratePromptTestHistory(db!);
       migratePromptFeedback(db!);
       migratePromptOrchestratorState(db!);
+      migratePromptScriptFlow(db!);
       migratePromptKnowledge(db!);
       migratePromptReference(db!);
       migratePromptCorpus(db!);

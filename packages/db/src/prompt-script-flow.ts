@@ -1,9 +1,13 @@
+import {
+  SCRIPT_FLOW_DRAFT_ID,
+  SCRIPT_FLOW_ID_PATTERN,
+} from "@prompthub/shared/constants/prompt-script-flow";
 import type Database from "./adapter";
 
 /**
- * One durable row for the script flow: stage version chains plus the upstream
- * version each text was written against. The flow is a task structure, so it is
- * stored whole rather than spread across the prompt library.
+ * One durable row per script flow owner: the draft flow before a session exists,
+ * then one row per session id. The flow is a task structure, so it is stored
+ * whole rather than spread across the prompt library.
  *
  * Parsing lives in the service (core owns the flow rules); this layer only
  * keeps the JSON, so the db package does not depend on core.
@@ -16,27 +20,31 @@ CREATE TABLE IF NOT EXISTS prompt_script_flow (
 );
 `;
 
-export function migratePromptScriptFlow(db: Database.Database): void {
-  db.exec(PROMPT_SCRIPT_FLOW_SCHEMA);
-}
-
-const FLOW_ID = "default";
+const LEGACY_FLOW_ID = "default";
 const MAX_FLOW_CHARS = 2_000_000;
 
-interface FlowRow {
-  flow_json: string;
-  updated_at: number;
+function requireFlowId(value: string): string {
+  if (!SCRIPT_FLOW_ID_PATTERN.test(value)) throw new Error("Script flow id is invalid");
+  return value;
+}
+
+/** Creates the table and renames the single legacy row to the draft owner. */
+export function migratePromptScriptFlow(db: Database.Database): void {
+  db.exec(PROMPT_SCRIPT_FLOW_SCHEMA);
+  db.prepare(
+    `UPDATE prompt_script_flow SET id = ?
+     WHERE id = ? AND NOT EXISTS (SELECT 1 FROM prompt_script_flow WHERE id = ?)`,
+  ).run(SCRIPT_FLOW_DRAFT_ID, LEGACY_FLOW_ID, SCRIPT_FLOW_DRAFT_ID);
 }
 
 export class PromptScriptFlowDB {
   constructor(private readonly db: Database.Database) {}
 
-  /** Raw stored JSON, or null when absent or unreadable. */
-  get(): unknown {
-    const row = this.db.get(
-      "SELECT flow_json, updated_at FROM prompt_script_flow WHERE id = ?",
-      [FLOW_ID],
-    ) as FlowRow | undefined;
+  /** Raw stored JSON for one flow, or null when absent or unreadable. */
+  get(flowId: string = SCRIPT_FLOW_DRAFT_ID): unknown {
+    const row = this.db.get("SELECT flow_json FROM prompt_script_flow WHERE id = ?", [
+      requireFlowId(flowId),
+    ]) as { flow_json: string } | undefined;
     if (!row) return null;
     try {
       return JSON.parse(row.flow_json);
@@ -45,7 +53,8 @@ export class PromptScriptFlowDB {
     }
   }
 
-  save(value: unknown): unknown {
+  save(value: unknown, flowId: string = SCRIPT_FLOW_DRAFT_ID): unknown {
+    const id = requireFlowId(flowId);
     const json = JSON.stringify(value);
     if (json.length > MAX_FLOW_CHARS) {
       throw new Error("Script flow exceeds its size limit");
@@ -58,7 +67,28 @@ export class PromptScriptFlowDB {
            flow_json = excluded.flow_json,
            updated_at = excluded.updated_at`,
       )
-      .run(FLOW_ID, json, Date.now());
+      .run(id, json, Date.now());
     return value;
+  }
+
+  /** Removes one flow. Returns false when nothing was stored under that id. */
+  delete(flowId: string): boolean {
+    const result = this.db
+      .prepare("DELETE FROM prompt_script_flow WHERE id = ?")
+      .run(requireFlowId(flowId));
+    return result.changes > 0;
+  }
+
+  /** Hands one flow to another owner and leaves the source empty. */
+  move(from: string, to: string): boolean {
+    const source = requireFlowId(from);
+    const target = requireFlowId(to);
+    if (source === target) return true;
+    const exists = this.db.get("SELECT 1 AS hit FROM prompt_script_flow WHERE id = ?", [target]);
+    if (exists) return false;
+    const result = this.db
+      .prepare("UPDATE prompt_script_flow SET id = ? WHERE id = ?")
+      .run(target, source);
+    return result.changes > 0;
   }
 }

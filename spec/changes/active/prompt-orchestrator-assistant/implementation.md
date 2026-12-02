@@ -1404,6 +1404,29 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `awesome-ai-image-prompts` 34），不在本批翻译范围。切换工作区页签会卸载选材组件并重置筛选，
   与图库页签既有行为一致。HF 自由散文不会逐句变成词条，语料正文不进入对话。
 
+#### 5.65 流程按会话归属与旧行迁移（2026-12-02）
+
+- **存储**：`prompt_script_flow` 由固定单行 `default` 改为每会话一行；未保存的新会
+  话与现有编排工作台共用 `draft` 行。`PromptScriptFlowDB.get/save` 增加可选
+  `flowId`（默认 `draft`），新增 `delete(flowId)` 与 `move(from, to)`；`move` 在
+  目标行已存在时返回 `false`，两行内容都不变。
+- **共享契约**：`SCRIPT_FLOW_DRAFT_ID`、`SCRIPT_FLOW_ID_PATTERN` 放在
+  `packages/shared/constants/prompt-script-flow.ts`，`packages/db` 以工作区依赖引
+  用并把 `SCRIPT_FLOW_DRAFT_ID` 从 `@prompthub/db` 重导出，主进程与渲染端同源。
+- **迁移**：`migratePromptScriptFlow(db)` 建表后把 `id='default'` 改名为 `draft`，
+  且只在 `draft` 不存在时执行；两行并存时原样保留（不覆盖 `draft`）。该入口已接
+  入 `packages/db/src/init.ts` 的启动迁移序列，旧库首次启动即完成改名；回滚到旧
+  代码时只能读到 `draft`，不会再生成 `default`。
+- **校验**：flow id 必须匹配 `^[A-Za-z0-9_-]{1,128}$`；含空字节或路径片段的 id
+  直接抛错，不做静默裁剪。
+- **验证**：新增 `prompt-script-flow-db` 6 例（旧行只迁移一次、按会话隔离、
+  `move` 不覆盖目标、`delete` 与非法 id、真实 `initDatabase` 升级改名、`draft`
+  已存在时两行保留）；既有流程服务 8 例、编排器相关 22 例、历史库重建 9 例与
+  迁移锁 21 例通过；`@prompthub/db` 与 `@prompthub/desktop` 的 `typecheck`、
+  `typecheck:tests`、改动文件 ESLint、文件行数检查通过。
+- **边界**：本批只改存储层与启动迁移；主进程服务、IPC 与渲染端仍读写默认
+  `draft`，会话 id 读写、挂接与删除在后续批次接入。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

@@ -15,11 +15,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@prompthub/shared": "workspace:*",
     "node-sqlite3-wasm": "^0.8.30",
     "uuid": "^13.0.0"
-  },
-  "peerDependencies": {
-    "@prompthub/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -16,7 +16,12 @@ Desktop
 - 2026-12-02：分支 4「Session 单单元流程」已实现并通过真实流程验收，实施计划见
   [branch4-single-unit-plan.md](branch4-single-unit-plan.md)，实施记录见 implementation 5.65–5.74
   （5.74 为验收汇总与边界）。未做多单元连跑、全片、图片送入模型与质量对照。
-- 权威需求：`design.md`「内置内容、Skill 工具与拆分边界（2026-12-01）」、`short-term-direction.md` 1.3。
+- 2026-12-02：Session 双模式与可变流程（第 1 期）已实施并经本地验收，实施计划见
+  [session-dual-mode-plan.md](session-dual-mode-plan.md)，实施记录与边界见 implementation 5.76。
+  旧四阶段会话可打开并保留版本；新流程由 Skill `flow.json` 声明为 N 步。多模态附件、上下文档位
+  与编排助手收缩仍属后续阶段，未在本期实现。
+- 权威需求：`design.md`「内置内容、Skill 工具与拆分边界（2026-12-01）」、「Session 双模式与
+  可变流程（2026-12-02）」、`short-term-direction.md` 1.3。
 - 迁移前备份用户数据库；移动源目录后同步修正 DB 路径，避免现有 Skill/参考卡失效。
 
 ## 决策摘要

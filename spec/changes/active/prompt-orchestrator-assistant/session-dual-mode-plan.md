@@ -8,7 +8,7 @@
 
 **Tech Stack:** Electron 33、React 18、TypeScript、Vitest、Playwright、SQLite（`packages/db`）、i18next。
 
-**Spec:** [design.md](design.md)「Session 双模式与可变流程（2026-12-02 重新确认，未实施）」
+**Spec:** [design.md](design.md)「Session 双模式与可变流程（2026-12-02 确认，第 1 期已实施）」
 
 ## Global Constraints
 

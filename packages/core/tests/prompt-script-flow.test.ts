@@ -9,6 +9,7 @@ import {
   PromptScriptFlowError,
   recordScriptStep,
   scriptFlowDuration,
+  scriptFlowHasContent,
   scriptFlowShotCount,
   setScriptFlowDuration,
   setScriptFlowShotCount,
@@ -129,6 +130,25 @@ describe("script flow", () => {
     expect(flow.versions.outline).toHaveLength(0);
     expect(result.flow.versions.outline).toHaveLength(1);
     expect(result.flow).not.toBe(flow);
+  });
+
+  it("tells an empty flow apart from one that already holds a version", () => {
+    // A missing row, a fresh flow and a settings-only row carry no work.
+    expect(scriptFlowHasContent(null)).toBe(false);
+    expect(scriptFlowHasContent(undefined)).toBe(false);
+    expect(scriptFlowHasContent(createScriptFlow())).toBe(false);
+    expect(scriptFlowHasContent(setScriptFlowShotCount(createScriptFlow(), 4))).toBe(false);
+
+    expect(scriptFlowHasContent(fillThrough(["outline"]))).toBe(true);
+    // Any later stage alone still counts: the unit may be the only saved step.
+    const unitOnly: PromptScriptFlow = {
+      ...createScriptFlow(),
+      versions: {
+        ...createScriptFlow().versions,
+        unit: [{ version: 1, text: "u", createdAt: "2026-12-02T00:00:00.000Z" }],
+      },
+    };
+    expect(scriptFlowHasContent(unitOnly)).toBe(true);
   });
 });
 

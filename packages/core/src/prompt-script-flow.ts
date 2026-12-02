@@ -262,6 +262,16 @@ export function missingUnitMaterialSlots(materials: PromptUnitMaterials): Prompt
   return materials.slots.filter((slot) => !slot.fileName);
 }
 
+/**
+ * Whether a stored flow holds any saved version. A missing row, a fresh flow and
+ * a row that only carries settings are all empty: there is no work to keep, so a
+ * flow owned by a new session can take the draft's place.
+ */
+export function scriptFlowHasContent(flow: PromptScriptFlow | null | undefined): boolean {
+  if (!flow) return false;
+  return SCRIPT_STAGE_ORDER.some((stage) => (flow.versions[stage] ?? []).length > 0);
+}
+
 function stageIndex(stage: PromptScriptStage): number {
   const index = SCRIPT_STAGE_ORDER.indexOf(stage);
   if (index < 0) {

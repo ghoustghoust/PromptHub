@@ -32,6 +32,11 @@ function titleFromMessages(messages: SessionMessage[], fallback: string): string
 export interface PromptSessionPersistenceOptions {
   materialsSnapshot?: PromptSessionMaterialsSnapshot;
   restoreMaterials?: (materials: PromptSessionMaterialsSnapshot) => void;
+  /**
+   * Called with the id of a session a save just created. An update of an already
+   * saved session keeps the flow where it is, so it is not reported.
+   */
+  onSessionCreated?: (id: string) => void;
 }
 
 /** Skill-driven session: one skill, free conversation, explicit save later. */
@@ -81,6 +86,14 @@ export function usePromptSession(
   const skipNextSaveRef = useRef(false);
   const materialsSnapshot = persistence.materialsSnapshot ?? EMPTY_MATERIALS;
   const restoreMaterials = persistence.restoreMaterials;
+  /**
+   * The callback is read through a ref instead of being an effect dependency: a
+   * new identity per render would restart the save debounce and starve it.
+   */
+  const onSessionCreatedRef = useRef(persistence.onSessionCreated);
+  useEffect(() => {
+    onSessionCreatedRef.current = persistence.onSessionCreated;
+  }, [persistence.onSessionCreated]);
 
   const loadSkills = useCallback(async (): Promise<PromptSessionSkill[]> => {
     const reply = await window.api.promptSession.listSkills();
@@ -433,6 +446,9 @@ export function usePromptSession(
             return;
           }
           const saved = reply.data;
+          // An unsaved conversation just became a session: the draft flow now
+          // belongs to it. Updating a saved session moves no flow.
+          const created = activeSessionIdRef.current === null;
           activeSessionIdRef.current = saved.id;
           sessionTitleRef.current = saved.title;
           setActiveSessionId(saved.id);
@@ -450,6 +466,7 @@ export function usePromptSession(
             ...current.filter((entry) => entry.id !== saved.id),
           ]);
           setHistoryError("");
+          if (created) onSessionCreatedRef.current?.(saved.id);
         })
         .catch((cause: unknown) => {
           setHistoryError(cause instanceof Error ? cause.message : String(cause));

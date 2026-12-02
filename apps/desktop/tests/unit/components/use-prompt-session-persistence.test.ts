@@ -217,4 +217,36 @@ describe("usePromptSession persistence", () => {
     expect(request?.messages).toHaveLength(2);
     expect(hook.result.current.activeSessionId).toBe("s2");
   });
+
+  it("reports the id a first save created, so its flow can follow the session", async () => {
+    const onSessionCreated = vi.fn();
+    const hook = renderHook(() =>
+      usePromptSession(32768, 11264, "", 0, { onSessionCreated }),
+    );
+    await waitFor(() => expect(hook.result.current.activeSessionId).toBe("s1"));
+
+    act(() => hook.result.current.startNewSession());
+    await act(async () => {
+      await hook.result.current.sendMessage("新的开场");
+    });
+
+    await waitFor(() => expect(onSessionCreated).toHaveBeenCalledTimes(1));
+    expect(onSessionCreated).toHaveBeenCalledWith("s2");
+  });
+
+  it("does not report a save that only updates an existing session", async () => {
+    const onSessionCreated = vi.fn();
+    const hook = renderHook(() =>
+      usePromptSession(32768, 11264, "", 0, { onSessionCreated }),
+    );
+    await waitFor(() => expect(hook.result.current.activeSessionId).toBe("s1"));
+
+    await act(async () => {
+      await hook.result.current.sendMessage("继续");
+    });
+
+    await waitFor(() => expect(saveHistory).toHaveBeenCalled());
+    expect(saveHistory.mock.calls.at(-1)?.[0]?.id).toBe("s1");
+    expect(onSessionCreated).not.toHaveBeenCalled();
+  });
 });

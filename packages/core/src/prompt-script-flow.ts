@@ -9,6 +9,7 @@
 
 import type {
   PromptScriptFlow,
+  PromptScriptRunSnapshot,
   PromptScriptStage,
   PromptScriptVersion,
   PromptUnitMaterialKind,
@@ -19,6 +20,7 @@ import type {
 
 export type {
   PromptScriptFlow,
+  PromptScriptRunSnapshot,
   PromptScriptStage,
   PromptScriptVersion,
   PromptUnitMaterialKind,
@@ -34,6 +36,11 @@ export const MAX_SCRIPT_SHOT_COUNT = 60;
 /** Reference images a unit can expect at most, and how many a mode starts with. */
 export const MAX_UNIT_REFERENCE_IMAGES = 9;
 export const DEFAULT_UNIT_REFERENCE_IMAGES = 3;
+
+/** One unit is a short clip; the range is what the video skills accept. */
+export const MIN_UNIT_DURATION_SECONDS = 1;
+export const MAX_UNIT_DURATION_SECONDS = 15;
+export const DEFAULT_UNIT_DURATION_SECONDS = 8;
 
 export const SCRIPT_STAGE_ORDER: readonly PromptScriptStage[] = [
   "outline",
@@ -63,6 +70,8 @@ export interface RecordScriptStepInput {
   text: string;
   /** Injected for deterministic tests; defaults to now. */
   now?: Date;
+  /** Unit stage only: the run that produced this text; other stages ignore it. */
+  run?: PromptScriptRunSnapshot;
 }
 
 export interface RecordScriptStepResult {
@@ -99,6 +108,40 @@ export function setScriptFlowShotCount(
   return {
     ...flow,
     settings: { ...flow.settings, shotCount: normalizeScriptShotCount(count) },
+  };
+}
+
+/**
+ * A unit length must be a whole number of seconds inside the range the video
+ * skills accept. A non-integer or out-of-range value is rejected rather than
+ * rounded, because the unit text is written against the length it declares.
+ */
+export function isValidUnitDuration(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= MIN_UNIT_DURATION_SECONDS &&
+    value <= MAX_UNIT_DURATION_SECONDS
+  );
+}
+
+/** The flow's unit length, defaulting when it was never set. */
+export function scriptFlowDuration(flow: PromptScriptFlow | null | undefined): number {
+  const value = flow?.settings?.durationSeconds;
+  return isValidUnitDuration(value) ? value : DEFAULT_UNIT_DURATION_SECONDS;
+}
+
+/** Stores the unit length on the flow; an invalid length is an error, not a default. */
+export function setScriptFlowDuration(
+  flow: PromptScriptFlow,
+  seconds: number,
+): PromptScriptFlow {
+  if (!isValidUnitDuration(seconds)) {
+    throw new Error("Unit duration must be a whole number from 1 to 15 seconds");
+  }
+  return {
+    ...flow,
+    settings: { ...flow.settings, durationSeconds: seconds },
   };
 }
 
@@ -291,12 +334,15 @@ function append(
     input.stage === "unit" && flow.settings?.materials
       ? normalizeUnitMaterials(flow.settings.materials)
       : undefined;
+  // Only a unit is produced by a model run; text stages record no run.
+  const run = input.stage === "unit" && input.run ? normalizeRunSnapshot(input.run) : undefined;
   const version: PromptScriptVersion = {
     version: (list[list.length - 1]?.version ?? 0) + 1,
     text,
     createdAt: (input.now ?? new Date()).toISOString(),
     ...(Object.keys(basedOn).length > 0 ? { basedOn } : {}),
     ...(materials ? { materials } : {}),
+    ...(run ? { run } : {}),
   };
   return {
     flow: {
@@ -304,6 +350,22 @@ function append(
       versions: { ...flow.versions, [input.stage]: [...list, version] },
     },
     version,
+  };
+}
+
+/**
+ * Copies the run facts that are safe to store, dropping anything the caller
+ * did not declare. Absent optional numbers stay absent instead of becoming 0.
+ */
+function normalizeRunSnapshot(run: PromptScriptRunSnapshot): PromptScriptRunSnapshot {
+  return {
+    modelId: run.modelId,
+    ...(typeof run.durationSeconds === "number" ? { durationSeconds: run.durationSeconds } : {}),
+    ...(run.truncated === true ? { truncated: true } : {}),
+    ...(typeof run.budgetTotal === "number" ? { budgetTotal: run.budgetTotal } : {}),
+    ...(typeof run.contextTokens === "number" ? { contextTokens: run.contextTokens } : {}),
+    ...(typeof run.elapsedMs === "number" ? { elapsedMs: run.elapsedMs } : {}),
+    generatedAt: run.generatedAt,
   };
 }
 
@@ -356,6 +418,11 @@ function parseVersion(value: unknown, stageIndex: number): PromptScriptVersion |
       }
     }
   }
+  // A run snapshot only belongs to a unit; other stages cannot have produced one.
+  const run =
+    stageIndex === SCRIPT_STAGE_ORDER.indexOf("unit") && isRecord(value.run)
+      ? parseRunSnapshot(value.run)
+      : undefined;
   return {
     version,
     text,
@@ -364,6 +431,30 @@ function parseVersion(value: unknown, stageIndex: number): PromptScriptVersion |
     ...(stageIndex === SCRIPT_STAGE_ORDER.indexOf("unit") && isRecord(value.materials)
       ? { materials: normalizeUnitMaterials(value.materials) }
       : {}),
+    ...(run ? { run } : {}),
+  };
+}
+
+/**
+ * Reads a stored run snapshot. A snapshot without a model id or timestamp is
+ * unusable and is dropped; optional numbers that fail their contract are
+ * dropped individually so one bad field does not lose the whole record.
+ */
+function parseRunSnapshot(value: Record<string, unknown>): PromptScriptRunSnapshot | undefined {
+  const modelId = value.modelId;
+  const generatedAt = value.generatedAt;
+  if (typeof modelId !== "string" || !modelId.trim()) return undefined;
+  if (typeof generatedAt !== "string" || !generatedAt.trim()) return undefined;
+  return {
+    modelId,
+    ...(isValidUnitDuration(value.durationSeconds)
+      ? { durationSeconds: value.durationSeconds }
+      : {}),
+    ...(value.truncated === true ? { truncated: true } : {}),
+    ...(typeof value.budgetTotal === "number" ? { budgetTotal: value.budgetTotal } : {}),
+    ...(typeof value.contextTokens === "number" ? { contextTokens: value.contextTokens } : {}),
+    ...(typeof value.elapsedMs === "number" ? { elapsedMs: value.elapsedMs } : {}),
+    generatedAt,
   };
 }
 
@@ -392,9 +483,13 @@ export function parseScriptFlow(value: unknown): PromptScriptFlow | null {
 /** Stored settings are kept only when they are usable; the default fills in. */
 function settingsFrom(
   value: unknown,
-): { shotCount?: number; materials?: PromptUnitMaterials } | undefined {
+): { shotCount?: number; materials?: PromptUnitMaterials; durationSeconds?: number } | undefined {
   if (!isRecord(value)) return undefined;
-  const settings: { shotCount?: number; materials?: PromptUnitMaterials } = {};
+  const settings: {
+    shotCount?: number;
+    materials?: PromptUnitMaterials;
+    durationSeconds?: number;
+  } = {};
   const shotCount = value.shotCount;
   if (
     typeof shotCount === "number" &&
@@ -406,6 +501,10 @@ function settingsFrom(
   }
   if (isRecord(value.materials)) {
     settings.materials = normalizeUnitMaterials(value.materials);
+  }
+  // An unusable stored duration is dropped so the default applies on reload.
+  if (isValidUnitDuration(value.durationSeconds)) {
+    settings.durationSeconds = value.durationSeconds;
   }
   return Object.keys(settings).length > 0 ? settings : undefined;
 }

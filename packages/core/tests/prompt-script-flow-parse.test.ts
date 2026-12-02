@@ -94,4 +94,82 @@ describe("parseScriptFlow", () => {
     expect(parseScriptFlow({ versions: { outline: [version()] }, settings: "8" })?.settings)
       .toBeUndefined();
   });
+
+  it("keeps a valid unit run snapshot and drops malformed fields", () => {
+    const parsed = parseScriptFlow({
+      versions: {
+        unit: [
+          {
+            version: 1,
+            text: "u",
+            createdAt: "2026-12-02T00:00:00.000Z",
+            run: {
+              modelId: "m",
+              durationSeconds: 8,
+              truncated: true,
+              budgetTotal: 9000,
+              contextTokens: 32768,
+              elapsedMs: 10,
+              generatedAt: "2026-12-02T00:00:00.000Z",
+              extra: "drop me",
+            },
+          },
+        ],
+      },
+    });
+    expect(parsed?.versions.unit[0].run).toEqual({
+      modelId: "m",
+      durationSeconds: 8,
+      truncated: true,
+      budgetTotal: 9000,
+      contextTokens: 32768,
+      elapsedMs: 10,
+      generatedAt: "2026-12-02T00:00:00.000Z",
+    });
+  });
+
+  it("drops a run snapshot without a model id or outside the unit stage", () => {
+    const withRun = (run: Record<string, unknown>) =>
+      parseScriptFlow({
+        versions: {
+          outline: [
+            {
+              version: 1,
+              text: "o",
+              createdAt: "2026-12-02T00:00:00.000Z",
+              run,
+            },
+          ],
+          unit: [
+            {
+              version: 1,
+              text: "u",
+              createdAt: "2026-12-02T00:00:00.000Z",
+              run,
+            },
+          ],
+        },
+      });
+    const generatedAt = "2026-12-02T00:00:00.000Z";
+    expect(withRun({ modelId: "  ", generatedAt })?.versions.unit[0].run).toBeUndefined();
+    expect(withRun({ modelId: "m", generatedAt: "  " })?.versions.unit[0].run).toBeUndefined();
+    const kept = withRun({ modelId: "m", generatedAt, durationSeconds: 42 });
+    expect(kept?.versions.unit[0].run).toEqual({ modelId: "m", generatedAt });
+    expect(kept?.versions.outline[0].run).toBeUndefined();
+  });
+
+  it("reads a stored unit duration back with the flow and drops a bad one", () => {
+    const kept = parseScriptFlow({
+      versions: { outline: [version()] },
+      settings: { durationSeconds: 12 },
+    });
+    expect(kept?.settings).toEqual({ durationSeconds: 12 });
+    for (const durationSeconds of [0, 16, 8.5, "8", null]) {
+      const parsed = parseScriptFlow({
+        versions: { outline: [version()] },
+        settings: { durationSeconds },
+      });
+      expect(parsed?.settings).toBeUndefined();
+    }
+  });
 });

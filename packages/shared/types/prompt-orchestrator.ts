@@ -227,6 +227,27 @@ export interface PromptScriptVersion {
   basedOn?: Partial<Record<PromptScriptStage, number>>;
   /** Unit stage only: the material branch this version was planned for. */
   materials?: PromptUnitMaterials;
+  /** Unit stage only: what produced this text, kept for audit and re-run. */
+  run?: PromptScriptRunSnapshot;
+}
+
+/**
+ * Observable facts about the generation that produced one unit version. It is
+ * a record of the run, never the model's own narration of it.
+ */
+export interface PromptScriptRunSnapshot {
+  /** Chat or image model config id that wrote the unit text. */
+  modelId: string;
+  /** Target clip length the unit was written for, when the stage declares one. */
+  durationSeconds?: number;
+  /** True when the answer was cut off at the output token limit. */
+  truncated?: boolean;
+  /** Complete-prompt token budget the run planned against. */
+  budgetTotal?: number;
+  /** Context window the run was planned within. */
+  contextTokens?: number;
+  elapsedMs?: number;
+  generatedAt: string;
 }
 
 export interface PromptScriptFlow {
@@ -244,6 +265,8 @@ export interface PromptScriptSettings {
   shotCount?: number;
   /** Material branch for the generation unit, with the state of each slot. */
   materials?: PromptUnitMaterials;
+  /** Target clip length of one unit in whole seconds (1–15). */
+  durationSeconds?: number;
 }
 
 export interface PromptOrchestrationInput {

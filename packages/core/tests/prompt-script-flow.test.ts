@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   createScriptFlow,
   currentScriptVersion,
+  isValidUnitDuration,
   nextScriptStage,
   normalizeScriptShotCount,
   recordScriptStep,
+  scriptFlowDuration,
   scriptFlowShotCount,
+  setScriptFlowDuration,
   setScriptFlowShotCount,
   staleScriptStages,
   type PromptScriptFlow,
@@ -117,5 +120,85 @@ describe("script flow settings", () => {
     const updated = setScriptFlowShotCount(filled, 12);
     expect(updated.versions).toEqual(filled.versions);
     expect(filled.settings).toBeUndefined();
+  });
+});
+
+describe("unit run snapshot", () => {
+  it("stores the unit run snapshot on the version", () => {
+    const flow = {
+      ...createScriptFlow(),
+      versions: {
+        outline: [{ version: 1, text: "o", createdAt: "2026-12-02T00:00:00.000Z" }],
+        script: [
+          { version: 1, text: "s", createdAt: "2026-12-02T00:01:00.000Z", basedOn: { outline: 1 } },
+        ],
+        storyboard: [
+          { version: 1, text: "b", createdAt: "2026-12-02T00:02:00.000Z", basedOn: { script: 1 } },
+        ],
+        unit: [],
+      },
+    };
+    const result = recordScriptStep(flow, {
+      stage: "unit",
+      text: "0-8s wide.",
+      now: new Date("2026-12-02T00:03:00.000Z"),
+      run: {
+        modelId: "model-local",
+        durationSeconds: 8,
+        truncated: false,
+        budgetTotal: 9000,
+        contextTokens: 32768,
+        elapsedMs: 1200,
+        generatedAt: "2026-12-02T00:03:00.000Z",
+      },
+    });
+    expect(result.version.run).toMatchObject({ modelId: "model-local", durationSeconds: 8 });
+  });
+
+  it("ignores a run snapshot passed for a text stage", () => {
+    let flow = fillThrough(["outline"]);
+    flow = recordScriptStep(flow, {
+      stage: "script",
+      text: "script text",
+      run: {
+        modelId: "model-local",
+        durationSeconds: 8,
+        generatedAt: "2026-12-02T00:03:00.000Z",
+      },
+    }).flow;
+    expect(currentScriptVersion(flow, "script")?.run).toBeUndefined();
+  });
+
+  it("accepts only whole seconds from 1 to 15", () => {
+    expect(isValidUnitDuration(1)).toBe(true);
+    expect(isValidUnitDuration(15)).toBe(true);
+    expect(isValidUnitDuration(0)).toBe(false);
+    expect(isValidUnitDuration(16)).toBe(false);
+    expect(isValidUnitDuration(8.5)).toBe(false);
+  });
+});
+
+describe("unit duration setting", () => {
+  it("defaults to eight seconds and keeps a valid setting", () => {
+    expect(scriptFlowDuration(null)).toBe(8);
+    expect(scriptFlowDuration(createScriptFlow())).toBe(8);
+    const flow = setScriptFlowDuration(createScriptFlow(), 12);
+    expect(scriptFlowDuration(flow)).toBe(12);
+    expect(flow.settings).toEqual({ durationSeconds: 12 });
+  });
+
+  it("rejects a duration outside the contract instead of clamping it", () => {
+    for (const seconds of [0, 16, 8.5, Number.NaN]) {
+      expect(() => setScriptFlowDuration(createScriptFlow(), seconds)).toThrow(
+        "Unit duration must be a whole number from 1 to 15 seconds",
+      );
+    }
+  });
+
+  it("keeps the duration when a stage version is appended", () => {
+    const withSetting = setScriptFlowDuration(createScriptFlow(), 5);
+    const result = recordScriptStep(withSetting, { stage: "outline", text: "outline" });
+    expect(scriptFlowDuration(result.flow)).toBe(5);
+    expect(withSetting.versions.outline).toHaveLength(0);
   });
 });

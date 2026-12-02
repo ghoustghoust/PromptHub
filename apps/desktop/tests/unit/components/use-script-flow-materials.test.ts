@@ -2,7 +2,10 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useScriptFlow } from "../../../src/renderer/components/prompt/useScriptFlow";
 
-const saveScriptFlow = vi.fn(async (flow: unknown) => ({ ok: true as const, data: flow }));
+const saveScriptFlow = vi.fn(async (flow: unknown, _flowId?: string) => ({
+  ok: true as const,
+  data: flow,
+}));
 const selectImage = vi.fn(async () => ["C:\\frames\\unit-01.png"]);
 const saveImage = vi.fn(async () => ["stored-unit-01.png"]);
 
@@ -44,6 +47,8 @@ describe("useScriptFlow materials", () => {
       settings?: { materials?: { mode: string } };
     };
     expect(saved.settings?.materials?.mode).toBe("first-last");
+    // The write is scoped to the flow the hook was mounted for, not an implicit default.
+    expect(saveScriptFlow.mock.calls.at(-1)?.[1]).toBe("draft");
   });
 
   it("records the picked image against the slot it was filled for", async () => {

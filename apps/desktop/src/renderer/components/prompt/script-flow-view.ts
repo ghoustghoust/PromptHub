@@ -5,6 +5,7 @@ import {
   staleScriptStages,
   type PromptScriptFlow,
   type PromptScriptStage,
+  type PromptScriptVersion,
 } from "@prompthub/core/prompt-script-flow";
 
 export type ScriptStageStatus = "done" | "next" | "stale" | "empty";
@@ -31,12 +32,10 @@ export function canSaveStage(flow: PromptScriptFlow, stage: PromptScriptStage): 
   return currentScriptVersion(flow, SCRIPT_STAGE_ORDER[index - 1]) !== undefined;
 }
 
-/** Stored versions newest first, shaped for the version picker. */
+/** Stored versions newest first, as full records so the picker can show the run. */
 export function stageVersions(
   flow: PromptScriptFlow,
   stage: PromptScriptStage,
-): Array<{ version: number; text: string }> {
-  return [...flow.versions[stage]]
-    .reverse()
-    .map((item) => ({ version: item.version, text: item.text }));
+): PromptScriptVersion[] {
+  return [...flow.versions[stage]].reverse().map((item) => ({ ...item }));
 }

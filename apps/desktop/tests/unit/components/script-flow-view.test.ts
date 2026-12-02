@@ -32,14 +32,30 @@ describe("script flow view", () => {
     expect(canSaveStage(flow, "unit")).toBe(false);
   });
 
-  it("lists versions newest first with their numbers", () => {
+  it("lists versions newest first with their full record", () => {
     let flow = filled(0);
-    flow = recordScriptStep(flow, { stage: "outline", text: "outline v2" }).flow;
+    flow = recordScriptStep(flow, {
+      stage: "outline",
+      text: "outline v2",
+      now: new Date(Date.UTC(2026, 10, 5)),
+    }).flow;
     expect(stageVersions(flow, "outline")).toEqual([
-      { version: 2, text: "outline v2" },
-      { version: 1, text: "outline text" },
+      { version: 2, text: "outline v2", createdAt: "2026-11-05T00:00:00.000Z" },
+      { version: 1, text: "outline text", createdAt: "2026-11-01T00:00:00.000Z" },
     ]);
     expect(stageVersions(flow, "unit")).toEqual([]);
+  });
+
+  it("keeps the run record a unit version was produced by", () => {
+    const flow = recordScriptStep(filled(2), {
+      stage: "unit",
+      text: "0-8s wide.",
+      now: new Date(Date.UTC(2026, 10, 5)),
+      run: { modelId: "m", durationSeconds: 8, generatedAt: "2026-11-05T00:00:00.000Z" },
+    }).flow;
+    const [unit] = stageVersions(flow, "unit");
+    expect(unit.run?.modelId).toBe("m");
+    expect(unit.basedOn).toEqual({ storyboard: 1 });
   });
 
   it("marks a stage stale when upstream moved on", () => {

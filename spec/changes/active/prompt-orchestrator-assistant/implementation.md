@@ -1535,6 +1535,33 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   根 `typecheck`、桌面 `typecheck:tests` 与 `lint` 通过。`ipc-index` 的 4 例失败与
   改动前基线一致（local-llama 注册时的 electron `app.on` mock 缺失），无新增失败。
 
+#### 5.70 流程 hook 按 flow id 读写、重载与运行版本（2026-12-02）
+
+- **id 归属**：`useScriptFlow(flowId = SCRIPT_FLOW_DRAFT_ID)`，返回值新增 `flowId`。
+  读取、保存、flush、reset 都显式带同一个 id，写库不再依赖主进程缺省值；缺省仍是
+  `draft`，现有工作台无参调用行为不变。
+- **单一读取路径**：挂载、flow id 变化、`reload()`、`resetFlow()` 都走同一个
+  `loadFlow(id)`；删除原“仅首次挂载读取”的 effect。id 变化时先清空 flow、草稿、阶段、
+  阶段状态与设置（镜数、单元时长、素材），再读取新 flow，旧 flow 的版本与设置不会滞留
+  在新 id 下。在飞读取返回时若 id 已变，回复被丢弃。
+- **读失败保护**：读取失败置 `loadFailed` 与结构化错误，防抖写、`flush()`、`saveVersion()`
+  在置位期间都不写库，避免用空内存流程覆盖无法解析的行。`resetFlow()` 删除当前行后
+  清标志并重载；`reload()` 重新读取当前 id。
+- **设置与运行**：`durationSeconds` / `setDurationSeconds` 写入 `settings.durationSeconds`，
+  越界或非整数时长按类型化错误报告而不写入状态。`saveVersion(text?, run?)` 把 `run`
+  交给 `recordScriptStep`（仅单元阶段记录），保存仍带当前 id；
+  `loadVersionToDraft(text)` 只设置草稿，不产生新版本；`loadVersion` 仍只设置本步材料。
+- **版本投影**：`stageVersions` 改为返回完整 `PromptScriptVersion` 副本（含
+  `createdAt`、`basedOn`、`materials`、`run`），顺序仍为最新在前，供版本列表显示运行
+  信息。
+- **边界**：本批只改 hook 与版本投影；会话工作台的 flow id 接入、阶段条与运行信息展示、
+  文案由后续批次完成。
+- **验证**：新增 `use-script-flow-session` 7 例（缺省 draft、id 变化重载、运行快照入库、
+  时长持久化、按需重载、读失败暂停写入、删除后重载）与素材 5 例、版本投影 5 例共 17 例
+  通过；工作台相关 26 例通过（运行字段 5、布局 7、内容范围 3、流式面板 3、回填 4、
+  资源域 4）；根 `typecheck`、桌面 `typecheck:tests` 与改动文件 ESLint 通过。未跑全量
+  unit、生产构建与真实窗口。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

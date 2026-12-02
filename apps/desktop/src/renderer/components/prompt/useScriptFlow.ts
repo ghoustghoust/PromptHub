@@ -6,28 +6,38 @@ import {
   nextScriptStage,
   normalizeScriptShotCount,
   recordScriptStep,
+  scriptFlowDuration,
   scriptFlowMaterials,
   scriptFlowShotCount,
+  setScriptFlowDuration,
   setScriptFlowMaterials,
   setScriptFlowShotCount,
   type PromptScriptFlow,
+  type PromptScriptRunSnapshot,
   type PromptScriptStage,
+  type PromptScriptVersion,
   type PromptUnitMaterialKind,
   type PromptUnitMaterialMode,
   type PromptUnitMaterials,
 } from "@prompthub/core/prompt-script-flow";
+import { SCRIPT_FLOW_DRAFT_ID } from "@prompthub/shared/constants/prompt-script-flow";
 import { stageVersions } from "./script-flow-view";
 
 /** Shot count edits are debounced so holding an arrow key does not write per step. */
 const SHOT_COUNT_PERSIST_MS = 400;
 
 export interface ScriptFlowState {
+  /** Stored flow this state belongs to: the draft row or a session id. */
+  flowId: string;
   /** Upstream material for this run: the selected version or typed text. */
   stepContext: string;
   setStepContext: (text: string) => void;
   /** Shots the storyboard stage must produce for this scene. */
   shotCount: number;
   setShotCount: (count: number) => void;
+  /** Target clip length of one unit, in whole seconds. */
+  durationSeconds: number;
+  setDurationSeconds: (seconds: number) => void;
   /** Material branch the generation unit is planned for, plus its slot state. */
   materials: PromptUnitMaterials;
   missingMaterialCount: number;
@@ -38,32 +48,54 @@ export interface ScriptFlowState {
   flow: PromptScriptFlow | null;
   stage: PromptScriptStage;
   draft: string;
-  versions: Array<{ version: number; text: string }>;
+  versions: PromptScriptVersion[];
   saving: boolean;
   error: string;
+  /**
+   * True when the stored flow could not be read. Autosave stays off while it
+   * is set: an empty in-memory flow must never overwrite an unreadable row.
+   */
+  loadFailed: boolean;
   setStage: (stage: PromptScriptStage) => void;
   setDraft: (text: string) => void;
-  saveVersion: (text?: string) => Promise<void>;
+  loadVersionToDraft: (text: string) => void;
+  saveVersion: (text?: string, run?: PromptScriptRunSnapshot) => Promise<void>;
   loadVersion: (text: string) => void;
+  reload: () => Promise<void>;
+  /** Writes a pending debounced edit now, e.g. before leaving the flow. */
+  flush: () => Promise<void>;
+  /** Deletes the stored flow and starts again from an empty one. */
+  resetFlow: () => Promise<void>;
 }
 
 /**
  * Script stages are stored on their own: a saved version stays available while
- * the workbench prompt keeps being edited for the current step. The scene shot
- * count is a flow setting, so it comes back with the flow after a reload.
+ * the workbench prompt keeps being edited for the current step. The scene
+ * settings (shot count, unit length, materials) are flow settings, so they come
+ * back with the flow after a reload.
+ *
+ * One flow id per hook instance: the draft row by default, a session id in the
+ * session workbench. Every read and write names the same id, so switching the
+ * id never mixes two flows.
  */
-export function useScriptFlow(): ScriptFlowState {
+export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlowState {
   const [flow, setFlow] = useState<PromptScriptFlow | null>(null);
   const [stage, setStage] = useState<PromptScriptStage>("outline");
   const [draft, setDraft] = useState("");
   const [stepContext, setStepContext] = useState("");
   const [shotCount, setShotCountState] = useState(scriptFlowShotCount(null));
+  const [durationSeconds, setDurationState] = useState(scriptFlowDuration(null));
   const [materials, setMaterialsState] = useState<PromptUnitMaterials>(scriptFlowMaterials(null));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const loaded = useRef(false);
   /** Latest flow, so a debounced write never resurrects an older one. */
   const flowRef = useRef<PromptScriptFlow | null>(null);
+  /** Id the in-memory flow belongs to; reads and writes follow it. */
+  const flowIdRef = useRef(flowId);
+  /** Read failures are checked from callbacks, so they also live in a ref. */
+  const loadFailedRef = useRef(false);
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const applyFlow = useCallback((next: PromptScriptFlow) => {
@@ -71,50 +103,101 @@ export function useScriptFlow(): ScriptFlowState {
     setFlow(next);
   }, []);
 
-  const persistSoon = useCallback((next: PromptScriptFlow) => {
-    if (persistTimer.current) clearTimeout(persistTimer.current);
-    persistTimer.current = setTimeout(() => {
-      persistTimer.current = null;
-      void window.api.promptOrchestrator
-        .saveScriptFlow(next)
-        .then((reply) => {
-          if (reply.ok !== true) setError(reply.error.message);
-        })
-        .catch((cause: unknown) => {
-          setError(cause instanceof Error ? cause.message : String(cause));
-        });
-    }, SHOT_COUNT_PERSIST_MS);
+  const describe = useCallback((cause: unknown): string => {
+    return cause instanceof Error ? cause.message : String(cause);
   }, []);
 
-  useEffect(() => {
-    if (loaded.current) return;
-    loaded.current = true;
-    let active = true;
-    void window.api.promptOrchestrator
-      .getScriptFlow()
-      .then((reply) => {
-        if (!active || reply.ok !== true) return;
+  const applySettings = useCallback((next: PromptScriptFlow | null) => {
+    setShotCountState(scriptFlowShotCount(next));
+    setMaterialsState(scriptFlowMaterials(next));
+    setDurationState(scriptFlowDuration(next));
+  }, []);
+
+  const cancelPendingPersist = useCallback(() => {
+    if (!persistTimer.current) return;
+    clearTimeout(persistTimer.current);
+    persistTimer.current = null;
+  }, []);
+
+  /**
+   * The single read path: mount, flow id change, reload and reset all load
+   * through it, so they cannot disagree about what an empty or failed read does.
+   */
+  const loadFlow = useCallback(
+    async (id: string) => {
+      try {
+        const reply = await window.api.promptOrchestrator.getScriptFlow(id);
+        // A newer flow id took over while this read was in flight.
+        if (flowIdRef.current !== id) return;
+        if (reply.ok !== true) {
+          loadFailedRef.current = true;
+          setLoadFailed(true);
+          setError(reply.error.message);
+          return;
+        }
+        loadFailedRef.current = false;
+        setLoadFailed(false);
         flowRef.current = reply.data;
         setFlow(reply.data);
-        if (reply.data) {
-          setShotCountState(scriptFlowShotCount(reply.data));
-          setMaterialsState(scriptFlowMaterials(reply.data));
-          setStage(nextScriptStage(reply.data) ?? "outline");
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : String(cause));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+        applySettings(reply.data);
+        setStage(reply.data ? (nextScriptStage(reply.data) ?? "outline") : "outline");
+      } catch (cause) {
+        if (flowIdRef.current !== id) return;
+        loadFailedRef.current = true;
+        setLoadFailed(true);
+        setError(describe(cause));
+      }
+    },
+    [applySettings, describe],
+  );
+
+  // Mount and flow id changes share one path: clear the previous flow's state,
+  // then read the new one. Without the clear, a slow read would leave the old
+  // flow's versions and settings on screen under the new id.
+  useEffect(() => {
+    if (loaded.current && flowIdRef.current === flowId) return;
+    loaded.current = true;
+    flowIdRef.current = flowId;
+    cancelPendingPersist();
+    loadFailedRef.current = false;
+    setLoadFailed(false);
+    flowRef.current = null;
+    setFlow(null);
+    setDraft("");
+    setError("");
+    setStage("outline");
+    applySettings(null);
+    void loadFlow(flowId);
+  }, [applySettings, cancelPendingPersist, flowId, loadFlow]);
 
   useEffect(
     () => () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     },
     [],
+  );
+
+  const persistSoon = useCallback(
+    (next: PromptScriptFlow) => {
+      // The stored row is unreadable; writing this flow would replace it.
+      if (loadFailedRef.current) return;
+      const id = flowIdRef.current;
+      cancelPendingPersist();
+      persistTimer.current = setTimeout(() => {
+        persistTimer.current = null;
+        // The flow id changed before the debounce fired; this write is stale.
+        if (flowIdRef.current !== id) return;
+        void window.api.promptOrchestrator
+          .saveScriptFlow(next, id)
+          .then((reply) => {
+            if (reply.ok !== true) setError(reply.error.message);
+          })
+          .catch((cause: unknown) => {
+            setError(cause instanceof Error ? cause.message : String(cause));
+          });
+      }, SHOT_COUNT_PERSIST_MS);
+    },
+    [cancelPendingPersist],
   );
 
   const setShotCount = useCallback(
@@ -126,6 +209,24 @@ export function useScriptFlow(): ScriptFlowState {
       persistSoon(updated);
     },
     [applyFlow, persistSoon],
+  );
+
+  /** Writes the unit length; an out-of-range value is reported, not stored. */
+  const setDurationSeconds = useCallback(
+    (seconds: number) => {
+      let updated: PromptScriptFlow;
+      try {
+        updated = setScriptFlowDuration(flowRef.current ?? createScriptFlow(), seconds);
+      } catch (cause) {
+        setError(describe(cause));
+        return;
+      }
+      setError("");
+      setDurationState(scriptFlowDuration(updated));
+      applyFlow(updated);
+      persistSoon(updated);
+    },
+    [applyFlow, describe, persistSoon],
   );
 
   /** Writes the material branch and slot state, keeping versions intact. */
@@ -206,44 +307,90 @@ export function useScriptFlow(): ScriptFlowState {
     [updateSlot],
   );
 
-  const saveVersion = useCallback(async (text?: string) => {
-    setError("");
-    // A pending shot-count write would duplicate this one; the saved flow
-    // already carries the current setting.
-    if (persistTimer.current) {
-      clearTimeout(persistTimer.current);
-      persistTimer.current = null;
-    }
-    try {
-      const current = flowRef.current ?? createScriptFlow();
-      const result = recordScriptStep(current, { stage, text: text ?? draft });
-      setSaving(true);
-      const reply = await window.api.promptOrchestrator.saveScriptFlow(result.flow);
-      if (reply.ok !== true) {
-        setError(reply.error.message);
-        return;
+  const saveVersion = useCallback(
+    async (text?: string, run?: PromptScriptRunSnapshot) => {
+      setError("");
+      // An unreadable stored row must be reloaded or reset before it is replaced.
+      if (loadFailedRef.current) return;
+      // A pending setting write would duplicate this one; the saved flow
+      // already carries the current settings.
+      cancelPendingPersist();
+      try {
+        const current = flowRef.current ?? createScriptFlow();
+        const result = recordScriptStep(current, {
+          stage,
+          text: text ?? draft,
+          ...(run ? { run } : {}),
+        });
+        setSaving(true);
+        const reply = await window.api.promptOrchestrator.saveScriptFlow(
+          result.flow,
+          flowIdRef.current,
+        );
+        if (reply.ok !== true) {
+          setError(reply.error.message);
+          return;
+        }
+        applyFlow(reply.data);
+        applySettings(reply.data);
+        setDraft("");
+      } catch (cause) {
+        setError(describe(cause));
+      } finally {
+        setSaving(false);
       }
-      applyFlow(reply.data);
-      setShotCountState(scriptFlowShotCount(reply.data));
-      setMaterialsState(scriptFlowMaterials(reply.data));
-      setDraft("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setSaving(false);
-    }
-  }, [applyFlow, draft, stage]);
+    },
+    [applyFlow, applySettings, cancelPendingPersist, describe, draft, stage],
+  );
 
   const loadVersion = useCallback((text: string) => {
     // A stage version is context for the next run, not a new instruction.
     setStepContext(text);
   }, []);
 
+  /** Puts a stored version into the editor without writing a new version. */
+  const loadVersionToDraft = useCallback((text: string) => setDraft(text), []);
+
+  const reload = useCallback(() => loadFlow(flowIdRef.current), [loadFlow]);
+
+  const flush = useCallback(async () => {
+    if (!persistTimer.current) return;
+    cancelPendingPersist();
+    const current = flowRef.current;
+    if (!current || loadFailedRef.current) return;
+    try {
+      const reply = await window.api.promptOrchestrator.saveScriptFlow(current, flowIdRef.current);
+      if (reply.ok !== true) setError(reply.error.message);
+    } catch (cause) {
+      setError(describe(cause));
+    }
+  }, [cancelPendingPersist, describe]);
+
+  const resetFlow = useCallback(async () => {
+    setError("");
+    try {
+      const reply = await window.api.promptOrchestrator.deleteScriptFlow(flowIdRef.current);
+      if (reply.ok !== true) {
+        setError(reply.error.message);
+        return;
+      }
+    } catch (cause) {
+      setError(describe(cause));
+      return;
+    }
+    loadFailedRef.current = false;
+    setLoadFailed(false);
+    await loadFlow(flowIdRef.current);
+  }, [describe, loadFlow]);
+
   return {
+    flowId,
     stepContext,
     setStepContext,
     shotCount,
     setShotCount,
+    durationSeconds,
+    setDurationSeconds,
     materials,
     missingMaterialCount: missingUnitMaterialSlots(materials).length,
     setMaterialMode,
@@ -256,9 +403,14 @@ export function useScriptFlow(): ScriptFlowState {
     versions: flow ? stageVersions(flow, stage) : [],
     saving,
     error,
+    loadFailed,
     setStage,
     setDraft,
+    loadVersionToDraft,
     saveVersion,
     loadVersion,
+    reload,
+    flush,
+    resetFlow,
   };
 }

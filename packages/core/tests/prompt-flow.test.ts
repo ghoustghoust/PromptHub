@@ -253,6 +253,46 @@ describe("legacy flow migration", () => {
     expect(migrated?.settings?.unit.durationSeconds).toBe(8);
   });
 
+  it("gives the migrated legacy stages their output contracts as guidance", () => {
+    const migrated = migrateLegacyScriptFlow({
+      versions: {},
+      settings: { shotCount: 8 },
+    });
+    const steps = migrated?.template.steps ?? [];
+    const outline = steps.find((step) => step.id === "outline");
+    const script = steps.find((step) => step.id === "script");
+    const storyboard = steps.find((step) => step.id === "storyboard");
+    const unit = steps.find((step) => step.id === "unit");
+
+    // A migrated flow keeps the quality of the four fixed stages: each text
+    // step still carries the output contract the stage used to send.
+    expect(outline?.guidance).toContain("outline in beats");
+    expect(script?.guidance).toContain("scene heading");
+    expect(storyboard?.guidance).toContain("exactly 8 shots");
+    // The unit builds its contract from the step settings at run time.
+    expect(unit?.guidance).toBeUndefined();
+  });
+
+  it("resolves the legacy storyboard shot count in the shared template", () => {
+    const storyboard = LEGACY_FLOW_TEMPLATE.steps.find(
+      (step) => step.id === "storyboard",
+    );
+    // The stored count wins; the shared template carries the default count for
+    // a legacy row that never set one.
+    expect(storyboard?.guidance).toContain("exactly 6 shots");
+    expect(
+      migrateLegacyScriptFlow({ versions: {} })?.template.steps.find(
+        (step) => step.id === "storyboard",
+      )?.guidance,
+    ).toContain("exactly 6 shots");
+  });
+
+  it("uses neutral step titles a locale can label by id", () => {
+    for (const step of LEGACY_FLOW_TEMPLATE.steps) {
+      expect(step.title).toBe(step.id);
+    }
+  });
+
   it("carries legacy materials onto the unit step", () => {
     const migrated = migrateLegacyScriptFlow({
       versions: { unit: [] },

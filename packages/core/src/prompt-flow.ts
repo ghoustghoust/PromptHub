@@ -22,9 +22,12 @@ import {
   type PromptFlowTemplate,
   type PromptFlowVersion,
   type PromptScriptRunSnapshot,
+  type PromptScriptStage,
   type PromptUnitMaterials,
   type PromptUnitMaterialSlot,
 } from "@prompthub/shared/types";
+import { resolveStageContract } from "./prompt-stage-contract";
+import { DEFAULT_SCRIPT_SHOT_COUNT } from "./prompt-script-flow";
 
 /** Steps the legacy scene settings belong to. */
 const LEGACY_SHOT_COUNT_STEP_ID = "storyboard";
@@ -34,15 +37,51 @@ const LEGACY_UNIT_STEP_ID = "unit";
 const STORED_IMAGE_NAME_MAX_LENGTH = 200;
 
 /**
- * The four stages a legacy session was built from. The template and its steps
- * are frozen, because every migrated flow shares this snapshot.
+ * The output contract a legacy text stage used to send, reused as the step's
+ * guidance so a migrated flow keeps the quality of the fixed four stages. The
+ * step title is neutral (equal to its id) because the UI labels a legacy step by
+ * id in the user's locale.
  */
-function buildLegacyFlowTemplate(): PromptFlowTemplate {
+function legacyStageGuidance(
+  stage: PromptScriptStage,
+  shotCount: number,
+): string {
+  const contract = resolveStageContract(
+    { prompt: "", stage, shotCount },
+    { plainText: true },
+  );
+  return contract?.system ?? "";
+}
+
+/**
+ * The four stages a legacy session was built from. The template and its steps
+ * are frozen, because every migrated flow shares this snapshot. The storyboard
+ * count is part of the guidance, so each count keeps its own frozen snapshot.
+ */
+function buildLegacyFlowTemplate(shotCount: number): PromptFlowTemplate {
   const steps: PromptFlowStep[] = [
-    { id: "outline", title: "大纲", kind: "text", dependsOn: [] },
-    { id: "script", title: "剧本", kind: "text", dependsOn: ["outline"] },
-    { id: "storyboard", title: "分镜", kind: "text", dependsOn: ["script"] },
-    { id: "unit", title: "单元", kind: "unit", dependsOn: ["storyboard"] },
+    {
+      id: "outline",
+      title: "outline",
+      kind: "text",
+      dependsOn: [],
+      guidance: legacyStageGuidance("outline", shotCount),
+    },
+    {
+      id: "script",
+      title: "script",
+      kind: "text",
+      dependsOn: ["outline"],
+      guidance: legacyStageGuidance("script", shotCount),
+    },
+    {
+      id: "storyboard",
+      title: "storyboard",
+      kind: "text",
+      dependsOn: ["script"],
+      guidance: legacyStageGuidance("storyboard", shotCount),
+    },
+    { id: "unit", title: "unit", kind: "unit", dependsOn: ["storyboard"] },
   ];
   for (const step of steps) {
     Object.freeze(step.dependsOn);
@@ -57,9 +96,20 @@ function buildLegacyFlowTemplate(): PromptFlowTemplate {
   });
 }
 
+const legacyTemplates = new Map<number, PromptFlowTemplate>();
+
+/** The frozen legacy template for one storyboard count, built once per count. */
+function legacyFlowTemplate(shotCount: number): PromptFlowTemplate {
+  const existing = legacyTemplates.get(shotCount);
+  if (existing) return existing;
+  const built = buildLegacyFlowTemplate(shotCount);
+  legacyTemplates.set(shotCount, built);
+  return built;
+}
+
 /** Flow template a legacy four-stage session is migrated onto. */
 export const LEGACY_FLOW_TEMPLATE: PromptFlowTemplate =
-  buildLegacyFlowTemplate();
+  legacyFlowTemplate(DEFAULT_SCRIPT_SHOT_COUNT);
 
 export interface RecordPromptFlowStepInput {
   stepId: string;
@@ -676,22 +726,25 @@ export function migrateLegacyScriptFlow(value: unknown): PromptFlow | null {
     return readPromptFlow(value);
   }
   if (!isRecord(value.versions)) return null;
-  const knownStages = new Set(LEGACY_FLOW_TEMPLATE.steps.map((step) => step.id));
+  const settings = legacyFlowSettings(value.settings);
+  const shotCount =
+    settings?.[LEGACY_SHOT_COUNT_STEP_ID]?.shotCount ?? DEFAULT_SCRIPT_SHOT_COUNT;
+  const template = legacyFlowTemplate(shotCount);
+  const knownStages = new Set(template.steps.map((step) => step.id));
   for (const stageId of Object.keys(value.versions)) {
     if (!knownStages.has(stageId)) {
       invalidStoredFlow(`legacy versions names an unknown stage: ${stageId}`);
     }
   }
   const versions: Record<string, PromptFlowVersion[]> = {};
-  for (const step of LEGACY_FLOW_TEMPLATE.steps) {
+  for (const step of template.steps) {
     const stored = value.versions[step.id];
     versions[step.id] =
       stored === undefined ? [] : readVersionList(stored, `legacy step ${step.id}`);
   }
-  const settings = legacyFlowSettings(value.settings);
   return {
     schemaVersion: PROMPT_FLOW_SCHEMA_VERSION,
-    template: LEGACY_FLOW_TEMPLATE,
+    template,
     versions,
     ...(settings === undefined ? {} : { settings }),
   };

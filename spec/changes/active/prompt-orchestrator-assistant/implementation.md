@@ -1786,15 +1786,23 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `packages/core/src/prompt-flow.ts` 是唯一规则层：读路径逐字段校验（版本号、`basedOn`、素材槽、
   运行快照、步骤设置），坏字段带步骤与序号报错，不静默丢版本；写路径 `recordPromptFlowStep`
   拒绝未知步骤和依赖未满足的步骤，`basedOn` 只记仍在运行中的依赖版本，被跳过的依赖不记，
-  重新写入某步会把它移出 `skipped`；`canStartPromptFlowStep` 是唯一启动闸门，卡片显隐与运行入口
-  都问它。
+  重新写入某步会把它移出 `skipped`。启动规则只有 `canStartPromptFlowStep`：写入用它拒绝依赖未
+  满足的版本，卡片阻断列表（`resolveFlowStepBlockers`）的“依赖”一项直接调用它，hook 的 `canRun`
+  返回同一规则；卡片不另写一套依赖判断。
 - **存储与草稿隔离**：沿用 `prompt_script_flow` 表，一行一流程。已保存会话用原始 session id，
   未保存会话用 `session-draft`；编排助手继续用 `draft`，旧 `default` 保留。三者列入
   `RESERVED_FLOW_OWNER_IDS`，会话 id 命中保留值或不符合 `^[A-Za-z0-9_-]{1,128}$` 时直接拒绝，
   会话因此永远读不到、也覆盖不了流程存储自己的行。保存前先读同一行：不可解析或 schema 不支持的
   既有行拒绝覆盖；会话首次保存后 `moveSessionFlow` 在同一事务把 `session-draft` 改名为会话 id，
   目标已有流程时报冲突，不静默遗留草稿。删除仍在同一事务内删会话行与同 id 流程行（5.75 不变）。
-  回滚边界：降级后旧代码读不到 v2 行，界面显示空流程；不迁移、不合并、不删数据。
+  回滚边界：降级后的旧构建把 v2 行读成空 v1 流程，界面显示空流程；旧构建上的任何一次保存都会
+  用空文档覆盖原历史（旧代码不会拒绝，也不会备份）。因此不要在降级构建上编辑流程，回滚前先备份
+  数据库；本构建不迁移、不合并、不删数据。
+- **流程读取失败与显式重置**：读取或解析失败时 `loadFailed` 冻结所有写入（保存、跳过、设置、
+  从模板新建），横幅显示读取失败而不是被抑制；失败时可能没有当前步骤，流程工作区与横幅都会在
+  没有步骤时仍给出“重置流程”。重置是唯一允许删除不可读行的路径：IPC
+  `prompt:session:flow:delete`（原始 session id 或 `null` 草稿）先删该行再重读，普通读取与保存
+  继续拒绝不可读行，避免下一次写入销毁用户历史。
 - **Skill `flow.json` 作者格式**：`{"id", "title", "version", "steps": [{"id", "title", "kind",
   "optional?", "dependsOn", "guidance?"}]}`。`dependsOn` 只能指向更早步骤（第一版线性），
   `parsePromptFlowTemplate` 逐字段校验并抛 `PromptFlowTemplateError`。主进程
@@ -1812,9 +1820,29 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   第一，别的修法都不能让另一个 Skill 的流程可运行），首项即“下一步”；`unit` 步骤沿用 1–15 整秒与
   素材槽，缺素材只拦这一步。制作模式禁用 Skill 切换与安装；流程属于上一个 Skill 时提示并阻断生成。
   完成后可回对话。窄窗下工作区占满宽度，900px 整页无横向滚动由真实窗口断言。
+- **步骤运行归属**：一次步骤运行属于它开始时的流程实例：`flowId`（已保存 session id 或 `null` 草稿）
+  加 `flowEpoch`（`usePromptFlow` 在清空并重读、按模板新建、重置时递增的实例代次）。切换所有者
+  （打开历史、新建会话拿到新 id、草稿归到新会话）、丢弃草稿后按模板重建、以及重置都会立即取消
+  在途运行并清空它显示的文字与统计；迟到的回包按代次丢弃，既不调用完成的保存，也不把流式文字写进
+  新流程的草稿。步骤切换仍在同一实例内按步骤归属丢弃迟到文字。安装 Skill 不重建草稿流程（流程仍
+  属于上一个 Skill 并阻断新的生成），已在运行的那一步只写回它自己所属的流程。回归测试覆盖
+  “开始运行 → 切换会话 → 放行回包 → 新会话没有版本、草稿不被采纳”，以及同一草稿所有者下
+  “丢弃草稿并重建 → 迟到回包不写版本”。
 - **双模式边界**：切换只换整块界面，不重建会话；对话消息、流程草稿与步骤状态各自保留（真实窗口
-  断言 chat → flow → chat 后对话仍在）。打开历史会话读取它自己的流程；没有流程时不预写空行；
-  流程模式在流程消失（会话被删、读取为空）时才退回对话。
+  断言 chat → flow → chat 后对话仍在）。打开历史会话读取它自己的流程；读取未落库前不预写空行，
+  读取中或读取失败时进入制作模式也不会按模板新建（否则空文档会覆盖仍在库里的流程）；制作模式下
+  切换到没有流程但 Skill 有模板的会话时，界面给出“开始流程”动作（`createFromTemplate`），不落在
+  无步骤的死角；流程模式在流程与模板都消失（会话被删、读取为空）时才退回对话。
+- **草稿归属与安装**：草稿流程只在属于当前所选 Skill 时才会随会话首次保存移到新 session id；上一个
+  Skill 的流程（`flowFromOtherSkill`）不会被搬进新 Skill 的会话。安装 Skill 会开始新会话，若草稿流程
+  仍在屏上则沿用同一条“流程属于上一个 Skill”提示并阻断生成，不把旧流程改写成新模板。
+- **失败可见**：生成前的 Skill 准备失败（`prepareForStage` 返回空且会话记录错误）在制作工作区顶部
+  显示“这一步无法开始 + 原因”（七语言），不会让“生成”静默无反应；步骤运行错误仍由卡片按
+  `session-flow-error.ts` 的已知错误码本地化。
+- **与设计的差异（已接受）**：完成步骤折叠成步骤轨的一条（done）状态，而不是右侧摘要卡，点开仍可看
+  该步版本；最后一步完成只显示“回到对话”，不追加单独的完成摘要消息；首次进入制作模式即把模板写成
+  空的 v2 文档（便于保存场景设置与之后的版本），与旧分支“第一次编辑才落库”的口径不同；会话读取
+  流程仍不预写空行。
 - **旧 v1 迁移**：`migrateLegacyScriptFlow` 只在读取边界把旧四阶段行迁成冻结的
   `legacy-four-stage` 模板（`outline` → `script` → `storyboard` → `unit`）：版本链、版本号与
   `basedOn` 键原样保留；`settings.shotCount` 迁到 `storyboard` 步，`durationSeconds` 与
@@ -1837,25 +1865,27 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   为空；改用最后一步依赖 brief 与 moodboard 的模板后，13:04、13:06 与 13:17 三轮均通过，13:17 为
   记录轮。重开后的截图在无焦点窗口里可能落后于 DOM（步骤轨已是恢复后的流程，“对话”页签仍带旧选中
   底色），恢复结论以 DOM 断言与报告状态为准。
-- **验证（本次批次）**：定向 vitest 7 文件 81 例通过（session-flow-workspace、use-prompt-flow、
-  session-flow-template-integration、prompt-session-flow-service、session-flow-template-service、
-  session-flow-i18n、renderer-i18n-smoke）；`session-flow-modes-ui.spec.ts` 与
-  `session-flow-legacy-ui.spec.ts` 4 例通过（1.6 分钟，legacy 41.4 s，modes 24.9 / 11.1 / 20.1 s）；
-  live spec 1 例通过（1.7 分钟，见上）；`pnpm typecheck`、`typecheck:tests`、`pnpm lint`
-  （含文件行数门禁与桌面 ESLint）、桌面 `build`、`pnpm spec:test` 均通过。未跑全量 unit 与
-  release harness。
-- **七语言与文案清理**：`session.mode.*` 3 个键与 `session.flow.*` 69 个键在七语言齐全且占位符一致，
+- **验证（整支 review 修复批次）**：定向 vitest 7 文件 112 例通过（session-flow-workspace、
+  use-prompt-flow、use-prompt-session、use-session-flow-step-run、session-flow-template-integration、
+  prompt-session-flow-service、prompt-session-flow-ipc），相邻流程套件 16 文件 124 例通过；
+  `session-flow-modes-ui.spec.ts` 与 `session-flow-legacy-ui.spec.ts` 4 例通过（1.7 分钟，legacy
+  43.0 s，modes 25.3 / 13.1 / 20.1 s）；live spec 1 例通过（3.4 分钟，见上）；`pnpm typecheck`、
+  `typecheck:tests`、`pnpm lint`（含文件行数门禁与桌面 ESLint）、桌面 `build`、`pnpm spec:test`
+  均通过。未跑全量 unit 与 release harness。
+- **七语言与文案清理**：按叶子键计数，`session.mode.*` 3 个键与 `session.flow.*` 73 个键（合计 76）
+  在七语言齐全且占位符一致（上一版记录的“69 个 flow 键 / 合计 72”已过时，本批新增
+  `session.flow.start`、`startHint`、`startAction` 与 `runFailed` 四个键）；
   `session-flow-i18n.test.ts` 扫描工作台用到的 `t()` 并比对子树与占位符；本批删除已无引用的
   `session.flow.title`、`session.flow.status.*`、`session.flow.stageStatus`、
   `session.flow.blocker.upstream`、`session.flow.unit.run` 与 `unit.runBlocked`，以及会话级
   `session.flowName`、`session.stage`、`session.stageStatus`。完成提示改为“所有必需步骤均已完成，
   版本已保存”，不再暗示被跳过的可选步骤也有正文。
 - **边界（本期未做）**：多模态附件（图片引用、逆推、附件清单、对白参数）与上下文档位属 design
-  第 4、5 节；编排助手流程、生图、视频生成入口的收缩属第 3 期，未做，底层数据保留。未覆盖：
-  安装 Skill 时的“上一个 Skill”提示（`installSkill` 不回报安装的 pack id）；流程行不记录写入它的
-  Skill，新建会话仍可能沿用上一 Skill 的模板；`PromptSessionWorkbench`（1,386 行）拆分；损坏流程行
-  只拒绝读写、没有修复入口；真实运行未触发截断、模型报错与同一步版本递增；窄窗只断言 900px
-  一种宽度。
+  第 4、5 节；编排助手流程、生图、视频生成入口的收缩属第 3 期，未做，底层数据保留。接受的残余：
+  流程行不记录写入它的 Skill，会话被删后草稿里仍可能留着上一个 Skill 的流程模板；安装 Skill 时
+  只按“上一个 Skill 拥有草稿流程”提示，不回报安装的 pack id；`PromptSessionWorkbench`（本批后
+  约 1,4xx 行）拆分仍未做；真实运行未触发截断、模型报错与同一步版本递增；窄窗只断言 900px
+  一种宽度；损坏流程行的重置只有用户显式点击，不自动修复。
 
 ## 验证口径
 

@@ -123,6 +123,20 @@ function canStartStep(flow: PromptFlow, step: PromptFlowStep): boolean {
 }
 
 /**
+ * Materials are copied by value: a version keeps the branch it was planned for
+ * even after the settings it came from are edited in place.
+ */
+function copyUnitMaterials(value: PromptUnitMaterials): PromptUnitMaterials {
+  return {
+    mode: value.mode,
+    ...(value.referenceCount === undefined
+      ? {}
+      : { referenceCount: value.referenceCount }),
+    slots: value.slots.map((slot) => ({ ...slot })),
+  };
+}
+
+/**
  * Records a new version of one step and clears its skipped flag, because a
  * written step is no longer left out. `basedOn` maps every dependency that is
  * still part of the run to the version the text was written against; a skipped
@@ -155,7 +169,7 @@ export function recordPromptFlowStep(
     createdAt: (input.now ?? new Date()).toISOString(),
     ...(step.dependsOn.length > 0 ? { basedOn: upstream } : {}),
     ...(step.kind === "unit" && settings?.materials
-      ? { materials: settings.materials }
+      ? { materials: copyUnitMaterials(settings.materials) }
       : {}),
     ...(step.kind === "unit" && input.run ? { run: input.run } : {}),
   };

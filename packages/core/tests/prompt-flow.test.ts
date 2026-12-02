@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type {
+  PromptFlow,
   PromptScriptRunSnapshot,
   PromptUnitMaterials,
 } from "@prompthub/shared/types";
@@ -126,6 +127,33 @@ describe("prompt flow rules", () => {
     });
     expect(unit.version.materials).toEqual(materials);
     expect(unit.version.run).toEqual(run);
+  });
+
+  it("copies unit materials by value so later edits cannot rewrite history", () => {
+    const source: PromptUnitMaterials = {
+      mode: "references",
+      referenceCount: 1,
+      slots: [{ kind: "reference", index: 1, label: "first.png" }],
+    };
+    let flow: PromptFlow = {
+      ...createPromptFlow(template),
+      settings: { unit: { materials: source } },
+    };
+    flow = recordPromptFlowStep(flow, { stepId: "outline", text: "A" }).flow;
+    flow = skipPromptFlowStep(flow, "draft");
+    const recorded = recordPromptFlowStep(flow, { stepId: "unit", text: "U" });
+
+    // The stored version must keep the materials it was planned for, even when
+    // the settings object it came from is edited in place afterwards.
+    source.slots[0].label = "edited.png";
+    source.slots.push({ kind: "reference", index: 2 });
+
+    expect(recorded.version.materials).toEqual({
+      mode: "references",
+      referenceCount: 1,
+      slots: [{ kind: "reference", index: 1, label: "first.png" }],
+    });
+    expect(recorded.flow.versions.unit[0].materials?.slots).toHaveLength(1);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   type PromptScriptFlow,
   type PromptScriptStage,
   type PromptScriptVersion,
+  type PromptUnitMaterials,
 } from "@prompthub/core/prompt-script-flow";
 
 export type ScriptStageStatus = "done" | "next" | "stale" | "empty";
@@ -32,10 +33,27 @@ export function canSaveStage(flow: PromptScriptFlow, stage: PromptScriptStage): 
   return currentScriptVersion(flow, SCRIPT_STAGE_ORDER[index - 1]) !== undefined;
 }
 
+function copyMaterials(materials: PromptUnitMaterials): PromptUnitMaterials {
+  return { ...materials, slots: materials.slots.map((slot) => ({ ...slot })) };
+}
+
+/**
+ * A version record is handed to the picker, not shared. Its nested records are
+ * copied so a renderer that edits them cannot mutate the flow held in state.
+ */
+function copyVersion(version: PromptScriptVersion): PromptScriptVersion {
+  return {
+    ...version,
+    ...(version.basedOn ? { basedOn: { ...version.basedOn } } : {}),
+    ...(version.materials ? { materials: copyMaterials(version.materials) } : {}),
+    ...(version.run ? { run: { ...version.run } } : {}),
+  };
+}
+
 /** Stored versions newest first, as full records so the picker can show the run. */
 export function stageVersions(
   flow: PromptScriptFlow,
   stage: PromptScriptStage,
 ): PromptScriptVersion[] {
-  return [...flow.versions[stage]].reverse().map((item) => ({ ...item }));
+  return [...flow.versions[stage]].reverse().map(copyVersion);
 }

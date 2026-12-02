@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  PromptScriptFlowError,
   createScriptFlow,
   createUnitMaterials,
   missingUnitMaterialSlots,
@@ -25,6 +26,9 @@ import { stageVersions } from "./script-flow-view";
 
 /** Shot count edits are debounced so holding an arrow key does not write per step. */
 const SHOT_COUNT_PERSIST_MS = 400;
+
+/** Fallback when a write is blocked but no read error text is available. */
+const READ_BLOCKED_MESSAGE = "The script flow could not be read; reload it before saving";
 
 export interface ScriptFlowState {
   /** Stored flow this state belongs to: the draft row or a session id. */
@@ -96,6 +100,8 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
   const flowIdRef = useRef(flowId);
   /** Read failures are checked from callbacks, so they also live in a ref. */
   const loadFailedRef = useRef(false);
+  /** The message of the last failed read, re-surfaced when a write is blocked. */
+  const loadErrorRef = useRef("");
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const applyFlow = useCallback((next: PromptScriptFlow) => {
@@ -104,6 +110,8 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
   }, []);
 
   const describe = useCallback((cause: unknown): string => {
+    // Keep the typed code: callers need to tell a rule failure apart from a crash.
+    if (cause instanceof PromptScriptFlowError) return `${cause.code}: ${cause.message}`;
     return cause instanceof Error ? cause.message : String(cause);
   }, []);
 
@@ -131,12 +139,16 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
         if (flowIdRef.current !== id) return;
         if (reply.ok !== true) {
           loadFailedRef.current = true;
+          loadErrorRef.current = reply.error.message;
           setLoadFailed(true);
           setError(reply.error.message);
           return;
         }
         loadFailedRef.current = false;
+        loadErrorRef.current = "";
         setLoadFailed(false);
+        // A successful read replaces whatever error the failed one left behind.
+        setError("");
         flowRef.current = reply.data;
         setFlow(reply.data);
         applySettings(reply.data);
@@ -144,6 +156,7 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
       } catch (cause) {
         if (flowIdRef.current !== id) return;
         loadFailedRef.current = true;
+        loadErrorRef.current = describe(cause);
         setLoadFailed(true);
         setError(describe(cause));
       }
@@ -160,10 +173,13 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
     flowIdRef.current = flowId;
     cancelPendingPersist();
     loadFailedRef.current = false;
+    loadErrorRef.current = "";
     setLoadFailed(false);
     flowRef.current = null;
     setFlow(null);
     setDraft("");
+    // Step context came from the previous flow's versions; it must not feed the next one.
+    setStepContext("");
     setError("");
     setStage("outline");
     applySettings(null);
@@ -309,12 +325,19 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
 
   const saveVersion = useCallback(
     async (text?: string, run?: PromptScriptRunSnapshot) => {
-      setError("");
       // An unreadable stored row must be reloaded or reset before it is replaced.
-      if (loadFailedRef.current) return;
+      // Keep the read error on screen so a blocked save is not a silent no-op.
+      if (loadFailedRef.current) {
+        setError(loadErrorRef.current || READ_BLOCKED_MESSAGE);
+        return;
+      }
+      setError("");
       // A pending setting write would duplicate this one; the saved flow
       // already carries the current settings.
       cancelPendingPersist();
+      // Capture the id the save is for: a switch while it is in flight must not
+      // let flow A's document become flow B's in-memory state.
+      const id = flowIdRef.current;
       try {
         const current = flowRef.current ?? createScriptFlow();
         const result = recordScriptStep(current, {
@@ -323,10 +346,8 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
           ...(run ? { run } : {}),
         });
         setSaving(true);
-        const reply = await window.api.promptOrchestrator.saveScriptFlow(
-          result.flow,
-          flowIdRef.current,
-        );
+        const reply = await window.api.promptOrchestrator.saveScriptFlow(result.flow, id);
+        if (flowIdRef.current !== id) return;
         if (reply.ok !== true) {
           setError(reply.error.message);
           return;
@@ -335,7 +356,8 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
         applySettings(reply.data);
         setDraft("");
       } catch (cause) {
-        setError(describe(cause));
+        // A trip for a flow id we already left is ignored like a stale reply.
+        if (flowIdRef.current === id) setError(describe(cause));
       } finally {
         setSaving(false);
       }
@@ -351,6 +373,11 @@ export function useScriptFlow(flowId: string = SCRIPT_FLOW_DRAFT_ID): ScriptFlow
   /** Puts a stored version into the editor without writing a new version. */
   const loadVersionToDraft = useCallback((text: string) => setDraft(text), []);
 
+  /**
+   * Re-reads the current flow. The stage is re-derived from the stored flow
+   * (`nextScriptStage`), so a reload is not stage-preserving: a caller that must
+   * keep the user's current stage should restore it after reloading.
+   */
   const reload = useCallback(() => loadFlow(flowIdRef.current), [loadFlow]);
 
   const flush = useCallback(async () => {

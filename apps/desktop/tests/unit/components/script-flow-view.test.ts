@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createScriptFlow, recordScriptStep } from "@prompthub/core/prompt-script-flow";
+import {
+  createScriptFlow,
+  createUnitMaterials,
+  recordScriptStep,
+} from "@prompthub/core/prompt-script-flow";
 import { canSaveStage, scriptStageStatus, stageVersions } from "../../../src/renderer/components/prompt/script-flow-view";
 
 function filled(through: number) {
@@ -56,6 +60,36 @@ describe("script flow view", () => {
     const [unit] = stageVersions(flow, "unit");
     expect(unit.run?.modelId).toBe("m");
     expect(unit.basedOn).toEqual({ storyboard: 1 });
+  });
+
+  it("returns copies that cannot mutate the stored flow", () => {
+    const base = filled(2);
+    const withMaterials = {
+      ...base,
+      settings: { ...base.settings, materials: createUnitMaterials("first-frame") },
+    };
+    const flow = recordScriptStep(withMaterials, {
+      stage: "unit",
+      text: "0-8s wide.",
+      now: new Date(Date.UTC(2026, 10, 5)),
+      run: { modelId: "m", durationSeconds: 8, generatedAt: "2026-11-05T00:00:00.000Z" },
+    }).flow;
+
+    const [unit] = stageVersions(flow, "unit");
+    unit.text = "mutated";
+    unit.basedOn = { storyboard: 99 };
+    if (unit.materials) {
+      unit.materials.mode = "references";
+      unit.materials.slots.push({ kind: "reference", index: 1 });
+    }
+    if (unit.run) unit.run.modelId = "mutated";
+
+    const stored = flow.versions.unit[0];
+    expect(stored.text).toBe("0-8s wide.");
+    expect(stored.basedOn?.storyboard).toBe(1);
+    expect(stored.materials?.mode).toBe("first-frame");
+    expect(stored.materials?.slots).toHaveLength(1);
+    expect(stored.run?.modelId).toBe("m");
   });
 
   it("marks a stage stale when upstream moved on", () => {

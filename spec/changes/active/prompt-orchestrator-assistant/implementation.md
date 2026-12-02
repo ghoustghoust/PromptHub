@@ -1548,19 +1548,30 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   在置位期间都不写库，避免用空内存流程覆盖无法解析的行。`resetFlow()` 删除当前行后
   清标志并重载；`reload()` 重新读取当前 id。
 - **设置与运行**：`durationSeconds` / `setDurationSeconds` 写入 `settings.durationSeconds`，
-  越界或非整数时长按类型化错误报告而不写入状态。`saveVersion(text?, run?)` 把 `run`
+  越界或非整数时长按类型化错误报告而不写入状态，`error` 保留错误码（`SCRIPT_DURATION_INVALID`）
+  以便界面区分规则失败与异常。`saveVersion(text?, run?)` 把 `run`
   交给 `recordScriptStep`（仅单元阶段记录），保存仍带当前 id；
   `loadVersionToDraft(text)` 只设置草稿，不产生新版本；`loadVersion` 仍只设置本步材料。
 - **版本投影**：`stageVersions` 改为返回完整 `PromptScriptVersion` 副本（含
   `createdAt`、`basedOn`、`materials`、`run`），顺序仍为最新在前，供版本列表显示运行
-  信息。
+  信息；嵌套的 `basedOn`、`materials`（含 slots）、`run` 一并复制，调用方修改返回值不会
+  改动状态里的流程。
 - **边界**：本批只改 hook 与版本投影；会话工作台的 flow id 接入、阶段条与运行信息展示、
   文案由后续批次完成。
-- **验证**：新增 `use-script-flow-session` 7 例（缺省 draft、id 变化重载、运行快照入库、
-  时长持久化、按需重载、读失败暂停写入、删除后重载）与素材 5 例、版本投影 5 例共 17 例
-  通过；工作台相关 26 例通过（运行字段 5、布局 7、内容范围 3、流式面板 3、回填 4、
-  资源域 4）；根 `typecheck`、桌面 `typecheck:tests`、根 `lint`（文件行数 + 桌面 ESLint）
-  通过。未跑全量 unit、生产构建与真实窗口。
+- **评审修复（2026-12-02）**：
+  - `saveVersion` 在发起前固定 `flowIdRef.current`，保存返回后若 id 已变则丢弃该回复，
+    A 流程的文档不会变成 B 流程的内存状态。
+  - 读取成功会清空 `error`（并清空记录的读取错误），成功重载后不再残留旧的损坏提示。
+  - flow id 变化时同时清空 `stepContext`，上一步的材料不会喂给下一个流程。
+  - `loadFailed` 期间 `saveVersion()` 不做静默返回，而是重新显示读取错误（无文本时用明确
+    的“先重载再保存”提示），让按钮看起来是被读错误挡住而不是无反应。
+  - `reload()` 注明会按存储流程重新推导阶段（`nextScriptStage`），不保证保留用户当前阶段。
+- **验证**：新增 `use-script-flow-session` 12 例（缺省 draft、id 变化重载并清空 stepContext、
+  运行快照入库、时长持久化、类型化时长整数越界/小数拒绝、按需重载清错、读失败暂停写入并
+  保留错误、flush 冻结、id 变化丢弃在飞读取、id 变化丢弃在飞保存、删除后重载）与素材 5 例、
+  版本投影 6 例（含副本不可变）共 23 例通过；工作台相关 26 例通过（运行字段 5、布局 7、
+  内容范围 3、流式面板 3、回填 4、资源域 4）；根 `typecheck`、桌面 `typecheck:tests`、
+  根 `lint`（文件行数 + 桌面 ESLint）通过。未跑全量 unit、生产构建与真实窗口。
 
 ## 验证口径
 

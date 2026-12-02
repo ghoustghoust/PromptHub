@@ -1467,19 +1467,26 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `modelId`、`durationSeconds`、`truncated`、`budgetTotal`、`contextTokens`、`elapsedMs`、
   `generatedAt`。`PromptScriptSettings.durationSeconds?: number` 记录整条流程的单元时长。
 - **只存 unit**：`recordScriptStep` 接受 `run`，但只有 `stage === "unit"` 才写入版本；文本阶段
-  传入 `run` 会被忽略。写入时逐字段拷贝，未提供的可选数值保持缺失而不是变成 `0`。
-- **解析**：`parseScriptFlow` 只对 unit 版本保留 `run`；缺 `modelId` 或 `generatedAt` 的整条快照
-  丢弃，可选数值逐字段按契约校验（如 `durationSeconds` 不在 1–15 整秒即丢该字段），单字段坏值
-  不牵连整条记录。其余阶段即便存储里有 `run` 也不会读回。
+  传入 `run` 既不校验也不写入。
+- **写入严格**：写路径与读路径共用同一个快照校验/拷贝函数，快照不合法时抛
+  `PromptScriptFlowError`（`SCRIPT_RUN_SNAPSHOT_INVALID`），不会把坏值落库。规则：
+  `modelId`/`generatedAt` 必须是非空字符串（按去空白后的值判断，并去空白存储）；
+  `durationSeconds` 只接受 1–15 整秒；`truncated` 只接受布尔；`budgetTotal`/`contextTokens`/
+  `elapsedMs` 必须是有限非负数。未提供的可选字段保持缺失，`truncated: false` 同样不落库。
+- **读取丢弃**：读路径沿用旧策略——`modelId` 或 `generatedAt` 不可用时整条快照丢弃，可选字段
+  坏值只丢该字段（如 `durationSeconds: 42`），其余字段保留；身份字符串读回时同样去空白。
+  写入严格与读取丢弃的差别只在问题的处理方式，字段规则同源，因此写进去的快照能被原样读回
+  （单测用 JSON 往返 + `toEqual` 固定省略字段）。其余阶段即便存储里有 `run` 也不会读回。
 - **时长规则**：`MIN_UNIT_DURATION_SECONDS = 1`、`MAX_UNIT_DURATION_SECONDS = 15`、
-  `isValidUnitDuration` 要求整秒且在区间内；`scriptFlowDuration` 缺失或非法时回落 8 秒；
-  `setScriptFlowDuration` 对非法值抛错而不夹紧，因为单元文本是按声明的时长写的。
-  `settingsFrom` 只在时长合法时保留，重新加载不会复活坏值。
+  `DEFAULT_UNIT_DURATION_SECONDS = 8`；`isValidUnitDuration` 要求整秒且在区间内；
+  `scriptFlowDuration` 缺失或非法时回落到 `DEFAULT_UNIT_DURATION_SECONDS`；`setScriptFlowDuration`
+  对非法值抛 `PromptScriptFlowError`（`SCRIPT_DURATION_INVALID`）而不夹紧，因为单元文本是按声明的
+  时长写的。`settingsFrom` 只在时长合法时保留，重新加载不会复活坏值。
 - **边界**：本批只做共享契约与 core 解析，渲染端入口、运行快照的写入时机与时长控件由后续批次接入；
   `RecordScriptStepInput.now` 与 `basedOn`/`materials` 行为未改动。
-- **验证**：core 流程 16 例与解析 10 例、素材 11 例通过（新增运行快照、非 unit 阶段忽略、
-  时长区间与设置、坏快照/坏时长丢弃）；根 `typecheck` 与桌面 `typecheck:tests` 通过。
-  未跑全量 unit 与生产构建；`packages/*` 无 ESLint 配置，改动文件不适用 ESLint。
+- **验证**：core 流程 19 例与解析 11 例、素材 11 例通过（新增运行快照、非 unit 阶段忽略、
+  时长区间与设置、写边界拒收坏快照、坏快照/坏时长丢弃、JSON 往返一致）；根 `typecheck` 与桌面
+  `typecheck:tests` 通过。未跑全量 unit 与生产构建；`packages/*` 无 ESLint 配置，改动文件不适用 ESLint。
 
 ## 验证口径
 

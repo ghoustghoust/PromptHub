@@ -1515,20 +1515,23 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **通道**：新增 `PROMPT_SESSION_CHAT_CANCEL`（`prompt:session:chat:cancel`），负载就是
   运行 id 字符串；空串或非字符串在主进程被拒，返回结构化错误而不是抛异常。预加载暴露
   `promptSession.cancel(runId)`。
-- **运行注册**：主进程按 `runId` 为每次聊天建 `AbortController`，取消时只中断该运行；
-  未知 `runId` 为空操作，不影响其他运行。运行结束（成功、失败或取消）都删除注册项，
-  同一 id 的下一次运行拿到新控制器。
+- **运行注册**：主进程按 `runId` 为每次聊天建 `AbortController`，取消时只中断该运行。
+  运行 id 在在飞运行之间必须唯一，复用的 id 会覆盖前一个注册项。运行结束（成功、失败
+  或取消）都删除注册项，同一 id 的下一次运行拿到新控制器。
 - **信号透传**：`sendSessionChat(request, onEvent?, signal?)` 把信号写入
   `OpenAiCompatiblePromptLlm` 配置，缓冲与流式请求都会中断。没有 `runId` 的运行不建
   控制器，也不传信号。
 - **回复契约**：`PromptSessionChatReply.canceled?: boolean`。被取消的运行返回
   `{ content: "", canceled: true }`，其余失败仍走结构化错误，渲染端因此能区分用户
-  取消与真实故障。
+  取消与真实故障。取消通道如实回复是否真的中断了运行：命中在飞运行时
+  `{ canceled: true }`，未知或已结束的 `runId` 返回 `{ canceled: false }` 且不影响
+  其他运行。
 - **边界**：本批只做通道、信号与主进程注册表；停止按钮、hook 状态与流事件展示由后续
   批次接入，流事件格式与已完成回复不变。
-- **验证**：桌面取消用例 5 例（取消对应运行并返回取消结果、未知 `runId` 不影响其他
-  运行、空与非字符串 `runId` 结构化报错、结束后同 id 重开新控制器、无 `runId` 不传
-  信号）与通道/预加载 mock 断言 2 例通过；既有会话 hook、组件与 DB 47 例通过；
+- **验证**：桌面取消用例 6 例（取消对应运行并返回取消结果、未知 `runId` 如实回复未中断
+  且不影响其他运行、空与非字符串 `runId` 结构化报错、结束后同 id 重开新控制器、无
+  `runId` 不传信号、已注册运行非中断失败返回结构化错误且无 `canceled` 标记）与
+  通道/预加载 mock 断言 2 例通过；既有会话 hook、组件与 DB 47 例通过；
   根 `typecheck`、桌面 `typecheck:tests` 与 `lint` 通过。`ipc-index` 的 4 例失败与
   改动前基线一致（local-llama 注册时的 electron `app.on` mock 缺失），无新增失败。
 

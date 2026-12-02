@@ -4833,7 +4833,6 @@
       "flow": "Produktion"
     },
     "flow": {
-      "title": "Einzelunit-Flow",
       "steps": "Ablaufschritte",
       "step": {
         "done": "Fertig",
@@ -4857,13 +4856,6 @@
         "storyboard": "Storyboard",
         "unit": "Einheit"
       },
-      "status": {
-        "done": "Fertig",
-        "next": "Weiter",
-        "stale": "Vorstufe aktualisiert",
-        "empty": "Nicht begonnen"
-      },
-      "stageStatus": "{{stage}} — {{status}}",
       "generate": "Generieren",
       "rewrite": "Umschreiben",
       "save": "Entwurf speichern",
@@ -4876,7 +4868,6 @@
         "model": "Wähle ein Textmodell.",
         "skill": "Wähle einen Skill.",
         "skillOwnerMismatch": "Dieser Ablauf gehört zum vorherigen Skill. Kehre vor dem Generieren zu diesem Skill zurück oder starte eine neue Sitzung mit dem aktuellen Skill.",
-        "upstream": "Die vorherige Stufe hat noch keinen Text.",
         "duration": "Die Unit-Länge muss eine ganze Zahl von 1 bis 15 Sekunden sein.",
         "materials": "Unit-Materialien fehlen",
         "materialsMissing": "Unit-Material fehlt: {{slots}}"
@@ -4923,9 +4914,7 @@
         "fill": "Füllen",
         "clear": "Leeren",
         "missing": "Fehlt",
-        "provided": "Bereit",
-        "run": "Einheit generieren",
-        "runBlocked": "Schließe zuerst die Unit-Einrichtung ab: {{reason}}"
+        "provided": "Bereit"
       }
     },
     "flowName": "Skript → Storyboard → Einheit",

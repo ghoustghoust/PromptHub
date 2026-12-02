@@ -4833,7 +4833,6 @@
       "flow": "製作"
     },
     "flow": {
-      "title": "單單元流程",
       "steps": "流程步驟",
       "step": {
         "done": "已完成",
@@ -4857,13 +4856,6 @@
         "storyboard": "分鏡",
         "unit": "單元"
       },
-      "status": {
-        "done": "已完成",
-        "next": "下一步",
-        "stale": "上游已更新",
-        "empty": "未開始"
-      },
-      "stageStatus": "{{stage}} — {{status}}",
       "generate": "生成",
       "rewrite": "改寫",
       "save": "儲存草稿",
@@ -4876,7 +4868,6 @@
         "model": "未選擇模型。",
         "skill": "未選擇 Skill。",
         "skillOwnerMismatch": "目前流程屬於上一個 Skill。請切回該 Skill 後再生成，或以目前 Skill 開新會話。",
-        "upstream": "缺少上游階段內容。",
         "duration": "單元時長需為 1–15 的整數秒。",
         "materials": "單元素材未補齊",
         "materialsMissing": "單元素材未補齊：{{slots}}"
@@ -4923,9 +4914,7 @@
         "fill": "回填",
         "clear": "清除",
         "missing": "缺少",
-        "provided": "已就緒",
-        "run": "生成單元",
-        "runBlocked": "請先補齊單元設定：{{reason}}"
+        "provided": "已就緒"
       }
     },
     "flowName": "劇本 → 分鏡 → 生成單元",

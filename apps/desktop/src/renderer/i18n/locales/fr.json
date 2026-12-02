@@ -4834,7 +4834,6 @@
       "flow": "Production"
     },
     "flow": {
-      "title": "Flux d'unité unique",
       "steps": "Étapes du flux",
       "step": {
         "done": "Terminé",
@@ -4858,13 +4857,6 @@
         "storyboard": "Storyboard",
         "unit": "Unité"
       },
-      "status": {
-        "done": "Terminé",
-        "next": "Suivant",
-        "stale": "Amont mis à jour",
-        "empty": "Non commencé"
-      },
-      "stageStatus": "{{stage}} — {{status}}",
       "generate": "Générer",
       "rewrite": "Réécrire",
       "save": "Enregistrer le brouillon",
@@ -4877,7 +4869,6 @@
         "model": "Choisissez un modèle de texte.",
         "skill": "Choisissez un Skill.",
         "skillOwnerMismatch": "Ce flux appartient au Skill précédent. Revenez à ce Skill avant de générer, ou démarrez une nouvelle session avec celui-ci.",
-        "upstream": "L'étape en amont n'a pas encore de texte.",
         "duration": "La durée de l'unité doit être un nombre entier de 1 à 15 secondes.",
         "materials": "Les ressources de l'unité sont incomplètes",
         "materialsMissing": "Matériaux de l'unité manquants : {{slots}}"
@@ -4924,9 +4915,7 @@
         "fill": "Renseigner",
         "clear": "Effacer",
         "missing": "Manquant",
-        "provided": "Prêt",
-        "run": "Générer l'unité",
-        "runBlocked": "Complétez d'abord la configuration de l'unité : {{reason}}"
+        "provided": "Prêt"
       }
     },
     "flowName": "Scénario → storyboard → unité",

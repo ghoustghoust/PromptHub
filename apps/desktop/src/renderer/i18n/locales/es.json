@@ -4833,7 +4833,6 @@
       "flow": "Producción"
     },
     "flow": {
-      "title": "Flujo de unidad única",
       "steps": "Pasos del flujo",
       "step": {
         "done": "Hecho",
@@ -4857,13 +4856,6 @@
         "storyboard": "Storyboard",
         "unit": "Unidad"
       },
-      "status": {
-        "done": "Hecho",
-        "next": "Siguiente",
-        "stale": "Origen actualizado",
-        "empty": "Sin empezar"
-      },
-      "stageStatus": "{{stage}} — {{status}}",
       "generate": "Generar",
       "rewrite": "Reescribir",
       "save": "Guardar borrador",
@@ -4876,7 +4868,6 @@
         "model": "Elige un modelo de texto.",
         "skill": "Elige un Skill.",
         "skillOwnerMismatch": "Este flujo pertenece al Skill anterior. Vuelve a ese Skill antes de generar o inicia una sesión nueva con este.",
-        "upstream": "La etapa anterior aún no tiene texto.",
         "duration": "La duración de la unidad debe ser un número entero de 1 a 15 segundos.",
         "materials": "Faltan materiales de la unidad",
         "materialsMissing": "Faltan materiales de la unidad: {{slots}}"
@@ -4923,9 +4914,7 @@
         "fill": "Rellenar",
         "clear": "Borrar",
         "missing": "Falta",
-        "provided": "Listo",
-        "run": "Generar unidad",
-        "runBlocked": "Completa primero la configuración de la unidad: {{reason}}"
+        "provided": "Listo"
       }
     },
     "flowName": "Guion → storyboard → unidad",

@@ -4833,7 +4833,6 @@
       "flow": "制作"
     },
     "flow": {
-      "title": "単一ユニットのフロー",
       "steps": "フローステップ",
       "step": {
         "done": "完了",
@@ -4857,13 +4856,6 @@
         "storyboard": "絵コンテ",
         "unit": "ユニット"
       },
-      "status": {
-        "done": "完了",
-        "next": "次へ",
-        "stale": "上流が更新済み",
-        "empty": "未開始"
-      },
-      "stageStatus": "{{stage}} — {{status}}",
       "generate": "生成",
       "rewrite": "書き換え",
       "save": "下書きを保存",
@@ -4876,7 +4868,6 @@
         "model": "テキストモデルを選択してください。",
         "skill": "スキルを選択してください。",
         "skillOwnerMismatch": "このフローは前の Skill のものです。その Skill に戻ってから生成するか、現在の Skill で新しいセッションを開始してください。",
-        "upstream": "上流ステージのテキストがありません。",
         "duration": "ユニットの長さは 1〜15 の整数秒にしてください。",
         "materials": "ユニット素材が不足しています",
         "materialsMissing": "ユニット素材が不足しています: {{slots}}"
@@ -4923,9 +4914,7 @@
         "fill": "補完",
         "clear": "クリア",
         "missing": "不足",
-        "provided": "準備完了",
-        "run": "ユニットを生成",
-        "runBlocked": "先にユニット設定を完了してください：{{reason}}"
+        "provided": "準備完了"
       }
     },
     "flowName": "脚本 → 絵コンテ → 生成ユニット",

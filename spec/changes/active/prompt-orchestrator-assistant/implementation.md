@@ -1864,7 +1864,9 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `window`），改为经渲染进程停止；12:44 用旧模板（最后一步只依赖被跳过的 moodboard）通过，`basedOn`
   为空；改用最后一步依赖 brief 与 moodboard 的模板后，13:04、13:06 与 13:17 三轮均通过，13:17 为
   记录轮。重开后的截图在无焦点窗口里可能落后于 DOM（步骤轨已是恢复后的流程，“对话”页签仍带旧选中
-  底色），恢复结论以 DOM 断言与报告状态为准。
+  底色），恢复结论以 DOM 断言与报告状态为准。整支 review 修复后另跑一轮（13:58）：brief 第 1 版
+  67 字 / 52.6 s，prompts 第 1 版 427 字 / 77.7 s，`basedOn` 为 `{brief: 1}`、上游 74 字，总耗时
+  187.1 s，重开恢复 1 / 1 版本；报告在 `outputs/session-dual-mode-2026-12-02T13-58-36-656Z/`。
 - **验证（整支 review 修复批次）**：定向 vitest 7 文件 112 例通过（session-flow-workspace、
   use-prompt-flow、use-prompt-session、use-session-flow-step-run、session-flow-template-integration、
   prompt-session-flow-service、prompt-session-flow-ipc），相邻流程套件 16 文件 124 例通过；

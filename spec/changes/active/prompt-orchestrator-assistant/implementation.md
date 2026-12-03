@@ -1969,8 +1969,9 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `t()` 键（含 `session.flow.blocker.*`、`session.flow.unit.mode.*` 等模板键的展开表），要求七个
   locale（en / zh / zh-TW / ja / fr / de / es）全部存在且非空；再比对 `session.flow` 子树在七个
   locale 中没有缺键或多键；再逐键比对 `{{}}` 占位符集合一致。新增的绑定、冲突、attach 被拒提示与
-  多 unit 文案都经由这套检查覆盖，不靠人工扫 JSON。本轮复跑 flow 相关 component 单测 8 文件 117 例、
-  会话组件全集 18 文件 183 例与 `packages/core` 流程单测 5 文件 78 例均通过。
+  多 unit 文案都经由这套检查覆盖，不靠人工扫 JSON。复核收口前一轮复跑 flow 相关 component 单测
+  8 文件 117 例、会话组件全集 18 文件 183 例与 `packages/core` 流程单测 5 文件 78 例均通过；
+  收口后的最新数字以上一段 14 / 2 / 2 文件为准。
 - **复核修复（2026-12-03）**：按最终复核意见收口三处行为与四处文档。绑定被拒绝时不再重放暂存编辑：
   只有绑定成功才重放，失败即丢弃并保留冲突提示，原流程不变（hook 单测新增一例，断言拒绝后无
   `saveFlow`、`skipped` 未写入、`errorCode` 仍为归属冲突）。新会话保存后 attach 因 owner 不一致被

@@ -1895,13 +1895,14 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 面板，并交付小说改短剧、生图提示词、双 unit 三个真实模板与作者文档。实施计划见
 `session-dual-mode-phase2-plan.md`；本节只记录最终契约、真实验收证据与边界。
 
-- **`ownerSkillId` 契约**：`PromptFlow` 增加可选 `ownerSkillId: string`，是 v2 文档的可选字段，
+- **`ownerSkillId` 契约**：`PromptFlow` 增加可选 `ownerSkillId?: string`，是 v2 文档的可选字段，
   没有表结构或 schema 变更。`createPromptFlow(template, ownerSkillId?)` 在创建时写入当前 Skill id；
   没有 owner 时省略字段，不序列化 `null` 或空串。`readPromptFlow` 允许缺失继续可读，但 owner
   一旦存在就必须是 `trim()` 后非空字符串，否则整份文档被拒绝并带字段报错，不静默丢归属。
   `bindPromptFlowOwner(flow, skillId)` 是唯一写入口，空白 id 抛错，写入后不动其它字段。
   `flowNeedsOwnerBinding(flow)` 为真当且仅当模板 id 不是 `legacy-four-stage` 且 owner 缺失；
-  旧四阶段保持豁免，因为它的方法说明随行迁移，不依赖某个 Skill。
+  旧四阶段保持豁免，因为它的方法说明随行迁移，不依赖某个 Skill。已存的流程行不回填、不迁移，
+  也没有猜测式归属：升级后它们保持未绑定，直到用户显式绑定或从模板重新创建。
 - **保留模板 id**：`legacy-four-stage` 同时是作者 `flow.json` 的保留 id，`parsePromptFlowTemplate`
   拒绝作者声明它，否则新模板会继承旧版的 owner 豁免；已存旧行读取仍接受该 id 并继续豁免。
 - **绑定阻断与冲突**：无 owner 的非旧版流程在步骤卡阻断列表首位出现 `skillOwnerMissing`，生成禁用，
@@ -1926,13 +1927,15 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `docs/skills/flow-json.md` 记录文件位置、1–30 步、唯一 id、线性 `dependsOn`、`optional`、`kind`、
   unit 设置与多 unit 隔离、`guidance`、模板快照、owner 与绑定、保留 id、排错与三个示例；示例与
   fixture 的 `flow.json` 由单测逐字段比对，文档与 fixture 不能漂移。
-- **真实小说改短剧验收**：本地 NInfer（`j27b`，`127.0.0.1:8080`，KV pool 11264）冷启动 117.0 s
-  （6.8 GB 模型装载），用 `novel-to-script` 模板跑完四步：对话 19 字 / 32.9 s 取得会话 owner；
+- **真实小说改短剧验收**：本地 NInfer（`j27b`，`127.0.0.1:8080`，KV pool 11264）冷启动 117.0 s，
+  用 `novel-to-script` 模板跑完四步：对话 19 字 / 32.9 s 取得会话 owner；
   章节按作者原文保存 1,700 字（第 1 版，无模型调用、无 `basedOn`、无运行快照）；节拍第 1 版 2,049 字 /
   27.4 s、上游 1,709 字；场景第 1 版 2,011 字 / 13.2 s、上游 2,056 字；对白第 1 版 1,576 字 / 20.3 s、
-  上游 2,019 字。`basedOn` 依次为 `{chapter:1}`、`{beats:1}`、`{scenes:1}`，三步都没有截断标记，
-  文本步骤不写运行快照（只有 unit 步骤记录）；四步状态 done，整轮 228.3 s（Playwright 4.1 分钟）。
-  关闭重开后四步仍为 done、版本号均为 1、章节正文与保存时逐字一致、三步正文长度与 `basedOn` 一致、
+  上游 2,019 字。三步 `basedOn` 的键依次为 `chapter`、`beats`、`scenes`（live spec 与该报告只断言键集合
+  与重开一致性，`basedOn` 的值是对应上游版本号，第 1 轮均为 1 但未单独断言），截断标记只在该步可见的
+  步骤卡内计数、三步都没有出现，文本步骤不写运行快照（只有 unit 步骤记录）；四步状态 done，整轮
+  228.3 s（Playwright 4.1 分钟）。
+  关闭重开后四步仍为 done、版本号均为 1、章节正文与保存时逐字一致、三步正文长度与 `basedOn` 键集合一致、
   owner 仍是安装的 Skill id（`versionsMatch` 与 `chaptersMatch` 均为真）。报告与截图在
   `outputs/session-phase2-<stamp>/`（忽略目录、不入库），只记步骤、版本号、字数与耗时，不记正文。
 - **多 unit 验收边界**：两个 unit 的独立设置与版本隔离由真实窗口模板 e2e 覆盖：unit A 6 s / 4 镜 /
@@ -1947,10 +1950,18 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   15.2 s、`basedOn` 为 `{brief:1}`、上游 74 字，跳过与版本在重开后一致，整轮 189.5 s，与 5.76 记录
   同量级）；`pnpm typecheck`、`typecheck:tests`、桌面 `build`、`pnpm lint`（含文件行数门禁与桌面
   ESLint）、`pnpm spec:test` 均通过。未跑全量 unit 与 release harness。
+- **本地化对齐证据**：`session-flow-i18n.test.ts` 3 例通过——扫描工作台 16 个文件里用到的全部
+  `t()` 键（含 `session.flow.blocker.*`、`session.flow.unit.mode.*` 等模板键的展开表），要求七个
+  locale（en / zh / zh-TW / ja / fr / de / es）全部存在且非空；再比对 `session.flow` 子树在七个
+  locale 中没有缺键或多键；再逐键比对 `{{}}` 占位符集合一致。新增的绑定、冲突与多 unit 文案都经由
+  这套检查覆盖，不靠人工扫 JSON。本轮复跑 flow 相关 component 单测 8 文件 117 例、会话组件全集
+  18 文件 183 例与 `packages/core` 流程单测 5 文件 78 例均通过。
 - **尝试记录（live 口径）**：首次运行把无依赖章节版本的 `basedOn` 断言为 `{}`，实际 core 只在步骤有
   依赖时才写该字段（无依赖省略），改为“空映射或缺失都接受”；第二次误以为文本步骤会保存运行快照，
   实际只有 `unit` 步骤按 5.67 写 `run`，断言改为“文本步骤不写运行快照”，并把截断标记与字数改为
-  从界面与版本读取；修正后 01:42 一轮通过，两次失败都停留在章节/节拍，未产生错误数据。
+  从界面与版本读取；修正后 01:42 一轮通过，两次失败都停留在章节/节拍，未产生错误数据。复核后把
+  截断标记的计数范围收窄到当前可见的步骤卡（`session-flow-step-card` 内），避免整页计数混入其它
+  界面元素。
 - **边界（本期未做）**：多模态附件（图片引用、逆推、附件清单、对白参数）、上下文档位与编排助手收缩
   仍属 design 第 4、5、3 节，未做；三个模板都不含图片附件，流程步骤不能挂图；没有可视化模板编辑器，
   模板仍是 Skill 目录里的数据文件；客户端仍不校验 `unit` 步骤的真实视频产物，只校验计划与文本。

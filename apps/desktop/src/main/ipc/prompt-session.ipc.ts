@@ -47,6 +47,7 @@ import {
   getSessionFlow,
   moveSessionFlow,
   saveSessionFlow,
+  transferSessionFlowOwner,
 } from "../services/prompt-session-flow-service";
 import { readSessionFlowTemplate } from "../services/session-flow-template-service";
 
@@ -195,6 +196,25 @@ function sessionFlowBindOf(input: unknown): { id: string | null; skillId: string
     throw new Error("skillId is required");
   }
   return { id: sessionFlowIdOf(value.id), skillId: value.skillId.trim() };
+}
+
+function sessionFlowTransferOf(input: unknown): {
+  id: string | null;
+  skillId: string;
+  expectedOwnerSkillId?: string;
+} {
+  const base = sessionFlowBindOf(input);
+  const value = input as { expectedOwnerSkillId?: unknown };
+  if (value.expectedOwnerSkillId === undefined || value.expectedOwnerSkillId === null) {
+    return base;
+  }
+  if (
+    typeof value.expectedOwnerSkillId !== "string" ||
+    !value.expectedOwnerSkillId.trim()
+  ) {
+    throw new Error("expectedOwnerSkillId must be a non-empty string");
+  }
+  return { ...base, expectedOwnerSkillId: value.expectedOwnerSkillId.trim() };
 }
 
 /** Cancel targets a chat run, so the run id is the whole payload. */
@@ -417,6 +437,17 @@ export function registerPromptSessionIPC(db: Database.Database): void {
       const request = sessionFlowAttachOf(input);
       moveSessionFlow(db, request.id, request.ownerSkillId);
       return getSessionFlow(db, request.id);
+    }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_TRANSFER, (_, input: unknown) =>
+    reply<PromptFlow>(() => {
+      const request = sessionFlowTransferOf(input);
+      return transferSessionFlowOwner(
+        db,
+        request.id,
+        request.skillId,
+        request.expectedOwnerSkillId,
+      );
     }),
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_BIND, (_, input: unknown) =>

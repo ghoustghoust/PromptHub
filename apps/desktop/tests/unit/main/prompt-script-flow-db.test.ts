@@ -45,6 +45,23 @@ describe("PromptScriptFlowDB ownership", () => {
     });
   });
 
+  it("removes session flows whose session no longer exists", () => {
+    migratePromptScriptFlow(db);
+    db.exec("CREATE TABLE prompt_sessions (id TEXT PRIMARY KEY)");
+    db.prepare("INSERT INTO prompt_sessions (id) VALUES (?)").run("session-live");
+    const store = new PromptScriptFlowDB(db);
+    store.save(flow("draft"), "draft");
+    store.save(flow("session-draft"), "session-draft");
+    store.save(flow("live"), "session-live");
+    store.save(flow("orphan"), "session-orphan");
+    expect(store.deleteOrphanSessionFlows()).toBe(1);
+    expect(store.get("draft")).not.toBeNull();
+    expect(store.get("session-draft")).not.toBeNull();
+    expect(store.get("session-live")).not.toBeNull();
+    expect(store.get("session-orphan")).toBeNull();
+    expect(store.deleteOrphanSessionFlows()).toBe(0);
+  });
+
   it("moves draft into a session and refuses to overwrite an existing target", () => {
     migratePromptScriptFlow(db);
     const store = new PromptScriptFlowDB(db);

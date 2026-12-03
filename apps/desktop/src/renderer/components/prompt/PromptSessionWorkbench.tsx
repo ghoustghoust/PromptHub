@@ -181,6 +181,20 @@ export function PromptSessionWorkbench(): ReactElement {
     await session.sendMessage(text, session.draftAttachments);
   }
 
+  async function transferFlowOwner(): Promise<void> {
+    const skill = session.skills.find(
+      (candidate) => candidate.id === session.selectedSkillId,
+    );
+    if (!skill) return;
+    const confirmed = await requestConfirmation({
+      message: t("session.flow.transferOwnerConfirm", { skill: skill.name }),
+      variant: "destructive",
+      confirmText: t("session.flow.transferOwner"),
+    });
+    if (!confirmed) return;
+    await flow.transferOwner(skill.id);
+  }
+
   async function removeSession(id: string, title: string): Promise<void> {
     const confirmed = await requestConfirmation({
       message: t("session.deleteSessionMessage", { title }),
@@ -339,14 +353,25 @@ export function PromptSessionWorkbench(): ReactElement {
             </div>
           )}
           {flowOwnerMismatch && (
-            <p
+            <div
               role="status"
-              className="border-b border-border bg-amber-500/10 px-4 py-1 text-[11px] text-amber-700 dark:text-amber-400"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-amber-500/10 px-4 py-1 text-[11px] text-amber-700 dark:text-amber-400"
               data-testid="session-flow-previous-skill"
             >
-              {t("session.flow.boundTo", { skill: flowOwnerName })} ·{" "}
-              {t("session.flow.ownerMismatch")}
-            </p>
+              <span>
+                {t("session.flow.boundTo", { skill: flowOwnerName })} ·{" "}
+                {t("session.flow.ownerMismatch")}
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void transferFlowOwner()}
+                disabled={!session.selectedSkillId || flow.saving}
+                data-testid="session-flow-transfer-owner"
+              >
+                {t("session.flow.transferOwner")}
+              </Button>
+            </div>
           )}
           {attachBlockedName !== "" && (
             <p

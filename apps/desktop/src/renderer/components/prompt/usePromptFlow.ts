@@ -123,6 +123,8 @@ export interface PromptFlowState {
    * is missing, unreadable, or the binding is refused.
    */
   bindOwner: (skillId: string) => Promise<boolean>;
+  /** Explicitly transfers an owned flow to another Skill, preserving history. */
+  transferOwner: (skillId: string) => Promise<boolean>;
   /** Reads the flow a Skill declares in its `flow.json`, or null when it has none. */
   loadTemplate: (packId: string) => Promise<PromptFlowTemplate | null>;
   /**
@@ -423,8 +425,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
    * row the user can still recover. While it is open, edits are held and saves
    * wait, so nothing written from the older flow can overwrite the owner.
    */
-  const bindOwner = useCallback(
-    async (skillId: string): Promise<boolean> => {
+  const changeOwner = useCallback(
+    async (skillId: string, transfer: boolean): Promise<boolean> => {
       const owner = skillId.trim();
       if (!owner) {
         reportFlowError("A non-empty Skill id is required to bind the flow");
@@ -450,7 +452,13 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       try {
         // A queued edit belongs to the row this binding replaces, so it lands first.
         await queue.flush();
-        const reply = await window.api.promptSession.bindFlowOwner(id, owner);
+        const reply = transfer
+          ? await window.api.promptSession.transferFlowOwner(
+              id,
+              owner,
+              flowRef.current?.ownerSkillId ?? undefined,
+            )
+          : await window.api.promptSession.bindFlowOwner(id, owner);
         // A newer owner, or a newer operation, has taken over while this ran.
         if (!queue.isCurrent(scope) || ownerRef.current !== id) return false;
         if (reply.ok !== true) {
@@ -488,6 +496,16 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       replayHeldEdits,
       reportFlowError,
     ],
+  );
+
+  const bindOwner = useCallback(
+    (skillId: string) => changeOwner(skillId, false),
+    [changeOwner],
+  );
+
+  const transferOwner = useCallback(
+    (skillId: string) => changeOwner(skillId, true),
+    [changeOwner],
   );
 
   /** Edits the selected step's draft, leaving every other step untouched. */
@@ -775,6 +793,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     nextStep: flow ? nextPromptFlowStep(flow) : null,
     createFromTemplate,
     bindOwner,
+    transferOwner,
     loadTemplate,
     attachToSession,
     reload,

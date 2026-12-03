@@ -5068,6 +5068,8 @@
       "bindOwner": "Bind to current Skill",
       "bindOwnerHint": "This flow is not bound to a Skill yet. Bind it to the current Skill before generating.",
       "ownerMismatch": "This flow belongs to another Skill. Switch back to its owner before generating.",
+      "transferOwner": "Transfer to current Skill",
+      "transferOwnerConfirm": "Transfer this flow to {{skill}}? Versions and drafts are kept; the previous Skill will no longer own it.",
       "boundTo": "Owner: {{skill}}",
       "attachBlocked": "This saved session was started with a different Skill. The draft flow still belongs to {{skill}} and was not attached; switch back to {{skill}} to continue it.",
       "readFailed": "The stage flow could not be read. Reset it before generating or saving.",

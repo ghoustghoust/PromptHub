@@ -2167,6 +2167,25 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **未做**：视觉模型 live 之外的批量质量实验、A/B/C 出图对照、流程 owner 转移/孤儿清扫、内置 Skill
   补齐与 release harness；这些是后续独立批次，不在本次收尾内声称完成。
 
+#### 5.88 流程容错：owner 转移与孤儿清扫（2026-12-03）
+
+- **owner 转移**：新增 `transferSessionFlowOwner`、`PROMPT_SESSION_FLOW_TRANSFER` 与 preload API；
+  转移保留模板、版本、草稿和运行快照，可带 expected owner 防止多窗口竞态。Session 的归属冲突横幅增加
+  “转移到当前 Skill”，先确认再执行；原 Skill 不再拥有该流程。
+- **孤儿清扫**：`PromptScriptFlowDB.deleteOrphanSessionFlows` 删除没有对应 `prompt_sessions` 的
+  session flow；`draft`、`session-draft`、`default` 保留。`initDatabase` 迁移事务结束后执行一次并记录
+  清理数量，不触碰有效会话流程。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`、生产构建通过；流程服务 31 例（含转移与陈旧
+  expected owner）、flow DB 11 例（含孤儿清扫）、真实窗口流程模板 4 例通过（1.5 分钟）。
+- **release quick 未完成**：10 分钟执行上限内没有跑完，被停止；不记为通过。该 profile 包含全 workspace
+  类型检查、core 全量测试、桌面 8 分片单测与 integration，已知 Windows 基线失败仍会存在。
+- **内置 Skill 待授权**：当前随包只有 `prompt-craft`；候选 `skill-film` 5.2M、`moss-prompt` 284K、
+  `laotang-storyboard-s9` 184K、`r18-novel-h3` 1.8M。除 prompt-craft 外未发现 LICENSE，R18 还涉及
+  成人内容，未直接打包。
+- **批量质量实验**：媒体归因属于原有 Image Workbench，不接；自研面若要跑只能做提示词/测试链的
+  冻结样本 A/B，需要先定样本、模型和判定口径。
+- **未做**：自动修复损坏 flow JSON；损坏行仍只允许显式重置。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

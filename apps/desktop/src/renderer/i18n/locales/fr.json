@@ -4909,6 +4909,8 @@
       "bindOwner": "Lier au Skill actuel",
       "bindOwnerHint": "Ce flux n'est pas encore lié à un Skill. Liez-le au Skill actuel avant de générer.",
       "ownerMismatch": "Ce flux appartient à un autre Skill. Revenez à son Skill propriétaire avant de générer.",
+      "transferOwner": "Transférer au Skill actuel",
+      "transferOwnerConfirm": "Transférer ce flux à {{skill}} ? Les versions et brouillons sont conservés ; l’ancien Skill ne le possédera plus.",
       "boundTo": "Propriétaire : {{skill}}",
       "attachBlocked": "Cette session enregistrée a été démarrée avec une autre Skill. Le flux brouillon appartient toujours à {{skill}} et n'a pas été rattaché ; revenez à {{skill}} pour le poursuivre.",
       "readFailed": "Le flux d'étapes est illisible. Réinitialisez-le avant de générer ou d'enregistrer.",

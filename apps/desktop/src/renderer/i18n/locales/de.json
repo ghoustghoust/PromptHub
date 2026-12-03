@@ -4908,6 +4908,8 @@
       "bindOwner": "An aktuellen Skill binden",
       "bindOwnerHint": "Dieser Ablauf ist noch an keinen Skill gebunden. Binde ihn vor dem Generieren an den aktuellen Skill.",
       "ownerMismatch": "Dieser Ablauf gehört zu einem anderen Skill. Kehre vor dem Generieren zu seinem Eigentümer zurück.",
+      "transferOwner": "An aktuellen Skill übertragen",
+      "transferOwnerConfirm": "Diesen Ablauf an {{skill}} übertragen? Versionen und Entwürfe bleiben erhalten; der bisherige Skill besitzt ihn nicht mehr.",
       "boundTo": "Eigentümer: {{skill}}",
       "attachBlocked": "Diese gespeicherte Sitzung wurde mit einem anderen Skill begonnen. Der Entwurfsablauf gehört weiterhin zu {{skill}} und wurde nicht übernommen; wechsle zurück zu {{skill}}, um ihn fortzusetzen.",
       "readFailed": "Der Stufen-Flow konnte nicht gelesen werden. Vor dem Generieren oder Speichern zurücksetzen.",

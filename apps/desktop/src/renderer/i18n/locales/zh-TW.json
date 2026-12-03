@@ -4908,6 +4908,8 @@
       "bindOwner": "綁定目前 Skill",
       "bindOwnerHint": "流程尚未綁定 Skill。綁定目前 Skill 後才能生成。",
       "ownerMismatch": "流程屬於其他 Skill。請切回其歸屬 Skill 後再生成。",
+      "transferOwner": "轉移到目前 Skill",
+      "transferOwnerConfirm": "把這條流程轉移給 {{skill}}？版本和草稿都會保留，原 Skill 不再擁有它。",
       "boundTo": "歸屬：{{skill}}",
       "attachBlocked": "這個已儲存的會話是在另一個 Skill 下開始的。草稿流程仍屬於 {{skill}}，未一併移動；切回 {{skill}} 即可繼續。",
       "readFailed": "階段流程讀取失敗，重置前無法生成或儲存。",

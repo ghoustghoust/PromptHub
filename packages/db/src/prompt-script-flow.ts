@@ -1,5 +1,6 @@
 import {
   LEGACY_FLOW_ID,
+  RESERVED_FLOW_OWNER_IDS,
   SCRIPT_FLOW_DRAFT_ID,
   SCRIPT_FLOW_ID_PATTERN,
 } from "@prompthub/shared/constants/prompt-script-flow";
@@ -101,6 +102,29 @@ export class PromptScriptFlowDB {
       .prepare("DELETE FROM prompt_script_flow WHERE id = ?")
       .run(requireFlowId(flowId));
     return result.changes > 0;
+  }
+
+  /**
+   * Removes session-owned rows whose session no longer exists. Draft and
+   * orchestrator rows are reserved and never touched. Returns the removed count.
+   */
+  deleteOrphanSessionFlows(): number {
+    const reserved = new Set<string>(RESERVED_FLOW_OWNER_IDS);
+    const sessionIds = new Set(
+      (
+        this.db.prepare("SELECT id FROM prompt_sessions").all() as Array<{ id: string }>
+      ).map((row) => row.id),
+    );
+    const flowIds = (
+      this.db.prepare("SELECT id FROM prompt_script_flow").all() as Array<{ id: string }>
+    ).map((row) => row.id);
+    const orphans = flowIds.filter((id) => !reserved.has(id) && !sessionIds.has(id));
+    if (orphans.length === 0) return 0;
+    return this.db.transaction(() => {
+      const remove = this.db.prepare("DELETE FROM prompt_script_flow WHERE id = ?");
+      for (const id of orphans) remove.run(id);
+      return orphans.length;
+    })();
   }
 
   /**

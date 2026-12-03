@@ -125,6 +125,16 @@ export const promptSessionApi = {
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_BIND, { id, skillId }) as Promise<
       PromptSessionIPCReply<PromptFlow>
     >,
+  transferFlowOwner: (
+    id: string | null,
+    skillId: string,
+    expectedOwnerSkillId?: string,
+  ) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_TRANSFER, {
+      id,
+      skillId,
+      ...(expectedOwnerSkillId ? { expectedOwnerSkillId } : {}),
+    }) as Promise<PromptSessionIPCReply<PromptFlow>>,
   /**
    * Removes one stored flow on explicit user request. This is the only call
    * allowed to drop a row the app cannot read; the caller re-reads afterwards.

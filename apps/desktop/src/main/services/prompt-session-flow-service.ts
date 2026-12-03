@@ -182,6 +182,42 @@ export function bindSessionFlowOwner(
 }
 
 /**
+ * Explicitly transfers an owned flow to another Skill. The expected owner is
+ * checked when supplied so a flow moved by another window cannot be rebound
+ * silently. Flow data, versions and drafts are preserved.
+ */
+export function transferSessionFlowOwner(
+  db: Database.Database,
+  sessionId: string | null,
+  skillId: string,
+  expectedOwnerSkillId?: string,
+): PromptFlow {
+  const owner = skillId.trim();
+  if (!owner) throw new Error("A non-empty Skill id is required to transfer a flow");
+  const expected =
+    expectedOwnerSkillId === undefined ? undefined : expectedOwnerSkillId.trim();
+  if (expected !== undefined && !expected) {
+    throw new Error("Expected ownerSkillId must be a non-empty Skill id");
+  }
+  const id = storageId(sessionId);
+  const store = new PromptScriptFlowDB(db);
+  return db.transaction(() => {
+    const stored = readStoredFlow(store, id);
+    if (!stored) throw new Error(`Session flow was not found: ${id}`);
+    const current = stored.ownerSkillId?.trim() ?? "";
+    if (expected !== undefined && current !== expected) {
+      throw new SessionFlowOwnerConflictError(
+        `Session flow owner changed from ${expected} to ${current || "none"}; refusing to transfer`,
+      );
+    }
+    if (current === owner) return stored;
+    const transferred = bindPromptFlowOwner(stored, owner);
+    store.save(transferred, id);
+    return transferred;
+  })();
+}
+
+/**
  * Removes one stored session flow, readable or not. Every read and save refuses
  * a row this build cannot parse so history is never destroyed by accident; this
  * explicit reset is the one path allowed to drop it, and the user asks for it.

@@ -7,7 +7,7 @@ import { migratePromptTestHistory } from "./prompt-test-history";
 import { migratePromptFeedback } from "./prompt-feedback";
 import { migratePromptOrchestrationRuns } from "./prompt-orchestration-runs";
 import { migratePromptOrchestratorState } from "./prompt-orchestrator-state";
-import { migratePromptScriptFlow } from "./prompt-script-flow";
+import { PromptScriptFlowDB, migratePromptScriptFlow } from "./prompt-script-flow";
 import { migratePromptKnowledge } from "./prompt-knowledge";
 import { migratePromptReference } from "./prompt-reference";
 import { migratePromptCorpus } from "./prompt-corpus";
@@ -1094,6 +1094,10 @@ export function initDatabase(
       migratePromptCorpus(db!);
       migrateBuiltinContent(db!);
       migratePromptSessions(db!);
+      const orphanFlows = new PromptScriptFlowDB(db!).deleteOrphanSessionFlows();
+      if (orphanFlows > 0) {
+        console.log(`Removed ${orphanFlows} orphan session flow row(s)`);
+      }
       migratePromptWritingPresets(db!);
       migratePromptVocabSchema(db!);
       db!.exec(SCHEMA_INDEXES);

@@ -187,6 +187,7 @@ function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
     nextStep: null,
     createFromTemplate: vi.fn(),
     bindOwner: vi.fn(async () => true),
+    transferOwner: vi.fn(async () => true),
     loadTemplate: vi.fn(async () => templateValue),
     attachToSession: vi.fn(async () => true),
     reload: vi.fn(async () => undefined),

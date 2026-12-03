@@ -11,6 +11,7 @@ import {
   getSessionFlow,
   moveSessionFlow,
   saveSessionFlow,
+  transferSessionFlowOwner,
 } from "../../../src/main/services/prompt-session-flow-service";
 
 let db: DatabaseAdapter.Database;
@@ -300,6 +301,29 @@ describe("session flow owner binding", () => {
     expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
     expect(storedJson("s1")).toMatchObject({ ownerSkillId: "skill-a" });
     expect(flowIds()).toEqual(["s1"]);
+  });
+
+  it("transfers an owned flow without dropping its history", () => {
+    const flow = createPromptFlow(template, "skill-a");
+    flow.versions[template.steps[0].id] = [{
+      version: 1,
+      text: "Step one",
+      createdAt: new Date(0).toISOString(),
+    }];
+    saveSessionFlow(db, "s1", flow);
+
+    const transferred = transferSessionFlowOwner(db, "s1", "skill-b", "skill-a");
+    expect(transferred.ownerSkillId).toBe("skill-b");
+    expect(transferred.versions[template.steps[0].id]?.[0]?.text).toBe("Step one");
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-b");
+  });
+
+  it("refuses a transfer when the expected owner is stale", () => {
+    saveSessionFlow(db, "s1", createPromptFlow(template, "skill-a"));
+    expect(() =>
+      transferSessionFlowOwner(db, "s1", "skill-b", "skill-old"),
+    ).toThrow(/owner changed/i);
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
   });
 
   it("binds the unsaved-session draft when the id is null", () => {

@@ -5,6 +5,7 @@ import {
   createPromptFlow,
 } from "@prompthub/core/prompt-flow";
 import { parsePromptFlowTemplate } from "@prompthub/core/prompt-flow-template";
+import { FLOW_OWNER_CONFLICT_CODE } from "@prompthub/shared/constants/prompt-script-flow";
 import {
   PROMPT_FLOW_SCHEMA_VERSION,
   type PromptFlow,
@@ -968,7 +969,7 @@ describe("usePromptFlow", () => {
     bindFlowOwner.mockImplementation(async () => ({
       ok: false,
       error: {
-        code: "flow-bind",
+        code: FLOW_OWNER_CONFLICT_CODE,
         message: "Session flow already belongs to Skill skill-b",
       },
     }));
@@ -982,6 +983,8 @@ describe("usePromptFlow", () => {
     expect(bindFlowOwner).toHaveBeenCalledWith(null, "skill-a");
     expect(result.current.ownerUnknown).toBe(true);
     expect(result.current.error).toContain("skill-b");
+    // The conflict keeps its own code so the banner can name it.
+    expect(result.current.errorCode).toBe(FLOW_OWNER_CONFLICT_CODE);
   });
 
   it("refuses to bind a blank Skill id", async () => {
@@ -1036,7 +1039,7 @@ describe("usePromptFlow", () => {
     attachFlow.mockImplementation(async () => ({
       ok: false,
       error: {
-        code: "flow-attach",
+        code: FLOW_OWNER_CONFLICT_CODE,
         message:
           "Session flow belongs to Skill skill-b; refusing to attach it to skill-a",
       },
@@ -1050,21 +1053,10 @@ describe("usePromptFlow", () => {
     expect(attached).toBe(false);
     expect(attachFlow).toHaveBeenCalledWith("s9", "skill-a");
     expect(result.current.error).toContain("skill-b");
+    expect(result.current.errorCode).toBe(FLOW_OWNER_CONFLICT_CODE);
     // Nothing moved: the draft is still the current owner.
     expect(result.current.flowId).toBeNull();
     expect(result.current.flow).toBe(draft);
-  });
-
-  it("derives owner mismatch from the stored owner", async () => {
-    getFlow.mockImplementation(async () => ({
-      ok: true,
-      data: createPromptFlow(template, "skill-a"),
-    }));
-    const { result } = renderHook(() => usePromptFlow("s1"));
-    await waitFor(() => expect(result.current.flow).not.toBeNull());
-
-    expect(result.current.ownerMismatch("skill-a")).toBe(false);
-    expect(result.current.ownerMismatch("skill-b")).toBe(true);
   });
 
   it("treats a legacy four-stage flow as owned without a Skill", async () => {
@@ -1077,6 +1069,119 @@ describe("usePromptFlow", () => {
 
     expect(result.current.ownerSkillId).toBeNull();
     expect(result.current.ownerUnknown).toBe(false);
-    expect(result.current.ownerMismatch("skill-b")).toBe(false);
+  });
+
+  it("refuses to bind a flow that could not be read", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: false,
+      error: { code: "session-flow-read", message: "flow unreadable" },
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.loadFailed).toBe(true));
+
+    let bound = true;
+    await act(async () => {
+      bound = await result.current.bindOwner("skill-a");
+    });
+
+    expect(bound).toBe(false);
+    expect(bindFlowOwner).not.toHaveBeenCalled();
+    expect(result.current.error).toBe("flow unreadable");
+    expect(result.current.loadFailed).toBe(true);
+  });
+
+  it("refuses to bind when no flow exists yet", async () => {
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let bound = true;
+    await act(async () => {
+      bound = await result.current.bindOwner("skill-a");
+    });
+
+    expect(bound).toBe(false);
+    expect(bindFlowOwner).not.toHaveBeenCalled();
+    expect(result.current.error).toBe("There is no flow to bind");
+  });
+
+  it("drops a bind reply for an owner the user already left", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template),
+    }));
+    const reply = deferred<SaveReply>();
+    bindFlowOwner.mockImplementation(() => reply.promise);
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string | null }) => usePromptFlow(id),
+      { initialProps: { id: "s1" as string | null } },
+    );
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    let pending: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      pending = result.current.bindOwner("skill-a");
+    });
+    await waitFor(() =>
+      expect(bindFlowOwner).toHaveBeenCalledWith("s1", "skill-a"),
+    );
+
+    rerender({ id: "s2" });
+    await waitFor(() => expect(result.current.flowId).toBe("s2"));
+    expect(result.current.flow?.ownerSkillId).toBeUndefined();
+
+    let bound = true;
+    await act(async () => {
+      reply.resolve({ ok: true, data: createPromptFlow(template, "skill-a") });
+      bound = await pending;
+    });
+
+    expect(bound).toBe(false);
+    // The new session's unowned flow is not adopted as the old bind's result.
+    expect(result.current.flow?.ownerSkillId).toBeUndefined();
+    expect(result.current.error).toBe("");
+  });
+
+  it("holds an edit made during a bind and replays it on the bound flow", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template),
+    }));
+    const reply = deferred<SaveReply>();
+    bindFlowOwner.mockImplementation(() => reply.promise);
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    let pending: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      pending = result.current.bindOwner("skill-a");
+    });
+    await waitFor(() =>
+      expect(bindFlowOwner).toHaveBeenCalledWith("s1", "skill-a"),
+    );
+
+    // The edit is typed while the binding is open; writing it now would store a
+    // flow without the owner the bind is recording.
+    act(() => result.current.skipStep("b"));
+    expect(saveFlow).not.toHaveBeenCalled();
+    expect(result.current.flow?.skipped ?? []).toEqual([]);
+
+    let bound = false;
+    await act(async () => {
+      reply.resolve({ ok: true, data: createPromptFlow(template, "skill-a") });
+      bound = await pending;
+    });
+
+    expect(bound).toBe(true);
+    expect(result.current.flow?.ownerSkillId).toBe("skill-a");
+    expect(result.current.flow?.skipped).toEqual(["b"]);
+    await waitFor(() =>
+      expect(saveFlow).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ownerSkillId: "skill-a",
+          skipped: ["b"],
+        }),
+        "s1",
+      ),
+    );
   });
 });

@@ -49,8 +49,6 @@ export interface PromptFlowState {
    * step may run, so the wrong Skill's method cannot write its steps.
    */
   ownerUnknown: boolean;
-  /** The stored owner differs from the Skill currently selected. */
-  ownerMismatch: (selectedSkillId: string) => boolean;
   /**
    * Steps the workspace offers: the flow's own template once it exists, then
    * the Skill-declared template read for the selected Skill.
@@ -74,7 +72,14 @@ export interface PromptFlowState {
   loadFailed: boolean;
   /** The selected Skill's `flow.json` could not be read; the reason is in `error`. */
   templateFailed: boolean;
+  /** The failure's message, as reported by the operation that failed. */
   error: string;
+  /**
+   * Stable code of the last failure when the IPC reply named one; empty for a
+   * failure reported as a bare message. It picks dedicated copy, e.g. the flow
+   * ownership conflict, instead of the generic flow error.
+   */
+  errorCode: string;
   saving: boolean;
   /** Selects a step of the current flow; a step the flow lacks is ignored. */
   setStep: (stepId: string) => void;
@@ -111,8 +116,10 @@ export interface PromptFlowState {
   ) => void;
   /**
    * Records the Skill the current flow runs under. The stored flow is replaced
-   * by the bound one, which clears the owner-missing state. Resolves false when
-   * the flow is missing, unreadable, or the binding is refused.
+   * by the bound one, which clears the owner-missing state. Edits typed while
+   * the binding is open are held and replayed on the bound flow, and saves wait
+   * for it, so no write from the pre-bind flow can drop the new owner. Resolves
+   * false when the flow is missing, unreadable, or the binding is refused.
    */
   bindOwner: (skillId: string) => Promise<boolean>;
   /** Reads the flow a Skill declares in its `flow.json`, or null when it has none. */
@@ -164,6 +171,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   const [flowEpoch, setFlowEpoch] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   /** The last error came from the Skill template read, not from a flow operation. */
   const [templateFailed, setTemplateFailed] = useState(false);
@@ -183,6 +191,13 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   const templateRequest = useRef(0);
   /** Latest read, so a slower reply for the same owner cannot overwrite it. */
   const readRequest = useRef(0);
+  /**
+   * The bind whose reply is still open. Edits and saves wait for it, because a
+   * flow written before the binding lands would carry the owner it replaced.
+   */
+  const bindInFlight = useRef<Promise<void> | null>(null);
+  /** Edits typed while a bind was open, replayed on the bound flow. */
+  const heldEdits = useRef<Array<(current: PromptFlow) => PromptFlow>>([]);
 
   const [queue] = useState(
     () =>
@@ -196,6 +211,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
           onError: (message) => {
             setTemplateFailed(false);
             setError(message);
+            setErrorCode("");
           },
           onSavingChange: setSaving,
         },
@@ -211,20 +227,23 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
    * reports or clears its own error; a later save or run failure must be named
    * as itself, not as an unreadable Skill flow.
    */
-  const reportFlowError = useCallback((message: string) => {
+  const reportFlowError = useCallback((message: string, code = "") => {
     setTemplateFailed(false);
     setError(message);
+    setErrorCode(code);
   }, []);
 
   const clearFlowError = useCallback(() => {
     setTemplateFailed(false);
     setError("");
+    setErrorCode("");
   }, []);
 
   /** The template read's own failure keeps `templateFailed` for the banner. */
-  const reportTemplateError = useCallback((message: string) => {
+  const reportTemplateError = useCallback((message: string, code = "") => {
     setTemplateFailed(true);
     setError(message);
+    setErrorCode(code);
   }, []);
 
   const applyFlow = useCallback((next: PromptFlow | null) => {
@@ -248,6 +267,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       ownerRef.current = id;
       // An older scope's reads and writes, and any save it left open, end here.
       queue.bump();
+      // Edits typed into the previous owner's flow end with it.
+      heldEdits.current = [];
       loadFailedRef.current = false;
       loadErrorRef.current = "";
       setLoadFailed(false);
@@ -286,7 +307,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
           loadFailedRef.current = true;
           loadErrorRef.current = reply.error.message;
           setLoadFailed(true);
-          reportFlowError(reply.error.message);
+          reportFlowError(reply.error.message, reply.error.code);
           return;
         }
         loadFailedRef.current = false;
@@ -345,9 +366,61 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   );
 
   /**
+   * The one path for an edit that a core rule accepts: the rule either returns
+   * the next flow or throws the reason to show, and an accepted flow is adopted
+   * and written. Nothing is written while the stored row cannot be read.
+   */
+  const runStepEdit = useCallback(
+    (edit: (current: PromptFlow) => PromptFlow) => {
+      const current = flowRef.current;
+      if (!current || blockedByRead()) return;
+      let next: PromptFlow;
+      try {
+        next = edit(current);
+      } catch (cause) {
+        reportFlowError(describe(cause));
+        return;
+      }
+      clearFlowError();
+      applyFlow(next);
+      queue.persist(next, ownerRef.current, queue.generation());
+    },
+    [applyFlow, blockedByRead, clearFlowError, describe, queue, reportFlowError],
+  );
+
+  /**
+   * An edit typed while a bind is open is held instead of written: it was
+   * computed from the flow before the owner was written, so writing it now would
+   * drop the binding. It replays in order on the bound flow once the bind
+   * settles, which keeps the edit and the owner.
+   */
+  const applyStepEdit = useCallback(
+    (edit: (current: PromptFlow) => PromptFlow) => {
+      if (bindInFlight.current) {
+        heldEdits.current.push(edit);
+        return;
+      }
+      runStepEdit(edit);
+    },
+    [runStepEdit],
+  );
+
+  /** Applies the edits held during a bind, unless its owner is already gone. */
+  const replayHeldEdits = useCallback(
+    (id: string | null, scope: number) => {
+      const edits = heldEdits.current;
+      heldEdits.current = [];
+      if (!queue.isCurrent(scope) || ownerRef.current !== id) return;
+      for (const edit of edits) runStepEdit(edit);
+    },
+    [queue, runStepEdit],
+  );
+
+  /**
    * Binding replaces the stored flow with the bound one. It is refused while
    * the stored row cannot be read, because writing a binding would replace a
-   * row the user can still recover.
+   * row the user can still recover. While it is open, edits are held and saves
+   * wait, so nothing written from the older flow can overwrite the owner.
    */
   const bindOwner = useCallback(
     async (skillId: string): Promise<boolean> => {
@@ -356,20 +429,29 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         reportFlowError("A non-empty Skill id is required to bind the flow");
         return false;
       }
-      if (!flowRef.current || blockedByRead()) {
-        if (!flowRef.current) reportFlowError("There is no flow to bind");
+      // A bind already open owns the row this request would replace.
+      const open = bindInFlight.current;
+      if (open) await open;
+      // A failed read is reported as itself; binding would replace the row.
+      if (blockedByRead()) return false;
+      if (!flowRef.current) {
+        reportFlowError("There is no flow to bind");
         return false;
       }
-      // A queued edit belongs to the row this binding replaces, so it lands first.
-      await queue.flush();
       const id = ownerRef.current;
       const scope = queue.generation();
+      let release: () => void = () => undefined;
+      bindInFlight.current = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       try {
+        // A queued edit belongs to the row this binding replaces, so it lands first.
+        await queue.flush();
         const reply = await window.api.promptSession.bindFlowOwner(id, owner);
         // A newer owner, or a newer operation, has taken over while this ran.
         if (!queue.isCurrent(scope) || ownerRef.current !== id) return false;
         if (reply.ok !== true) {
-          reportFlowError(reply.error.message);
+          reportFlowError(reply.error.message, reply.error.code);
           return false;
         }
         clearFlowError();
@@ -380,9 +462,21 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         if (!queue.isCurrent(scope) || ownerRef.current !== id) return false;
         reportFlowError(describe(cause));
         return false;
+      } finally {
+        bindInFlight.current = null;
+        release();
+        replayHeldEdits(id, scope);
       }
     },
-    [applyFlow, blockedByRead, clearFlowError, describe, queue, reportFlowError],
+    [
+      applyFlow,
+      blockedByRead,
+      clearFlowError,
+      describe,
+      queue,
+      replayHeldEdits,
+      reportFlowError,
+    ],
   );
 
   /** Edits the selected step's draft, leaving every other step untouched. */
@@ -415,6 +509,10 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       run?: PromptScriptRunSnapshot,
       targetStepId?: string,
     ) => {
+      // A version recorded before the owner lands would be written from the
+      // pre-bind flow and could drop the binding.
+      const open = bindInFlight.current;
+      if (open) await open;
       const current = flowRef.current;
       if (!current || blockedByRead()) return;
       clearFlowError();
@@ -448,29 +546,6 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       writeDraft(savedStep, result.version.text);
     },
     [applyFlow, blockedByRead, clearFlowError, describe, queue, reportFlowError, stepId, writeDraft],
-  );
-
-  /**
-   * The one path for an edit that a core rule accepts: the rule either returns
-   * the next flow or throws the reason to show, and an accepted flow is adopted
-   * and written. Nothing is written while the stored row cannot be read.
-   */
-  const applyStepEdit = useCallback(
-    (edit: (current: PromptFlow) => PromptFlow) => {
-      const current = flowRef.current;
-      if (!current || blockedByRead()) return;
-      let next: PromptFlow;
-      try {
-        next = edit(current);
-      } catch (cause) {
-        reportFlowError(describe(cause));
-        return;
-      }
-      clearFlowError();
-      applyFlow(next);
-      queue.persist(next, ownerRef.current, queue.generation());
-    },
-    [applyFlow, blockedByRead, clearFlowError, describe, queue, reportFlowError],
   );
 
   const skipStep = useCallback(
@@ -554,7 +629,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         // A later Skill selection owns the offer.
         if (templateRequest.current !== token) return null;
         if (reply.ok !== true) {
-          reportTemplateError(reply.error.message);
+          reportTemplateError(reply.error.message, reply.error.code);
           return null;
         }
         clearFlowError();
@@ -584,18 +659,21 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         reportFlowError("A saved session id is required to attach the flow");
         return false;
       }
-      // The stored owner is authoritative; the given Skill only fills an
-      // ownerless draft, so a selection change cannot re-own a bound flow.
+      // A move started before a bind lands would carry the owner it replaced.
+      const open = bindInFlight.current;
+      if (open) await open;
+      await queue.flush();
+      // Read the owner after the queued writes landed: a save that adopted its
+      // stored reply is the flow this move hands over.
       const owner =
         (flowRef.current?.ownerSkillId?.trim() || ownerSkillId?.trim()) ?? "";
       const localFlow = flowRef.current;
-      await queue.flush();
       try {
         const reply = owner
           ? await window.api.promptSession.attachFlow(id, owner)
           : await window.api.promptSession.attachFlow(id);
         if (reply.ok !== true) {
-          reportFlowError(reply.error.message);
+          reportFlowError(reply.error.message, reply.error.code);
           return false;
         }
         beginScope(id);
@@ -640,7 +718,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       if (!queue.isCurrent(scope) || ownerRef.current !== owner) return;
       if (reply.ok !== true) {
         setLoading(false);
-        reportFlowError(reply.error.message);
+        reportFlowError(reply.error.message, reply.error.code);
         return;
       }
     } catch (cause) {
@@ -655,18 +733,12 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   const ownerSkillId = flow?.ownerSkillId?.trim() || null;
   // The legacy four-stage flow is not one Skill's method, so it needs no owner.
   const ownerUnknown = flow !== null && flowNeedsOwnerBinding(flow);
-  /** The stored owner is authoritative; renderer memory never re-owns a flow. */
-  const ownerMismatch = useCallback((selectedSkillId: string): boolean => {
-    const owner = flowRef.current?.ownerSkillId?.trim() ?? "";
-    return Boolean(owner) && owner !== selectedSkillId;
-  }, []);
 
   return {
     flowId,
     flow,
     ownerSkillId,
     ownerUnknown,
-    ownerMismatch,
     template: flow?.template ?? skillTemplate,
     stepId,
     step: flow?.template.steps.find((entry) => entry.id === stepId) ?? null,
@@ -678,6 +750,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     loadFailed,
     templateFailed,
     error,
+    errorCode,
     saving,
     setStep,
     setDraft,

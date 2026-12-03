@@ -3992,6 +3992,8 @@
     "mcpCount": "{{count}} 个 MCP 文件",
     "ruleCount": "{{count}} 个规则文件",
     "pluginCount": "{{count}} 个插件文件",
+    "pluginCount_one": "{{count}} 个插件文件",
+    "pluginCount_other": "{{count}} 个插件文件",
     "configCount": "{{count}} 个配置文件",
     "mediaCount": "{{count}} 个媒体文件",
     "otherDataCount": "{{count}} 个其他数据文件",

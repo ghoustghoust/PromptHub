@@ -138,6 +138,7 @@ function sessionState(overrides: Partial<SessionState> = {}): SessionState {
     history: [],
     historyLoading: false,
     historyError: "",
+    saveError: "",
     historyNotice: "",
     activeSessionId: null,
     sessionTitle: "",

@@ -4828,6 +4828,7 @@
     "unloaded": "已釋放，infer-serve 程序已結束。"
   },
   "session": {
+    "saveFailed": "工作階段儲存失敗：{{message}}",
     "title": "工作階段",
     "attachment": {
       "add": "新增圖片",

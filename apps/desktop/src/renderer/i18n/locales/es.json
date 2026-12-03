@@ -4828,6 +4828,7 @@
     "unloaded": "Descargado; el proceso infer-serve ha terminado."
   },
   "session": {
+    "saveFailed": "No se pudo guardar esta conversación: {{message}}",
     "title": "Sesión",
     "attachment": {
       "add": "Añadir imagen",

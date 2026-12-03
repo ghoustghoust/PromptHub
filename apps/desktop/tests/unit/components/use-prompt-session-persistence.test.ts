@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   PromptSessionChatRequest,
+  PromptSessionIPCReply,
   PromptSessionRecord,
   PromptSessionSaveRequest,
   PromptSessionSkillCard,
@@ -66,15 +67,19 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-const saveHistory = vi.fn(
-  async (request: PromptSessionSaveRequest): Promise<{ ok: true; data: PromptSessionRecord }> => ({
-    ok: true,
-    data: savedRecord(request, request.id ?? "s2"),
-  }),
-);
+const saveHistory = vi.fn<
+  (request: PromptSessionSaveRequest) => Promise<PromptSessionIPCReply<PromptSessionRecord>>
+>(async (request) => ({
+  ok: true,
+  data: savedRecord(request, request.id ?? "s2"),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  saveHistory.mockImplementation(async (request) => ({
+    ok: true,
+    data: savedRecord(request, request.id ?? "s2"),
+  }));
   installWindowMocks({
     api: {
       promptSession: {
@@ -231,6 +236,21 @@ describe("usePromptSession persistence", () => {
     expect(request?.title).toBe("新的开场");
     expect(request?.messages).toHaveLength(2);
     expect(hook.result.current.activeSessionId).toBe("s2");
+  });
+
+  it("surfaces an autosave failure outside the history modal", async () => {
+    saveHistory.mockImplementation(async () => ({
+      ok: false,
+      error: { code: "DB_WRITE", message: "disk full" },
+    }));
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.activeSessionId).toBe("s1"));
+
+    await act(async () => {
+      await hook.result.current.sendMessage("新的场景");
+    });
+
+    await waitFor(() => expect(hook.result.current.saveError).toContain("disk full"));
   });
 
   it("reports the id a first save created, so its flow can follow the session", async () => {

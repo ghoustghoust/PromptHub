@@ -4988,6 +4988,7 @@
     "vramLow": "Not enough VRAM: close browser hardware acceleration or ComfyUI before starting."
   },
   "session": {
+    "saveFailed": "Could not save this conversation: {{message}}",
     "title": "Session",
     "attachment": {
       "add": "Add image",

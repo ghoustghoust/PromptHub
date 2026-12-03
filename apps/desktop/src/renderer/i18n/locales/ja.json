@@ -4828,6 +4828,7 @@
     "unloaded": "解放しました。infer-serve プロセスは終了しています。"
   },
   "session": {
+    "saveFailed": "会話を保存できませんでした：{{message}}",
     "title": "セッション",
     "attachment": {
       "add": "画像を追加",

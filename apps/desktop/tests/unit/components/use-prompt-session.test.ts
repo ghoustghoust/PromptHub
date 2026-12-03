@@ -42,6 +42,7 @@ const cancel = vi.fn(async (_runId: string) => ({
   ok: true as const,
   data: { canceled: true },
 }));
+const getHistory = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -71,6 +72,7 @@ beforeEach(() => {
         countTokens,
         chat,
         cancel,
+        getHistory,
       },
     },
   });
@@ -142,6 +144,50 @@ describe("usePromptSession chat ownership", () => {
     expect(result.current.error).toBe("");
     expect(result.current.messages).toEqual([]);
     expect(result.current.running).toBe(false);
+  });
+});
+
+describe("usePromptSession history reads", () => {
+  it("ignores a stale history read after a newer session opened", async () => {
+    const record = (id: string, text: string) => ({
+      id,
+      title: id,
+      skillPackId: "pack-1",
+      llmModelId: "chat",
+      messages: [{ id: `${id}-m`, role: "user" as const, content: text }],
+      materials: { terms: [], referenceIds: [] },
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    let resolveFirst: (value: unknown) => void = () => undefined;
+    getHistory
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockImplementationOnce(async () => ({ ok: true, data: record("s2", "second") }));
+
+    const { result } = renderHook(() => usePromptSession(8192, null, "", 0));
+    await waitFor(() => expect(result.current.selectedSkillId).toBe("pack-1"));
+
+    let first: Promise<void> = Promise.resolve();
+    act(() => {
+      first = result.current.loadSession("s1");
+    });
+    await act(async () => {
+      await result.current.loadSession("s2");
+    });
+    expect(result.current.activeSessionId).toBe("s2");
+
+    await act(async () => {
+      resolveFirst({ ok: true, data: record("s1", "first") });
+      await first;
+    });
+
+    expect(result.current.activeSessionId).toBe("s2");
+    expect(result.current.messages[0]?.text).toBe("second");
   });
 });
 

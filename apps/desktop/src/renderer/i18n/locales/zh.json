@@ -4986,6 +4986,7 @@
     "vramLow": "显存不足：请关闭浏览器硬件加速或 ComfyUI 后再启动。"
   },
   "session": {
+    "saveFailed": "会话保存失败：{{message}}",
     "title": "会话",
     "attachment": {
       "add": "添加图片",

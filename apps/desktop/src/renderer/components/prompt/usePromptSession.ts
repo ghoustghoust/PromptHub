@@ -145,6 +145,7 @@ export function usePromptSession(
   const [history, setHistory] = useState<PromptSessionSummary[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [historyNotice, setHistoryNotice] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [sessionTitle, setSessionTitle] = useState("");
@@ -157,6 +158,8 @@ export function usePromptSession(
    * bump must not hand its flow to, or rebind, the conversation now on screen.
    */
   const sessionGenerationRef = useRef(0);
+  /** Newest history read; an older reply must not replace the newer session. */
+  const loadRequestRef = useRef(0);
   /** The chat run the current conversation owns; a switch cancels it. */
   const activeChatRunRef = useRef<string | null>(null);
   const cancelActiveChat = useCallback(() => {
@@ -223,12 +226,15 @@ export function usePromptSession(
     if (!getHistory) return;
     // Switching to another conversation invalidates saves and the active run.
     sessionGenerationRef.current += 1;
+    const request = loadRequestRef.current + 1;
+    loadRequestRef.current = request;
     cancelActiveChat();
     setHistoryLoading(true);
     setError("");
     setPrepareError("");
     try {
       const reply = await getHistory(id);
+      if (loadRequestRef.current !== request) return;
       if (reply.ok !== true) throw new Error(reply.error.message);
       const record = reply.data;
       if (!record) throw new Error(`Session was not found: ${id}`);
@@ -293,9 +299,11 @@ export function usePromptSession(
             };
           }
         }
+        if (loadRequestRef.current !== request) return;
         setCard(card);
         setPrepared(restored);
       } catch (cause) {
+        if (loadRequestRef.current !== request) return;
         setCard(null);
         setPrepared(null);
         setError(
@@ -305,9 +313,10 @@ export function usePromptSession(
         );
       }
     } catch (cause) {
+      if (loadRequestRef.current !== request) return;
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      setHistoryLoading(false);
+      if (loadRequestRef.current === request) setHistoryLoading(false);
     }
   }, [cancelActiveChat, restoreMaterials]);
 
@@ -335,6 +344,7 @@ export function usePromptSession(
 
   const startNewSession = useCallback(() => {
     sessionGenerationRef.current += 1;
+    loadRequestRef.current += 1;
     cancelActiveChat();
     activeSessionIdRef.current = null;
     sessionTitleRef.current = "";
@@ -563,6 +573,7 @@ export function usePromptSession(
       if (cardReply.ok !== true) throw new Error(cardReply.error.message);
       // A new skill starts a fresh conversation; saves and the old run are stale.
       sessionGenerationRef.current += 1;
+      loadRequestRef.current += 1;
       cancelActiveChat();
       activeSessionIdRef.current = null;
       sessionTitleRef.current = "";
@@ -603,6 +614,7 @@ export function usePromptSession(
     setTruncatedMessageIds({});
     // Switching skill starts a fresh conversation; saves and the old run are stale.
     sessionGenerationRef.current += 1;
+    loadRequestRef.current += 1;
     cancelActiveChat();
     activeSessionIdRef.current = null;
     sessionTitleRef.current = "";
@@ -728,9 +740,12 @@ export function usePromptSession(
       void save(request)
         .then((reply) => {
           if (reply.ok !== true) {
-            setHistoryError(reply.error.message);
+            setSaveError(
+              t("session.saveFailed", { message: reply.error.message }),
+            );
             return;
           }
+          setSaveError("");
           const saved = reply.data;
           const stillCurrent = sessionGenerationRef.current === requestGeneration;
           // A save that resolves after the conversation was left keeps its history
@@ -759,7 +774,11 @@ export function usePromptSession(
           if (createdThisRequest && stillCurrent) onSessionCreatedRef.current?.(saved.id);
         })
         .catch((cause: unknown) => {
-          setHistoryError(cause instanceof Error ? cause.message : String(cause));
+          setSaveError(
+            t("session.saveFailed", {
+              message: cause instanceof Error ? cause.message : String(cause),
+            }),
+          );
         });
     }, 500);
     return () => window.clearTimeout(timer);
@@ -1085,6 +1104,7 @@ export function usePromptSession(
     history,
     historyLoading,
     historyError,
+    saveError,
     historyNotice,
     activeSessionId,
     sessionTitle,

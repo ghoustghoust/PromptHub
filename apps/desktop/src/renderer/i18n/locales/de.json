@@ -4828,6 +4828,7 @@
     "unloaded": "Entladen; der infer-serve-Prozess wurde beendet."
   },
   "session": {
+    "saveFailed": "Diese Unterhaltung konnte nicht gespeichert werden: {{message}}",
     "title": "Sitzung",
     "attachment": {
       "add": "Bild hinzufügen",

@@ -2,6 +2,7 @@ import {
   canStartPromptFlowStep,
   currentPromptFlowVersion,
   flowNeedsOwnerBinding,
+  unitDialogueSatisfied,
 } from "@prompthub/core/prompt-flow";
 import {
   DEFAULT_SCRIPT_SHOT_COUNT,
@@ -21,6 +22,8 @@ import type {
   PromptFlowStepSettings,
   PromptScriptRunSnapshot,
 } from "@prompthub/shared/types";
+
+export { unitDialogueSatisfied };
 
 /**
  * One step run of a Skill-declared flow: the skill the chat already holds, the
@@ -302,14 +305,6 @@ export function withUnitResolution(
  * camera field is not dialogue, so the line must start with a non-numeric label
  * and a colon.
  */
-export function unitDialogueSatisfied(text: string): boolean {
-  return text.split(/\r?\n/).some((line) => {
-    const trimmed = line.trim();
-    if (!trimmed) return false;
-    if (/^(镜头|分镜|shot|scene)\b/i.test(trimmed)) return false;
-    return /^[^\d|:：\s][^|:：]{0,31}[:：]\s*\S+/.test(trimmed);
-  });
-}
 /**
  * Rebuilds the material slots of another mode. Reference images that still have
  * a slot keep their file, so switching modes and back does not drop them.
@@ -345,8 +340,9 @@ export function withUnitMaterialSlot(
   patch: { fileName?: string; label?: string; description?: string },
 ): PromptFlowStepSettings {
   const current = resolveFlowUnitSettings(settings);
+  // Return only the field this edit owns: a slow describe/fill must not
+  // overwrite shot count or duration changed while the dialog was open.
   return {
-    ...settings,
     materials: {
       ...current.materials,
       slots: current.materials.slots.map((slot) =>

@@ -266,6 +266,16 @@ function copyUnitMaterials(value: PromptUnitMaterials): PromptUnitMaterials {
  * dependency is left out even when it keeps an older version, so a step written
  * with every dependency skipped carries an empty map rather than no map.
  */
+/** A speaker line such as `信使：…` or `Courier: …`; time/structural rows do not count. */
+export function unitDialogueSatisfied(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    if (/^(镜头|分镜|shot|scene)\b/i.test(trimmed)) return false;
+    return /^[^\d|:：\s][^|:：]{0,31}[:：]\s*\S+/.test(trimmed);
+  });
+}
+
 export function recordPromptFlowStep(
   flow: PromptFlow,
   input: RecordPromptFlowStepInput,
@@ -274,6 +284,10 @@ export function recordPromptFlowStep(
   if (!step) throw new Error(`Unknown flow step: ${input.stepId}`);
   const text = input.text.trim();
   if (!text) throw new Error(`Flow step ${step.id} needs text`);
+  const unitDialogue = flow.settings?.[step.id]?.dialogue ?? step.params?.dialogue;
+  if (step.kind === "unit" && unitDialogue === "required" && !unitDialogueSatisfied(text)) {
+    throw new Error(`Flow step ${step.id} requires a speaker dialogue line`);
+  }
   if (!canStartPromptFlowStep(flow, step.id)) {
     throw new Error(`Flow step ${step.id} has unfinished dependencies`);
   }

@@ -143,7 +143,7 @@ describe("prompt flow rules", () => {
     });
     const unit = recordPromptFlowStep(draft.flow, {
       stepId: "unit",
-      text: "U",
+      text: "信使：U",
       run,
     });
     expect(unit.version.materials).toEqual(materials);
@@ -227,6 +227,36 @@ describe("prompt flow start gate", () => {
 
   it("does not start a step the flow does not have", () => {
     expect(canStartPromptFlowStep(createPromptFlow(template), "missing")).toBe(false);
+  });
+});
+
+describe("unit dialogue rules", () => {
+  const dialogueTemplate = parsePromptFlowTemplate({
+    id: "dialogue-flow",
+    title: "对白流程",
+    version: 1,
+    steps: [
+      { id: "outline", title: "提纲", kind: "text", dependsOn: [] },
+      {
+        id: "unit",
+        title: "单元",
+        kind: "unit",
+        dependsOn: ["outline"],
+        params: { dialogue: "required" },
+      },
+    ],
+  });
+
+  it("refuses a required-dialogue unit without a speaker line", () => {
+    let flow = createPromptFlow(dialogueTemplate, "skill-a");
+    flow = recordPromptFlowStep(flow, { stepId: "outline", text: "提纲" }).flow;
+
+    expect(() =>
+      recordPromptFlowStep(flow, { stepId: "unit", text: "0-3s: 雨夜市场街。" }),
+    ).toThrow(/dialogue|speaker/i);
+    expect(() =>
+      recordPromptFlowStep(flow, { stepId: "unit", text: "信使：把信封塞进门缝。" }),
+    ).not.toThrow();
   });
 });
 

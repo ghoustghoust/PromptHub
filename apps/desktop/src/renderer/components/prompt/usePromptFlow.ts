@@ -118,8 +118,9 @@ export interface PromptFlowState {
    * Records the Skill the current flow runs under. The stored flow is replaced
    * by the bound one, which clears the owner-missing state. Edits typed while
    * the binding is open are held and replayed on the bound flow, and saves wait
-   * for it, so no write from the pre-bind flow can drop the new owner. Resolves
-   * false when the flow is missing, unreadable, or the binding is refused.
+   * for it, so no write from the pre-bind flow can drop the new owner; a refused
+   * bind drops those edits and keeps the conflict. Resolves false when the flow
+   * is missing, unreadable, or the binding is refused.
    */
   bindOwner: (skillId: string) => Promise<boolean>;
   /** Reads the flow a Skill declares in its `flow.json`, or null when it has none. */
@@ -405,7 +406,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     [runStepEdit],
   );
 
-  /** Applies the edits held during a bind, unless its owner is already gone. */
+  /** Applies the edits held during a bind that recorded its owner. */
   const replayHeldEdits = useCallback(
     (id: string | null, scope: number) => {
       const edits = heldEdits.current;
@@ -440,6 +441,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       }
       const id = ownerRef.current;
       const scope = queue.generation();
+      /** Whether the row now carries the new owner, i.e. held edits may replay. */
+      let bound = false;
       let release: () => void = () => undefined;
       bindInFlight.current = new Promise<void>((resolve) => {
         release = resolve;
@@ -457,6 +460,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         clearFlowError();
         applyFlow(reply.data);
         setStepIdState((current) => initialStepId(reply.data, current));
+        bound = true;
         return true;
       } catch (cause) {
         if (!queue.isCurrent(scope) || ownerRef.current !== id) return false;
@@ -465,7 +469,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       } finally {
         bindInFlight.current = null;
         release();
-        replayHeldEdits(id, scope);
+        if (bound) {
+          replayHeldEdits(id, scope);
+        } else {
+          // A refused bind keeps the flow and its conflict: the held edits were
+          // computed from the unbound flow, so replaying them would store that
+          // flow and replace the conflict notice with an accepted edit.
+          heldEdits.current = [];
+        }
       }
     },
     [

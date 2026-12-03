@@ -1184,4 +1184,51 @@ describe("usePromptFlow", () => {
       ),
     );
   });
+
+  it("drops an edit held during a refused bind and keeps the conflict", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template),
+    }));
+    const reply = deferred<SaveReply>();
+    bindFlowOwner.mockImplementation(() => reply.promise);
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    saveFlow.mockClear();
+
+    let pending: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      pending = result.current.bindOwner("skill-a");
+    });
+    await waitFor(() =>
+      expect(bindFlowOwner).toHaveBeenCalledWith("s1", "skill-a"),
+    );
+
+    // The edit is typed while the binding is open, so it is held, not written.
+    act(() => result.current.skipStep("b"));
+    expect(saveFlow).not.toHaveBeenCalled();
+    expect(result.current.flow?.skipped).toBeUndefined();
+
+    let bound = true;
+    await act(async () => {
+      reply.resolve({
+        ok: false,
+        error: {
+          code: FLOW_OWNER_CONFLICT_CODE,
+          message: "Session flow already belongs to Skill skill-b",
+        },
+      });
+      bound = await pending;
+    });
+
+    expect(bound).toBe(false);
+    // A refused bind keeps the flow it had: the held edit was computed from the
+    // unbound flow, so replaying it would store that flow and drop the notice.
+    expect(result.current.flow?.ownerSkillId).toBeUndefined();
+    expect(result.current.flow?.skipped).toBeUndefined();
+    expect(saveFlow).not.toHaveBeenCalled();
+    expect(result.current.ownerUnknown).toBe(true);
+    expect(result.current.errorCode).toBe(FLOW_OWNER_CONFLICT_CODE);
+    expect(result.current.error).toContain("skill-b");
+  });
 });

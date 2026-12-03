@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
+  LEGACY_FLOW_TEMPLATE,
   createPromptFlow,
   recordPromptFlowStep,
   skipPromptFlowStep,
@@ -413,6 +414,87 @@ describe("session flow workspace", () => {
     // Back with the Skill the flow was written for, the step runs again.
     view.rerender(<SessionFlowWorkspace {...props} flowOwnerMismatch={false} />);
     expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
+  });
+
+  it("offers a bind action while a flow has no owner and blocks generation", async () => {
+    const onBindOwner = vi.fn();
+    const view = await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: createPromptFlow(template),
+          ownerMissing: true,
+          onBindOwner,
+        })}
+      />,
+    );
+
+    const prompt = screen.getByTestId("session-flow-bind-owner");
+    expect(prompt).toHaveTextContent(view.i18n.t("session.flow.bindOwnerHint"));
+    expect(screen.getByTestId("session-flow-step-run")).toBeDisabled();
+    expect(
+      screen.getByTestId("session-flow-step-blockers").textContent,
+    ).toContain(view.i18n.t("session.flow.blocker.skillOwnerMissing"));
+
+    fireEvent.click(screen.getByTestId("session-flow-bind-owner-action"));
+    expect(onBindOwner).toHaveBeenCalledTimes(1);
+  });
+
+  it("unlocks generation once the flow is bound to a Skill", async () => {
+    const props = workspaceProps({
+      flow: createPromptFlow(template),
+      ownerMissing: true,
+    });
+    const view = await renderWithI18n(
+      <SessionFlowWorkspace {...props} onBindOwner={() => undefined} />,
+    );
+    expect(screen.getByTestId("session-flow-step-run")).toBeDisabled();
+
+    // The bind reply replaces the flow with the owned one.
+    view.rerender(
+      <SessionFlowWorkspace
+        {...props}
+        flow={createPromptFlow(template, "skill-a")}
+        ownerMissing={false}
+        onBindOwner={() => undefined}
+      />,
+    );
+    expect(screen.queryByTestId("session-flow-bind-owner")).toBeNull();
+    expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
+  });
+
+  it("never asks to bind a legacy four-stage flow", async () => {
+    const view = await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: createPromptFlow(LEGACY_FLOW_TEMPLATE),
+          template: LEGACY_FLOW_TEMPLATE,
+          step: LEGACY_FLOW_TEMPLATE.steps[0] ?? null,
+          stepId: LEGACY_FLOW_TEMPLATE.steps[0]?.id ?? "",
+          ownerMissing: false,
+        })}
+      />,
+    );
+
+    expect(screen.queryByTestId("session-flow-bind-owner")).toBeNull();
+    expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
+    expect(
+      screen.queryByText(view.i18n.t("session.flow.blocker.skillOwnerMissing")),
+    ).toBeNull();
+  });
+
+  it("disables the bind action until a Skill is selected", async () => {
+    await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: createPromptFlow(template),
+          ownerMissing: true,
+          onBindOwner: () => undefined,
+          bindOwnerDisabled: true,
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId("session-flow-bind-owner-action")).toBeDisabled();
   });
 
   it("shows the unit settings of the current step and reports a duration edit", async () => {

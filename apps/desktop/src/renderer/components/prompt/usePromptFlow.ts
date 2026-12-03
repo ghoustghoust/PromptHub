@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   canStartPromptFlowStep,
   createPromptFlow,
+  flowNeedsOwnerBinding,
   nextPromptFlowStep,
   recordPromptFlowStep,
   skipPromptFlowStep,
@@ -41,6 +42,15 @@ export interface PromptFlowState {
   flowId: string | null;
   /** The stored N-step flow, or null before one exists. */
   flow: PromptFlow | null;
+  /** Skill the stored flow belongs to, or null when it has no owner yet. */
+  ownerSkillId: string | null;
+  /**
+   * A non-legacy flow without an owner. It must be bound to a Skill before a
+   * step may run, so the wrong Skill's method cannot write its steps.
+   */
+  ownerUnknown: boolean;
+  /** The stored owner differs from the Skill currently selected. */
+  ownerMismatch: (selectedSkillId: string) => boolean;
   /**
    * Steps the workspace offers: the flow's own template once it exists, then
    * the Skill-declared template read for the selected Skill.
@@ -91,17 +101,34 @@ export interface PromptFlowState {
   nextStep: string | null;
   /**
    * Starts a new flow from a template and stores it under the current owner.
-   * Refused while the stored flow cannot be read, like every other write.
+   * The selected Skill is written as the flow's owner; a blank id records no
+   * owner, and the owner-required gate then asks for a binding. Refused while
+   * the stored flow cannot be read, like every other write.
    */
-  createFromTemplate: (template: PromptFlowTemplate) => void;
+  createFromTemplate: (
+    template: PromptFlowTemplate,
+    ownerSkillId?: string,
+  ) => void;
+  /**
+   * Records the Skill the current flow runs under. The stored flow is replaced
+   * by the bound one, which clears the owner-missing state. Resolves false when
+   * the flow is missing, unreadable, or the binding is refused.
+   */
+  bindOwner: (skillId: string) => Promise<boolean>;
   /** Reads the flow a Skill declares in its `flow.json`, or null when it has none. */
   loadTemplate: (packId: string) => Promise<PromptFlowTemplate | null>;
   /**
-   * Moves the draft flow onto the saved session id the session was given.
-   * Resolves false when the move found no stored draft: the target is read
-   * instead, so an empty session is never reported as a completed move.
+   * Moves the draft flow onto the saved session id the session was given. The
+   * expected owner is the flow's stored owner, falling back to the given Skill
+   * for an ownerless draft, so the service can refuse a cross-Skill handover.
+   * Resolves false when the move found no stored draft or was refused: the
+   * target is read instead, so an empty session is never reported as a
+   * completed move.
    */
-  attachToSession: (sessionId: string) => Promise<boolean>;
+  attachToSession: (
+    sessionId: string,
+    ownerSkillId?: string,
+  ) => Promise<boolean>;
   /** Re-reads the stored flow, keeping drafts the user has not committed yet. */
   reload: () => Promise<void>;
   /** Waits for every queued write, e.g. before the flow's owner is removed. */
@@ -299,9 +326,9 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
   }, [reportFlowError]);
 
   const createFromTemplate = useCallback(
-    (template: PromptFlowTemplate) => {
+    (template: PromptFlowTemplate, ownerSkillId?: string) => {
       if (blockedByRead()) return;
-      const created = createPromptFlow(template);
+      const created = createPromptFlow(template, ownerSkillId);
       // A read or a save that started before this flow must not clear it.
       queue.bump();
       setLoading(false);
@@ -315,6 +342,47 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
       queue.persist(created, ownerRef.current, queue.generation());
     },
     [applyFlow, blockedByRead, clearFlowError, queue],
+  );
+
+  /**
+   * Binding replaces the stored flow with the bound one. It is refused while
+   * the stored row cannot be read, because writing a binding would replace a
+   * row the user can still recover.
+   */
+  const bindOwner = useCallback(
+    async (skillId: string): Promise<boolean> => {
+      const owner = skillId.trim();
+      if (!owner) {
+        reportFlowError("A non-empty Skill id is required to bind the flow");
+        return false;
+      }
+      if (!flowRef.current || blockedByRead()) {
+        if (!flowRef.current) reportFlowError("There is no flow to bind");
+        return false;
+      }
+      // A queued edit belongs to the row this binding replaces, so it lands first.
+      await queue.flush();
+      const id = ownerRef.current;
+      const scope = queue.generation();
+      try {
+        const reply = await window.api.promptSession.bindFlowOwner(id, owner);
+        // A newer owner, or a newer operation, has taken over while this ran.
+        if (!queue.isCurrent(scope) || ownerRef.current !== id) return false;
+        if (reply.ok !== true) {
+          reportFlowError(reply.error.message);
+          return false;
+        }
+        clearFlowError();
+        applyFlow(reply.data);
+        setStepIdState((current) => initialStepId(reply.data, current));
+        return true;
+      } catch (cause) {
+        if (!queue.isCurrent(scope) || ownerRef.current !== id) return false;
+        reportFlowError(describe(cause));
+        return false;
+      }
+    },
+    [applyFlow, blockedByRead, clearFlowError, describe, queue, reportFlowError],
   );
 
   /** Edits the selected step's draft, leaving every other step untouched. */
@@ -510,16 +578,22 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
    * only stored under the draft owner when its write landed.
    */
   const attachToSession = useCallback(
-    async (sessionId: string): Promise<boolean> => {
+    async (sessionId: string, ownerSkillId?: string): Promise<boolean> => {
       const id = sessionId.trim();
       if (!id) {
         reportFlowError("A saved session id is required to attach the flow");
         return false;
       }
+      // The stored owner is authoritative; the given Skill only fills an
+      // ownerless draft, so a selection change cannot re-own a bound flow.
+      const owner =
+        (flowRef.current?.ownerSkillId?.trim() || ownerSkillId?.trim()) ?? "";
       const localFlow = flowRef.current;
       await queue.flush();
       try {
-        const reply = await window.api.promptSession.attachFlow(id);
+        const reply = owner
+          ? await window.api.promptSession.attachFlow(id, owner)
+          : await window.api.promptSession.attachFlow(id);
         if (reply.ok !== true) {
           reportFlowError(reply.error.message);
           return false;
@@ -578,9 +652,21 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     await loadFlow(owner);
   }, [beginScope, describe, loadFlow, queue, reportFlowError]);
 
+  const ownerSkillId = flow?.ownerSkillId?.trim() || null;
+  // The legacy four-stage flow is not one Skill's method, so it needs no owner.
+  const ownerUnknown = flow !== null && flowNeedsOwnerBinding(flow);
+  /** The stored owner is authoritative; renderer memory never re-owns a flow. */
+  const ownerMismatch = useCallback((selectedSkillId: string): boolean => {
+    const owner = flowRef.current?.ownerSkillId?.trim() ?? "";
+    return Boolean(owner) && owner !== selectedSkillId;
+  }, []);
+
   return {
     flowId,
     flow,
+    ownerSkillId,
+    ownerUnknown,
+    ownerMismatch,
     template: flow?.template ?? skillTemplate,
     stepId,
     step: flow?.template.steps.find((entry) => entry.id === stepId) ?? null,
@@ -604,6 +690,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
     canRun,
     nextStep: flow ? nextPromptFlowStep(flow) : null,
     createFromTemplate,
+    bindOwner,
     loadTemplate,
     attachToSession,
     reload,

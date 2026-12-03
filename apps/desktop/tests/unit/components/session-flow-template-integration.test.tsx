@@ -1,13 +1,15 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPromptFlow } from "@prompthub/core/prompt-flow";
+import {
+  LEGACY_FLOW_TEMPLATE,
+  createPromptFlow,
+} from "@prompthub/core/prompt-flow";
 import { parsePromptFlowTemplate } from "@prompthub/core/prompt-flow-template";
 import { renderWithI18n } from "../../helpers/i18n";
 import { PromptSessionWorkbench } from "../../../src/renderer/components/prompt/PromptSessionWorkbench";
 import {
   canAttachDraftFlow,
   canOfferFlow,
-  draftFlowOwnerAfterInstall,
   flowFromOtherSkill,
 } from "../../../src/renderer/components/prompt/session-flow-availability";
 import type { PromptFlowState } from "../../../src/renderer/components/prompt/usePromptFlow";
@@ -139,10 +141,19 @@ function sessionState(overrides: Partial<SessionState> = {}): SessionState {
 
 function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
   const templateValue = overrides.template ?? null;
+  const flowValue = overrides.flow ?? null;
+  const ownerSkillId = flowValue?.ownerSkillId ?? null;
   return {
     flowId: null,
     flowEpoch: 0,
     flow: null,
+    ownerSkillId,
+    ownerUnknown:
+      flowValue !== null &&
+      flowValue.template.id !== "legacy-four-stage" &&
+      !ownerSkillId,
+    ownerMismatch: (selectedSkillId: string) =>
+      ownerSkillId !== null && ownerSkillId !== selectedSkillId,
     template: templateValue,
     stepId: templateValue?.steps[0]?.id ?? "",
     step: templateValue?.steps[0] ?? null,
@@ -165,6 +176,7 @@ function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
     canRun: () => false,
     nextStep: null,
     createFromTemplate: vi.fn(),
+    bindOwner: vi.fn(async () => true),
     loadTemplate: vi.fn(async () => templateValue),
     attachToSession: vi.fn(async () => true),
     reload: vi.fn(async () => undefined),
@@ -297,7 +309,7 @@ describe("canOfferFlow", () => {
 });
 
 describe("flowFromOtherSkill", () => {
-  it("warns only while a flow is on screen from another Skill", () => {
+  it("warns only while a flow is owned by another Skill", () => {
     expect(flowFromOtherSkill("skill-a", "skill-a", true)).toBe(false);
     expect(flowFromOtherSkill("skill-a", "skill-b", true)).toBe(true);
     expect(flowFromOtherSkill(null, "skill-b", true)).toBe(false);
@@ -313,15 +325,68 @@ describe("draft flow ownership", () => {
     // No flow on screen means nothing to attach either way.
     expect(canAttachDraftFlow("skill-a", "skill-b", false)).toBe(true);
   });
-
-  it("names the Skill that still owns a draft flow after an install", () => {
-    expect(draftFlowOwnerAfterInstall(true, "skill-a")).toBe("skill-a");
-    expect(draftFlowOwnerAfterInstall(false, "skill-a")).toBeNull();
-    expect(draftFlowOwnerAfterInstall(true, "  ")).toBeNull();
-  });
 });
 
 describe("PromptSessionWorkbench flow mode", () => {
+  it("keeps the header, chat and flow surfaces after the split", async () => {
+    currentFlow = flowState({
+      flow: createPromptFlow(template, "skill-a"),
+      template,
+    });
+    await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+
+    expect(screen.getByTestId("session-header")).toBeInTheDocument();
+    expect(screen.getByTestId("session-messages")).toBeInTheDocument();
+    expect(screen.getByTestId("session-composer")).toBeInTheDocument();
+    expect(screen.getByTestId("session-mode-chat")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+    expect(screen.getByTestId("session-flow-workspace")).toBeInTheDocument();
+  });
+
+  it("offers the bind action and unlocks generation once the owner is bound", async () => {
+    currentFlow = flowState({ template, flow: createPromptFlow(template) });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+
+    expect(screen.getByTestId("session-flow-bind-owner")).toBeInTheDocument();
+    expect(screen.getByTestId("session-flow-step-run")).toBeDisabled();
+    expect(screen.getByTestId("session-flow-step-run")).toHaveAttribute(
+      "title",
+      view.i18n.t("session.flow.blocker.skillOwnerMissing"),
+    );
+
+    fireEvent.click(screen.getByTestId("session-flow-bind-owner-action"));
+    expect(currentFlow.bindOwner).toHaveBeenCalledWith("skill-a");
+
+    // The bind reply replaces the flow with the owned one and generation unlocks.
+    currentFlow = flowState({
+      template,
+      flow: createPromptFlow(template, "skill-a"),
+    });
+    view.rerender(<PromptSessionWorkbench />);
+    expect(screen.queryByTestId("session-flow-bind-owner")).toBeNull();
+    expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
+  });
+
+  it("never asks to bind a legacy four-stage flow", async () => {
+    currentFlow = flowState({
+      template: LEGACY_FLOW_TEMPLATE,
+      flow: createPromptFlow(LEGACY_FLOW_TEMPLATE),
+    });
+    await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+    fireEvent.click(screen.getByTestId("session-mode-flow"));
+
+    expect(screen.queryByTestId("session-flow-bind-owner")).toBeNull();
+    expect(screen.getByTestId("session-flow-step-run")).toBeEnabled();
+  });
+
   it("reads the selected Skill's flow template", async () => {
     await renderWithI18n(<PromptSessionWorkbench />, { settleAsyncEffects: true });
     await waitFor(() =>
@@ -434,7 +499,10 @@ describe("PromptSessionWorkbench flow mode", () => {
     expect(currentFlow.createFromTemplate).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("session-mode-flow"));
-    expect(currentFlow.createFromTemplate).toHaveBeenCalledWith(template);
+    expect(currentFlow.createFromTemplate).toHaveBeenCalledWith(
+      template,
+      "skill-a",
+    );
     expect(screen.getByTestId("session-flow-workspace")).toBeInTheDocument();
   });
 
@@ -507,12 +575,29 @@ describe("PromptSessionWorkbench flow mode", () => {
 
     // The session hook reports only a save that created a session, never a load.
     sessionOptions?.onSessionCreated?.("s1");
-    expect(currentFlow.attachToSession).toHaveBeenCalledWith("s1");
+    expect(currentFlow.attachToSession).toHaveBeenCalledWith("s1", "skill-a");
+  });
+
+  it("attaches the draft with the owner of the matching Skill", async () => {
+    currentFlow = flowState({
+      flow: createPromptFlow(template, "skill-a"),
+      template,
+    });
+    await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+
+    sessionOptions?.onSessionCreated?.("s1");
+    // The selected Skill is still skill-a, and the stored owner is passed along.
+    expect(currentFlow.attachToSession).toHaveBeenCalledWith("s1", "skill-a");
   });
 
   it("refuses to move another Skill's draft flow into the new session", async () => {
     // Skill A's draft flow stays on screen while the user selects Skill B.
-    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    currentFlow = flowState({
+      flow: createPromptFlow(template, "skill-a"),
+      template,
+    });
     const view = await renderWithI18n(<PromptSessionWorkbench />, {
       settleAsyncEffects: true,
     });
@@ -528,7 +613,10 @@ describe("PromptSessionWorkbench flow mode", () => {
   });
 
   it("keeps the previous Skill's flow notice after installing a Skill", async () => {
-    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    currentFlow = flowState({
+      flow: createPromptFlow(template, "skill-a"),
+      template,
+    });
     const view = await renderWithI18n(<PromptSessionWorkbench />, {
       settleAsyncEffects: true,
     });
@@ -552,7 +640,10 @@ describe("PromptSessionWorkbench flow mode", () => {
   });
 
   it("offers to start the flow when flow mode moves to a flow-less session", async () => {
-    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    currentFlow = flowState({
+      flow: createPromptFlow(template, "skill-a"),
+      template,
+    });
     const view = await renderWithI18n(<PromptSessionWorkbench />, {
       settleAsyncEffects: true,
     });
@@ -566,7 +657,10 @@ describe("PromptSessionWorkbench flow mode", () => {
 
     expect(screen.getByTestId("session-flow-start-action")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("session-flow-start-action"));
-    expect(currentFlow.createFromTemplate).toHaveBeenCalledWith(template);
+    expect(currentFlow.createFromTemplate).toHaveBeenCalledWith(
+      template,
+      "skill-a",
+    );
   });
 
   it("reads the new Skill's template when the Skill changes", async () => {
@@ -586,9 +680,12 @@ describe("PromptSessionWorkbench flow mode", () => {
   });
 
   it("warns instead of replacing the flow when the Skill changes in chat", async () => {
-    // A draft flow of Skill A is on screen; selecting Skill B is a normal
+    // A draft flow owned by Skill A is on screen; selecting Skill B is a normal
     // `usePromptSession` state change, mirrored here.
-    currentFlow = flowState({ flow: createPromptFlow(template), template });
+    currentFlow = flowState({
+      flow: createPromptFlow(template, "skill-a"),
+      template,
+    });
     const view = await renderWithI18n(<PromptSessionWorkbench />, {
       settleAsyncEffects: true,
     });
@@ -605,7 +702,7 @@ describe("PromptSessionWorkbench flow mode", () => {
   });
 
   it("clears the previous-Skill notice once the flow's own Skill returns", async () => {
-    const stored = createPromptFlow(template);
+    const stored = createPromptFlow(template, "skill-a");
     currentFlow = flowState({ flow: stored, template });
     const view = await renderWithI18n(<PromptSessionWorkbench />, {
       settleAsyncEffects: true,
@@ -631,7 +728,7 @@ describe("PromptSessionWorkbench flow mode", () => {
   });
 
   it("blocks step generation while the flow belongs to another Skill", async () => {
-    const stored = createPromptFlow(template);
+    const stored = createPromptFlow(template, "skill-a");
     currentFlow = flowState({ flow: stored, template });
     const view = await renderWithI18n(<PromptSessionWorkbench />, {
       settleAsyncEffects: true,

@@ -16,12 +16,12 @@ export function canOfferFlow(
 }
 
 /**
- * Whether the flow on screen was opened for a Skill the user has since left.
- * The flow keeps the Skill it was written with — switching Skill never replaces
- * its template or versions — so the surface says whose flow is still shown.
+ * Whether the flow on screen belongs to another Skill than the selected one.
+ * The owner is the stored `ownerSkillId`, so a selection change alone cannot
+ * rewrite which Skill's method writes these steps.
  */
 export function flowFromOtherSkill(
-  /** Skill the flow was opened for; null before any flow exists. */
+  /** Stored owner of the flow; null for an unowned or missing flow. */
   flowOwnerSkillId: string | null,
   selectedSkillId: string,
   hasFlow: boolean,
@@ -32,9 +32,10 @@ export function flowFromOtherSkill(
 }
 
 /**
- * Whether a newly saved session may adopt the draft flow. Another Skill's flow
- * must not move into this session: its steps and versions belong to the Skill
- * that wrote them, and the notice already says so.
+ * Whether a newly saved session may adopt the draft flow. A flow owned by
+ * another Skill must not move into this session: its steps and versions belong
+ * to the Skill that wrote them. An unowned draft can move and is bound to the
+ * selected Skill on the way.
  */
 export function canAttachDraftFlow(
   flowOwnerSkillId: string | null,
@@ -42,17 +43,4 @@ export function canAttachDraftFlow(
   hasDraftFlow: boolean,
 ): boolean {
   return !flowFromOtherSkill(flowOwnerSkillId, selectedSkillId, hasDraftFlow);
-}
-
-/**
- * The Skill a draft flow still belongs to after another Skill is installed. An
- * install starts a fresh conversation but does not rewrite the flow it kept, so
- * the previous-Skill notice is armed from this id.
- */
-export function draftFlowOwnerAfterInstall(
-  draftFlowKept: boolean,
-  previousSkillId: string,
-): string | null {
-  if (!draftFlowKept) return null;
-  return previousSkillId.trim() || null;
 }

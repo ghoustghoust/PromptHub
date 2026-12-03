@@ -1,4 +1,8 @@
-import { canStartPromptFlowStep, currentPromptFlowVersion } from "@prompthub/core/prompt-flow";
+import {
+  canStartPromptFlowStep,
+  currentPromptFlowVersion,
+  flowNeedsOwnerBinding,
+} from "@prompthub/core/prompt-flow";
 import {
   DEFAULT_SCRIPT_SHOT_COUNT,
   DEFAULT_UNIT_DURATION_SECONDS,
@@ -33,6 +37,11 @@ export interface SessionFlowStepRunInput {
   settings: PromptFlowStepSettings;
   /** Stored flow; a missing one leaves only dependency-free steps runnable. */
   flow?: PromptFlow;
+  /**
+   * The stored flow has no Skill owner. A non-legacy flow may not run until it
+   * is bound, so the wrong Skill's method cannot write these steps.
+   */
+  ownerMissing?: boolean;
   llmModelId?: string;
 }
 
@@ -41,6 +50,7 @@ export type FlowStepBlocker =
   | "model"
   | "skill"
   | "skillOwnerMismatch"
+  | "skillOwnerMissing"
   | "dependency"
   | "duration"
   | "materials";
@@ -164,6 +174,10 @@ export function resolveFlowStepBlockers(
   if (!input.llmModelId?.trim()) blockers.push("model");
   if (!input.skillContent.trim() && input.skillSelected !== true)
     blockers.push("skill");
+  // A non-legacy flow without an owner may not run: the selected Skill's
+  // instructions must not write steps that were never bound to it.
+  if (input.ownerMissing === true && input.flow && flowNeedsOwnerBinding(input.flow))
+    blockers.push("skillOwnerMissing");
   if (!dependencyIsReady(input.flow, input.step)) blockers.push("dependency");
   if (input.step.kind === "unit") {
     const settings = resolveFlowUnitSettings(input.settings);

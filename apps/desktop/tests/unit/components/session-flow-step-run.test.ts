@@ -171,6 +171,25 @@ describe("flow step blockers", () => {
     ).toEqual(["model", "skill", "dependency"]);
   });
 
+  it("blocks an ownerless flow until a Skill is bound", () => {
+    expect(
+      resolveFlowStepBlockers({
+        ...base,
+        flow: createPromptFlow(template),
+        step: template.steps[0] ?? unitStep,
+        ownerMissing: true,
+      }),
+    ).toEqual(["skillOwnerMissing"]);
+    expect(
+      resolveFlowStepBlockers({
+        ...base,
+        flow: createPromptFlow(template, "skill-a"),
+        step: template.steps[0] ?? unitStep,
+        ownerMissing: true,
+      }),
+    ).toEqual([]);
+  });
+
   it("reports a bad unit duration and missing material slots", () => {
     expect(
       resolveFlowStepBlockers({

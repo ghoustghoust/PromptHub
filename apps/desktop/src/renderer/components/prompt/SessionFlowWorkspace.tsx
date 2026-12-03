@@ -68,6 +68,15 @@ export interface SessionFlowWorkspaceProps {
    * run on the Skill that wrote them, so generation waits for that Skill.
    */
   flowOwnerMismatch?: boolean;
+  /**
+   * The stored flow has no Skill owner yet. A non-legacy flow shows a bind
+   * action and cannot generate until it is bound.
+   */
+  ownerMissing?: boolean;
+  /** Binds the flow to the Skill currently selected in the session. */
+  onBindOwner?: () => void;
+  /** No Skill is selected, so there is nothing to bind the flow to yet. */
+  bindOwnerDisabled?: boolean;
   /** The session's own error, e.g. a failed Skill prepare; named under the flow. */
   sessionError?: string;
   materialsText: string;
@@ -117,6 +126,9 @@ export function SessionFlowWorkspace({
   skillContent,
   skillSelected,
   flowOwnerMismatch = false,
+  ownerMissing = false,
+  onBindOwner,
+  bindOwnerDisabled = false,
   sessionError = "",
   materialsText,
   contextTokens,
@@ -182,6 +194,7 @@ export function SessionFlowWorkspace({
         settings: unitSettings ?? settings,
         llmModelId,
         ...(flow ? { flow } : {}),
+        ...(ownerMissing ? { ownerMissing: true } : {}),
       }
     : null;
   // The mismatch comes first: no other fix makes another Skill's flow runnable.
@@ -221,7 +234,7 @@ export function SessionFlowWorkspace({
   async function generate(): Promise<void> {
     // The blocked button is the visible gate; this keeps a stale handler from
     // starting a run after the Skill changed underneath it.
-    if (flowOwnerMismatch || !runInput || stepRun.running) return;
+    if (flowOwnerMismatch || ownerMissing || !runInput || stepRun.running) return;
     const runStepId = runInput.step.id;
     let content = runInput.skillContent;
     if (!content.trim()) {
@@ -294,6 +307,25 @@ export function SessionFlowWorkspace({
           >
             {t("session.flow.runFailed", { reason: sessionError.trim() })}
           </p>
+        )}
+        {ownerMissing && flow && (
+          <div
+            className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-[11px] text-amber-700 dark:text-amber-400"
+            data-testid="session-flow-bind-owner"
+          >
+            <span className="min-w-0 flex-1">
+              {t("session.flow.bindOwnerHint")}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => onBindOwner?.()}
+              disabled={bindOwnerDisabled || !onBindOwner}
+              data-testid="session-flow-bind-owner-action"
+            >
+              {t("session.flow.bindOwner")}
+            </Button>
+          </div>
         )}
         {step ? (
           <SessionFlowStepCard

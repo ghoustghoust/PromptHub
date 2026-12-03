@@ -28,6 +28,14 @@ const FLOW_FILES = [
   "src/renderer/components/prompt/session-flow-step-label.ts",
   "src/renderer/components/prompt/SessionUnitMaterials.tsx",
   "src/renderer/components/prompt/PromptSessionWorkbench.tsx",
+  "src/renderer/components/prompt/SessionHeaderBar.tsx",
+  "src/renderer/components/prompt/SessionChatPane.tsx",
+  "src/renderer/components/prompt/SessionFlowPane.tsx",
+  "src/renderer/components/prompt/SessionSidebar.tsx",
+  "src/renderer/components/prompt/SessionInsightsPane.tsx",
+  "src/renderer/components/prompt/SessionMaterialsModal.tsx",
+  "src/renderer/components/prompt/SessionHistoryModal.tsx",
+  "src/renderer/components/prompt/SessionOriginalModal.tsx",
 ];
 
 /**
@@ -40,6 +48,7 @@ const TEMPLATE_VALUES: Record<string, readonly string[]> = {
     "model",
     "skill",
     "skillOwnerMismatch",
+    "skillOwnerMissing",
     "dependency",
     "duration",
     "materials",

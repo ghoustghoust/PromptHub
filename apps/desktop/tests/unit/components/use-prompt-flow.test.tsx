@@ -1,6 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPromptFlow } from "@prompthub/core/prompt-flow";
+import {
+  LEGACY_FLOW_TEMPLATE,
+  createPromptFlow,
+} from "@prompthub/core/prompt-flow";
 import { parsePromptFlowTemplate } from "@prompthub/core/prompt-flow-template";
 import {
   PROMPT_FLOW_SCHEMA_VERSION,
@@ -52,7 +55,9 @@ type TemplateReply = PromptSessionIPCReply<PromptFlowTemplate | null>;
 
 const getFlow = vi.fn<(id?: string | null) => Promise<FlowReply>>();
 const saveFlow = vi.fn<(flow: PromptFlow, id?: string | null) => Promise<SaveReply>>();
-const attachFlow = vi.fn<(id: string) => Promise<FlowReply>>();
+const attachFlow = vi.fn<(id: string, ownerSkillId?: string) => Promise<FlowReply>>();
+const bindFlowOwner =
+  vi.fn<(id: string | null, skillId: string) => Promise<SaveReply>>();
 const deleteFlow =
   vi.fn<(id?: string | null) => Promise<PromptSessionIPCReply<{ removed: boolean }>>>();
 const flowTemplate = vi.fn<(packId: string) => Promise<TemplateReply>>();
@@ -94,10 +99,23 @@ beforeEach(() => {
   getFlow.mockImplementation(async () => ({ ok: true, data: null }));
   saveFlow.mockImplementation(async (flow: PromptFlow) => ({ ok: true, data: flow }));
   attachFlow.mockImplementation(async () => ({ ok: true, data: null }));
+  bindFlowOwner.mockImplementation(async () => ({
+    ok: true,
+    data: createPromptFlow(template, "skill-a"),
+  }));
   deleteFlow.mockImplementation(async () => ({ ok: true, data: { removed: false } }));
   flowTemplate.mockImplementation(async () => ({ ok: true, data: null }));
   installWindowMocks({
-    api: { promptSession: { getFlow, saveFlow, attachFlow, deleteFlow, flowTemplate } },
+    api: {
+      promptSession: {
+        getFlow,
+        saveFlow,
+        attachFlow,
+        bindFlowOwner,
+        deleteFlow,
+        flowTemplate,
+      },
+    },
   });
 });
 
@@ -893,5 +911,172 @@ describe("usePromptFlow", () => {
     });
     expect(late).toBeNull();
     expect(result.current.template?.id).toBe("demo");
+  });
+
+  it("creates a flow owned by the selected Skill", async () => {
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith(null));
+
+    act(() => result.current.createFromTemplate(template, " skill-a "));
+
+    expect(result.current.flow?.ownerSkillId).toBe("skill-a");
+    expect(result.current.ownerSkillId).toBe("skill-a");
+    expect(result.current.ownerUnknown).toBe(false);
+    await waitFor(() =>
+      expect(saveFlow).toHaveBeenCalledWith(
+        expect.objectContaining({ ownerSkillId: "skill-a" }),
+        null,
+      ),
+    );
+  });
+
+  it("binds an unowned flow and clears the owner-missing state", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    expect(result.current.ownerSkillId).toBeNull();
+    expect(result.current.ownerUnknown).toBe(true);
+    bindFlowOwner.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template, "skill-a"),
+    }));
+
+    let bound = false;
+    await act(async () => {
+      bound = await result.current.bindOwner(" skill-a ");
+    });
+
+    expect(bound).toBe(true);
+    expect(bindFlowOwner).toHaveBeenCalledWith("s1", "skill-a");
+    expect(result.current.flow?.ownerSkillId).toBe("skill-a");
+    expect(result.current.ownerSkillId).toBe("skill-a");
+    expect(result.current.ownerUnknown).toBe(false);
+    expect(result.current.error).toBe("");
+  });
+
+  it("keeps an unowned flow unowned when the bind is refused", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template),
+    }));
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    bindFlowOwner.mockImplementation(async () => ({
+      ok: false,
+      error: {
+        code: "flow-bind",
+        message: "Session flow already belongs to Skill skill-b",
+      },
+    }));
+
+    let bound = true;
+    await act(async () => {
+      bound = await result.current.bindOwner("skill-a");
+    });
+
+    expect(bound).toBe(false);
+    expect(bindFlowOwner).toHaveBeenCalledWith(null, "skill-a");
+    expect(result.current.ownerUnknown).toBe(true);
+    expect(result.current.error).toContain("skill-b");
+  });
+
+  it("refuses to bind a blank Skill id", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    let bound = true;
+    await act(async () => {
+      bound = await result.current.bindOwner("   ");
+    });
+
+    expect(bound).toBe(false);
+    expect(bindFlowOwner).not.toHaveBeenCalled();
+    expect(result.current.error).toMatch(/Skill/i);
+    expect(result.current.ownerUnknown).toBe(true);
+  });
+
+  it("attaches the draft with its stored owner", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template, "skill-a"),
+    }));
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    attachFlow.mockImplementation(async () => ({
+      ok: true,
+      data: storedFlow(template, "moved a"),
+    }));
+
+    let attached = false;
+    await act(async () => {
+      attached = await result.current.attachToSession("s9", "skill-b");
+    });
+
+    expect(attached).toBe(true);
+    // The stored owner wins over the current selection.
+    expect(attachFlow).toHaveBeenCalledWith("s9", "skill-a");
+  });
+
+  it("surfaces an attach conflict and leaves the draft in place", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template),
+    }));
+    const { result } = renderHook(() => usePromptFlow(null));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+    const draft = result.current.flow;
+    attachFlow.mockImplementation(async () => ({
+      ok: false,
+      error: {
+        code: "flow-attach",
+        message:
+          "Session flow belongs to Skill skill-b; refusing to attach it to skill-a",
+      },
+    }));
+
+    let attached = true;
+    await act(async () => {
+      attached = await result.current.attachToSession("s9", "skill-a");
+    });
+
+    expect(attached).toBe(false);
+    expect(attachFlow).toHaveBeenCalledWith("s9", "skill-a");
+    expect(result.current.error).toContain("skill-b");
+    // Nothing moved: the draft is still the current owner.
+    expect(result.current.flowId).toBeNull();
+    expect(result.current.flow).toBe(draft);
+  });
+
+  it("derives owner mismatch from the stored owner", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(template, "skill-a"),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    expect(result.current.ownerMismatch("skill-a")).toBe(false);
+    expect(result.current.ownerMismatch("skill-b")).toBe(true);
+  });
+
+  it("treats a legacy four-stage flow as owned without a Skill", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(LEGACY_FLOW_TEMPLATE),
+    }));
+    const { result } = renderHook(() => usePromptFlow("s1"));
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    expect(result.current.ownerSkillId).toBeNull();
+    expect(result.current.ownerUnknown).toBe(false);
+    expect(result.current.ownerMismatch("skill-b")).toBe(false);
   });
 });

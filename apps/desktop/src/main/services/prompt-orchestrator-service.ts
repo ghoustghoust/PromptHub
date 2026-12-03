@@ -631,8 +631,9 @@ export class DesktopPromptOrchestratorService {
       ...(signal ? { signal } : {}),
     });
     const result = await orchestrator.orchestrate(request.input);
+    let runId: string | undefined;
     try {
-      this.runs.add({
+      runId = this.runs.add({
         mode: request.input.mode ?? "expand",
         skill: request.input.skill ?? "",
         ...(request.input.outputFormat ? { outputFormat: request.input.outputFormat } : {}),
@@ -648,11 +649,11 @@ export class DesktopPromptOrchestratorService {
         ...(result.load ? { load: result.load } : {}),
         ...(result.retrievalSummary ? { retrievalSummary: result.retrievalSummary } : {}),
         warnings: result.warnings,
-      });
+      }).id;
     } catch (error) {
       console.error("Failed to record orchestration run", error);
     }
-    return result;
+    return runId ? { ...result, runId } : result;
   }
 
   listRuns(value: unknown): ReturnType<PromptOrchestrationRunDB["list"]> {
@@ -755,6 +756,7 @@ export class DesktopPromptOrchestratorService {
         .join(" / ")
         .slice(0, 4000) || "untitled result";
     return this.feedback.add({
+      runId: result.runId ?? null,
       mode: result.mode,
       skill: result.skill,
       outputFormat: result.outputFormat ?? null,

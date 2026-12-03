@@ -15,6 +15,7 @@ export const PROMPT_FEEDBACK_SCHEMA = `
 CREATE TABLE IF NOT EXISTS prompt_orchestration_feedback (
   id TEXT PRIMARY KEY,
   created_at INTEGER NOT NULL,
+  run_id TEXT,
   mode TEXT NOT NULL,
   skill TEXT NOT NULL,
   output_format TEXT,
@@ -52,6 +53,7 @@ const MAX_EXCERPT = 4000;
 interface FeedbackRow {
   id: string;
   created_at: number;
+  run_id: string | null;
   mode: string;
   skill: string;
   output_format: string | null;
@@ -67,6 +69,12 @@ interface FeedbackRow {
 
 export function migratePromptFeedback(db: Database.Database): void {
   db.exec(PROMPT_FEEDBACK_SCHEMA);
+  const columns = (
+    db.pragma("table_info(prompt_orchestration_feedback)") as Array<{ name?: string }>
+  ).map((column) => column.name);
+  if (!columns.includes("run_id")) {
+    db.run("ALTER TABLE prompt_orchestration_feedback ADD COLUMN run_id TEXT");
+  }
 }
 
 function requireText(value: unknown, label: string, maxLength: number): string {
@@ -107,6 +115,7 @@ function rowToRecord(row: FeedbackRow): PromptResultFeedbackRecord {
   return {
     id: row.id,
     createdAt: new Date(row.created_at).toISOString(),
+    runId: row.run_id,
     mode: row.mode,
     skill: row.skill,
     outputFormat: row.output_format,
@@ -141,13 +150,15 @@ export class PromptFeedbackDB {
     this.db
       .prepare(
         `INSERT INTO prompt_orchestration_feedback (
-           id, created_at, mode, skill, output_format, guidance_mode, status,
-           rating, reasons_json, note, prompt_excerpt, result_excerpt, snapshot_json
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           id, created_at, run_id, mode, skill, output_format, guidance_mode,
+           status, rating, reasons_json, note, prompt_excerpt, result_excerpt,
+           snapshot_json
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
         createdAt,
+        input.runId ?? null,
         mode,
         skill,
         outputFormat,
@@ -163,6 +174,7 @@ export class PromptFeedbackDB {
     return {
       id,
       createdAt: new Date(createdAt).toISOString(),
+      runId: input.runId ?? null,
       mode,
       skill,
       outputFormat,

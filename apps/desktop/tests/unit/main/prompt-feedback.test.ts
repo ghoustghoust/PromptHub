@@ -19,6 +19,7 @@ function feedback(
   overrides: Partial<CreatePromptResultFeedbackDTO> = {},
 ): CreatePromptResultFeedbackDTO {
   return {
+    runId: "run-1",
     mode: "expand",
     skill: "moss",
     outputFormat: "caption",
@@ -49,6 +50,7 @@ describe("result-level feedback", () => {
     );
     expect(first.id).not.toBe(second.id);
     expect(first).toMatchObject({
+      runId: "run-1",
       mode: "expand",
       rating: "usable",
       reasons: ["style-off"],

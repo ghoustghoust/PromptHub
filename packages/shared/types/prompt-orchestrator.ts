@@ -859,6 +859,7 @@ export interface PromptResultFeedbackInput {
 export interface PromptResultFeedbackRecord {
   id: string;
   createdAt: string;
+  runId: string | null;
   mode: string;
   skill: string;
   outputFormat: string | null;
@@ -872,6 +873,7 @@ export interface PromptResultFeedbackRecord {
 }
 
 export interface CreatePromptResultFeedbackDTO {
+  runId?: string | null;
   mode: string;
   skill: string;
   outputFormat?: string | null;
@@ -952,6 +954,8 @@ export interface PromptOrchestrationResult {
   tokenMetrics: PromptTokenMetrics;
   /** Degraded means the deterministic fallback was used after an LLM failure. */
   status: "complete" | "degraded";
+  /** Stored orchestration run this result belongs to, when recording succeeded. */
+  runId?: string;
   /** Guidance mode that produced this result, for result-level feedback. */
   guidanceMode?: PromptGuidanceMode;
   /** Additional directly consumable payload returned in JSON mode. */

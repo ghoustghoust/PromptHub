@@ -25,6 +25,7 @@ function result(overrides: Partial<PromptOrchestrationResult> = {}): PromptOrche
       method: "estimate",
     },
     status: "complete",
+    runId: "run-1",
     guidanceMode: "agent-led",
     termDecisions: [
       {
@@ -74,6 +75,7 @@ describe("orchestrator feedback service", () => {
     const service = new DesktopPromptOrchestratorService(rawDb);
     const record = service.submitFeedback(request());
     expect(record).toMatchObject({
+      runId: "run-1",
       mode: "expand",
       skill: "moss",
       rating: "usable",

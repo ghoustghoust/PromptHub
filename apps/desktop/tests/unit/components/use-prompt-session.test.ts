@@ -1,7 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  PromptSessionChatReply,
   PromptSessionChatRequest,
+  PromptSessionChatStreamEvent,
+  PromptSessionIPCReply,
   PromptSessionSkillCard,
   PromptSessionTokenCountRequest,
 } from "@prompthub/shared/types";
@@ -24,9 +27,20 @@ const countTokens = vi.fn(async (_request: PromptSessionTokenCountRequest) => ({
   data: { tokens: 120, method: "tokenizer" },
 }));
 let chatReply: { content: string; truncated?: boolean } = { content: "Done." };
-const chat = vi.fn(async (_request: PromptSessionChatRequest) => ({
+const chat = vi.fn(
+  async (
+    _request: PromptSessionChatRequest,
+    _handlers?: {
+      onEvent?: (event: PromptSessionChatStreamEvent) => void;
+    },
+  ): Promise<PromptSessionIPCReply<PromptSessionChatReply>> => ({
+    ok: true,
+    data: chatReply,
+  }),
+);
+const cancel = vi.fn(async (_runId: string) => ({
   ok: true as const,
-  data: chatReply,
+  data: { canceled: true },
 }));
 
 beforeEach(() => {
@@ -56,6 +70,7 @@ beforeEach(() => {
         })),
         countTokens,
         chat,
+        cancel,
       },
     },
   });
@@ -71,6 +86,62 @@ beforeEach(() => {
       isDefault: true,
     }],
     modelRouteDefaults: { mainText: "chat" },
+  });
+});
+
+describe("usePromptSession chat ownership", () => {
+  it("cancels the previous run and ignores its late events after a session switch", async () => {
+    let finishChat: (value: {
+      ok: false;
+      error: { code: string; message: string };
+    }) => void = () => undefined;
+    const finish = new Promise<{
+      ok: false;
+      error: { code: string; message: string };
+    }>((resolve) => {
+      finishChat = resolve;
+    });
+    chat.mockImplementationOnce(async () => finish);
+
+    const { result } = renderHook(() => usePromptSession(8192, null, "", 0));
+    await waitFor(() => expect(result.current.selectedSkillId).toBe("pack-1"));
+
+    let sending: Promise<void> = Promise.resolve();
+    act(() => {
+      sending = result.current.sendMessage("Write the opening scene.");
+    });
+    await waitFor(() => expect(chat).toHaveBeenCalledTimes(1));
+    const handlers = chat.mock.calls[0]?.[1];
+    act(() => handlers?.onEvent({ type: "delta", delta: "partial" }));
+    expect(result.current.running).toBe(true);
+    const runId = chat.mock.calls[0]?.[0]?.runId;
+    expect(runId).toBeTruthy();
+
+    act(() => result.current.startNewSession());
+
+    expect(result.current.running).toBe(false);
+    expect(cancel).toHaveBeenCalledWith(runId);
+
+    act(() =>
+      handlers?.onEvent({
+        type: "stats",
+        stats: { mode: "stream", source: "provider", firstTokenMs: 12 },
+      }),
+    );
+    expect(result.current.streamStats).toBeNull();
+    expect(result.current.firstTokenMs).toBeNull();
+
+    await act(async () => {
+      finishChat({
+        ok: false,
+        error: { code: "OLD_RUN", message: "the previous run failed" },
+      });
+      await sending;
+    });
+
+    expect(result.current.error).toBe("");
+    expect(result.current.messages).toEqual([]);
+    expect(result.current.running).toBe(false);
   });
 });
 

@@ -157,6 +157,16 @@ export function usePromptSession(
    * bump must not hand its flow to, or rebind, the conversation now on screen.
    */
   const sessionGenerationRef = useRef(0);
+  /** The chat run the current conversation owns; a switch cancels it. */
+  const activeChatRunRef = useRef<string | null>(null);
+  const cancelActiveChat = useCallback(() => {
+    const runId = activeChatRunRef.current;
+    activeChatRunRef.current = null;
+    if (!runId) return;
+    setRunning(false);
+    const cancel = window.api.promptSession.cancel;
+    if (cancel) void cancel(runId).catch(() => undefined);
+  }, []);
   const materialsSnapshot = persistence.materialsSnapshot ?? EMPTY_MATERIALS;
   const restoreMaterials = persistence.restoreMaterials;
   /**
@@ -211,8 +221,9 @@ export function usePromptSession(
   const loadSession = useCallback(async (id: string) => {
     const getHistory = window.api.promptSession.getHistory;
     if (!getHistory) return;
-    // Switching to another conversation invalidates saves for the previous one.
+    // Switching to another conversation invalidates saves and the active run.
     sessionGenerationRef.current += 1;
+    cancelActiveChat();
     setHistoryLoading(true);
     setError("");
     setPrepareError("");
@@ -298,7 +309,7 @@ export function usePromptSession(
     } finally {
       setHistoryLoading(false);
     }
-  }, [restoreMaterials]);
+  }, [cancelActiveChat, restoreMaterials]);
 
   useEffect(() => {
     const listHistory = window.api.promptSession.listHistory;
@@ -324,6 +335,7 @@ export function usePromptSession(
 
   const startNewSession = useCallback(() => {
     sessionGenerationRef.current += 1;
+    cancelActiveChat();
     activeSessionIdRef.current = null;
     sessionTitleRef.current = "";
     skipNextSaveRef.current = false;
@@ -338,7 +350,7 @@ export function usePromptSession(
     setTruncatedMessageIds({});
     setError("");
     setPrepareError("");
-  }, []);
+  }, [cancelActiveChat]);
 
   const addAttachmentFiles = useCallback(async (files: File[]) => {
     const images = files.filter(
@@ -549,8 +561,9 @@ export function usePromptSession(
       if (!installedId) throw new Error("The selected folder did not contain an installable skill");
       const cardReply = await window.api.promptSession.skillCard(installedId);
       if (cardReply.ok !== true) throw new Error(cardReply.error.message);
-      // A new skill starts a fresh conversation; saves for the old one are stale.
+      // A new skill starts a fresh conversation; saves and the old run are stale.
       sessionGenerationRef.current += 1;
+      cancelActiveChat();
       activeSessionIdRef.current = null;
       sessionTitleRef.current = "";
       setActiveSessionId(null);
@@ -575,7 +588,7 @@ export function usePromptSession(
     } finally {
       setInstallingSkill(false);
     }
-  }, [loadSkills]);
+  }, [cancelActiveChat, loadSkills]);
 
   const selectSkill = useCallback((id: string) => {
     if (id === selectedSkillId) return;
@@ -588,15 +601,16 @@ export function usePromptSession(
     setStreamStats(null);
     setFirstTokenMs(null);
     setTruncatedMessageIds({});
-    // Switching skill starts a fresh conversation; saves for the old one are stale.
+    // Switching skill starts a fresh conversation; saves and the old run are stale.
     sessionGenerationRef.current += 1;
+    cancelActiveChat();
     activeSessionIdRef.current = null;
     sessionTitleRef.current = "";
     setActiveSessionId(null);
     setSessionTitle("");
     setError("");
     setPrepareError("");
-  }, [selectedSkillId]);
+  }, [cancelActiveChat, selectedSkillId]);
 
   useEffect(() => {
     if (!selectedSkillId) {
@@ -806,6 +820,7 @@ export function usePromptSession(
   ) => {
     const userText = text.trim();
     if (!userText || running || !llmModelId || !selectedSkillId) return;
+    const runGeneration = sessionGenerationRef.current;
     setError("");
     let nextPrepared = prepared;
     if (!nextPrepared) {
@@ -821,6 +836,7 @@ export function usePromptSession(
           setError(reply.error.message);
           return;
         }
+        if (sessionGenerationRef.current !== runGeneration) return;
         nextPrepared = reply.data;
         setPrepared(nextPrepared);
         setCard(nextPrepared.card);
@@ -884,6 +900,7 @@ export function usePromptSession(
     } catch {
       // Keep the conservative estimate when the provider has no tokenizer route.
     }
+    if (sessionGenerationRef.current !== runGeneration) return;
     if (promptTokens + OUTPUT_RESERVE_TOKENS > effectiveBudgetTokens) {
       setError(
         `Prompt needs ${promptTokens} tokens plus a ${OUTPUT_RESERVE_TOKENS}-token reply reserve, but the context window is ${effectiveBudgetTokens}. Use a smaller skill, free VRAM, or switch to a cloud model.`,
@@ -912,6 +929,7 @@ export function usePromptSession(
       },
     ]);
     setRunning(true);
+    activeChatRunRef.current = runId;
     try {
       const reply = await window.api.promptSession.chat(
         {
@@ -923,6 +941,7 @@ export function usePromptSession(
         },
         {
           onEvent: (event) => {
+            if (sessionGenerationRef.current !== runGeneration) return;
             if (event.type === "delta") {
               if (!firstDeltaSeen) {
                 firstDeltaSeen = true;
@@ -947,6 +966,7 @@ export function usePromptSession(
           },
         },
       );
+      if (sessionGenerationRef.current !== runGeneration) return;
       if (reply.ok === true) {
         if (reply.data.stats) setStreamStats(reply.data.stats);
         if (reply.data.truncated) {
@@ -964,10 +984,13 @@ export function usePromptSession(
         setError(reply.error.message);
       }
     } catch (cause) {
-      setMessages((current) => current.filter((message) => message.id !== assistantId));
-      setError(cause instanceof Error ? cause.message : String(cause));
+      if (sessionGenerationRef.current === runGeneration) {
+        setMessages((current) => current.filter((message) => message.id !== assistantId));
+        setError(cause instanceof Error ? cause.message : String(cause));
+      }
     } finally {
-      setRunning(false);
+      if (activeChatRunRef.current === runId) activeChatRunRef.current = null;
+      if (sessionGenerationRef.current === runGeneration) setRunning(false);
     }
   }, [
     effectiveBudgetTokens,

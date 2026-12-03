@@ -14,6 +14,7 @@ test("orchestrator opens the stored run history", async () => {
     const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
     if ((await entry.count()) > 0) await entry.click();
     await expect(page.getByTestId("orchestrator-writing-layer")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("orchestrator-compilation-report-open")).toBeDisabled();
     await page.getByTestId("orchestrator-run-history-open").click();
     await expect(page.getByTestId("orchestrator-run-history")).toBeVisible();
     await expect(

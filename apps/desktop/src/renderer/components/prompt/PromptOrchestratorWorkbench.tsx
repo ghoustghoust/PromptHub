@@ -27,7 +27,12 @@ import { useUIStore } from "../../stores/ui.store";
 import { PromptReferenceImageInput } from "./PromptReferenceImageInput";
 import { PromptVideoFields } from "./PromptVideoFields";
 import { PromptOrchestratorPickerTab } from "./PromptOrchestratorPickerTab";
+import { PromptCompilationReportModal } from "./PromptCompilationReportModal";
 import { PromptRunHistoryModal } from "./PromptRunHistoryModal";
+import {
+  buildPromptCompilationReport,
+  type PromptCompilationReport,
+} from "@prompthub/shared/utils/prompt-compilation-report";
 import { PromptAssetGallery } from "./PromptAssetGallery";
 import { PromptCorpusPicker } from "./PromptCorpusPicker";
 import { PromptMossLayoutCanvas } from "./PromptMossLayoutCanvas";
@@ -233,6 +238,9 @@ export function PromptOrchestratorWorkbench() {
   const [pickerExpanded, setPickerExpanded] = useState(false);
   const [intentCollapsed, setIntentCollapsed] = useState(false);
   const [showRunHistory, setShowRunHistory] = useState(false);
+  const [showCompilationReport, setShowCompilationReport] = useState(false);
+  const [compilationReport, setCompilationReport] =
+    useState<PromptCompilationReport | null>(null);
   const [workspaceTab, setWorkspaceTab] = useState<"picker" | "corpus" | "canvas" | "gallery">("picker");
   const [resultWidth, setResultWidth] = useState(520);
   const [wideLayout, setWideLayout] = useState(
@@ -329,6 +337,24 @@ export function PromptOrchestratorWorkbench() {
     if (id) showToast(t("orchestrator.skillCreated"));
     else showToast(t("orchestrator.skillSaveFailed"), "error");
   };
+  function openCompilationReport(): void {
+    if (!state.result) return;
+    setCompilationReport(buildPromptCompilationReport({
+      ...(state.result.runId ? { runId: state.result.runId } : {}),
+      mode: state.result.mode,
+      skill: state.result.skill,
+      ...(state.result.outputFormat ? { outputFormat: state.result.outputFormat } : {}),
+      finalPrompt: state.result.completePrompt,
+      sourcePrompt: state.prompt,
+      ...(state.result.taskContract ? { taskContract: state.result.taskContract } : {}),
+      ...(state.result.evidence ? { evidence: state.result.evidence } : {}),
+      ...(state.result.assembly ? { assembly: state.result.assembly } : {}),
+      ...(state.result.load ? { load: state.result.load } : {}),
+      warnings: state.result.warnings,
+    }));
+    setShowCompilationReport(true);
+  }
+
   const saveToLibrary = async (favorite: boolean) => {
     const id = await state.saveResultToLibrary(favorite);
     if (id) showToast(t("orchestrator.savedToPromptLibrary"));
@@ -342,15 +368,26 @@ export function PromptOrchestratorWorkbench() {
             {t("orchestrator.subtitle")}
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setShowRunHistory(true)}
-          data-testid="orchestrator-run-history-open"
-        >
-          <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          {t("orchestrator.runHistory.open")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={openCompilationReport}
+            disabled={!state.result}
+            data-testid="orchestrator-compilation-report-open"
+          >
+            {t("orchestrator.compilationReport.title")}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setShowRunHistory(true)}
+            data-testid="orchestrator-run-history-open"
+          >
+            <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("orchestrator.runHistory.open")}
+          </Button>
+        </div>
       </header>
       <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
         <div
@@ -1023,6 +1060,30 @@ ${text}` : text,
       <PromptRunHistoryModal
         isOpen={showRunHistory}
         onClose={() => setShowRunHistory(false)}
+        onOpenReport={(record) => {
+          setCompilationReport(buildPromptCompilationReport({
+            ...(record.id ? { runId: record.id } : {}),
+            mode: record.mode,
+            skill: record.skill,
+            ...(record.outputFormat ? { outputFormat: record.outputFormat } : {}),
+            ...(record.modelId ? { modelId: record.modelId } : {}),
+            createdAt: record.createdAt,
+            finalPrompt: record.resultExcerpt,
+            ...(record.taskContract ? { taskContract: record.taskContract } : {}),
+            ...(record.evidence ? { evidence: record.evidence } : {}),
+            ...(record.assembly ? { assembly: record.assembly } : {}),
+            ...(record.load ? { load: record.load } : {}),
+            warnings: record.warnings,
+            excerpted: true,
+          }));
+          setShowRunHistory(false);
+          setShowCompilationReport(true);
+        }}
+      />
+      <PromptCompilationReportModal
+        isOpen={showCompilationReport}
+        report={compilationReport}
+        onClose={() => setShowCompilationReport(false)}
       />
     </div>
   );

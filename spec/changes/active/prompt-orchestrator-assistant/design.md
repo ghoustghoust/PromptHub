@@ -34,7 +34,8 @@ review-pending。主链路已实现；未完成项与未验证项统一见 [impl
 模型配置增加可选上下文窗口并在 Session 中取模型/引擎较小值；unit 增加比例/分辨率与 `flow.json`
 `imageMode` 默认图片分支；后续轮次回放历史附件描述。本地 NInfer 视觉逆推已做真实 live。
 2026-12-03：第二批已开始：编排运行落库并可从标题栏打开运行历史；主 Skill 合同互斥已有 core 校验。
-反馈和 Prompt 测试记录都已关联 run id，见 implementation 5.83–5.84；下一步是按 run 聚合视图、最终编译报告与下游质量归因。
+反馈和 Prompt 测试记录都已关联 run id，最终编译报告也已落地，见 implementation 5.83–5.85；下一步是
+按 run 聚合反馈/测试视图与下游质量归因。
 
 ## 目的与定位
 

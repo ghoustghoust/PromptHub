@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import type { PromptOrchestrationRunRecord } from "@prompthub/shared/types";
+import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  onOpenReport?: (record: PromptOrchestrationRunRecord) => void;
 }
 
 function timeText(value: number): string {
@@ -21,7 +23,7 @@ function durationText(value: number | undefined): string {
  * Stored run summaries only. This view never claims that a run caused a
  * downstream image or video result; that attribution belongs to a later task.
  */
-export function PromptRunHistoryModal({ isOpen, onClose }: Props): ReactElement {
+export function PromptRunHistoryModal({ isOpen, onClose, onOpenReport }: Props): ReactElement {
   const { t } = useTranslation();
   const [runs, setRuns] = useState<PromptOrchestrationRunRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -171,9 +173,21 @@ export function PromptRunHistoryModal({ isOpen, onClose }: Props): ReactElement 
                       </div>
                     )}
                   </dl>
-                  <p className="mt-1 text-[10px] text-muted-foreground">
-                    {t("orchestrator.runHistory.boundary")}
-                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <p className="text-[10px] text-muted-foreground">
+                      {t("orchestrator.runHistory.boundary")}
+                    </p>
+                    {onOpenReport && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => onOpenReport(run)}
+                        data-testid="orchestrator-run-history-report"
+                      >
+                        {t("orchestrator.compilationReport.title")}
+                      </Button>
+                    )}
+                  </div>
                 </details>
               </li>
             ))}

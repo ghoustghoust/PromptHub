@@ -178,22 +178,22 @@ git commit -m "feat(session): enforce flow skill ownership on save and attach"
 - `onSessionCreated` 调 attach 时传 `flow.ownerSkillId ?? selectedSkillId`；owner 冲突显示错误不移动。
 - 旧 `legacy-four-stage` 不显示绑定提示。
 
-- [ ] **Step 1: 写测试**
+- [x] **Step 1: 写测试**
 
 覆盖：owner 缺失显示绑定、绑定后生成解锁；owner 不匹配阻断；旧版四阶段不提示；Workbench 拆分后对话/流程/头部 testid 仍在；`onSessionCreated` 传 owner。
 
-- [ ] **Step 2: 实现拆分与绑定 UI**
+- [x] **Step 2: 实现拆分与绑定 UI**
 
 新文案七语言：`session.flow.bindOwner`、`bindOwnerHint`、`blocker.skillOwnerMissing`、`boundTo`（如需要）。工作台拆分不改变现有 testid；流程面板继续使用 `session-flow-workspace`。
 
-- [ ] **Step 3: 验证**
+- [x] **Step 3: 验证**
 
 ```bash
 pnpm --filter @prompthub/desktop exec vitest run tests/unit/components/use-prompt-flow.test.tsx tests/unit/components/session-flow-workspace.test.tsx tests/unit/components/session-flow-template-integration.test.tsx
 pnpm typecheck && pnpm typecheck:tests
 ```
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ---
 

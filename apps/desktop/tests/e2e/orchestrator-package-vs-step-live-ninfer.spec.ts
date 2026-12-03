@@ -190,9 +190,6 @@ test("package rules and step material stay separate in five real runs", async ()
       timeout: 300_000,
     });
 
-    await page.getByTestId("orchestrator-step-context-toggle").click();
-    await page.getByTestId("orchestrator-step-context-input").fill(SAMPLES[0].stepContext);
-
     for (const [index, sample] of SAMPLES.entries()) {
       const started = Date.now();
       const reply = await page.evaluate(async (payload) => {

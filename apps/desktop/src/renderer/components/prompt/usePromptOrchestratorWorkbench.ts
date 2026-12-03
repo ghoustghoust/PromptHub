@@ -27,7 +27,6 @@ import {
   base64ToBlob,
   downscaleImageToDataUrl,
 } from "../../utils/image-downscale";
-import { useScriptFlow } from "./useScriptFlow";
 import { useSettingsStore } from "../../stores/settings.store";
 import { LOCAL_LLAMA_MODEL_ID } from "../../stores/settings/settings-ai-actions";
 import { usePromptStore } from "../../stores/prompt.store";
@@ -45,7 +44,6 @@ import {
   shouldBackfillProvenance,
 } from "./prompt-backfill";
 import { normalizeWorkspaceTerms } from "./prompt-workspace-state";
-import { scriptFlowRunFields } from "./script-flow-run-input";
 import {
   EMPTY_WRITING_LAYER,
   type WritingLayerSelection,
@@ -172,7 +170,6 @@ export function usePromptOrchestratorWorkbench() {
   const [allowAdult, setAllowAdult] = useState(false);
   /** Upstream scene facts shared by every target model in this step. */
   const [sharedSemantics, setSharedSemantics] = useState<PromptSharedSemantics>({});
-  const scriptFlow = useScriptFlow();
   const [layerContextTokens, setLayerContextTokens] = useState(8192);
   const [layerBudget, setLayerBudget] = useState<PromptWritingLayerBudgetPreview | null>(null);
   const [layerBudgetError, setLayerBudgetError] = useState("");
@@ -775,7 +772,6 @@ export function usePromptOrchestratorWorkbench() {
       // priced as 8K and the final answer gets truncated.
       systemPromptLayerContextSize: layerContextTokens,
       ...(allowAdult ? { allowAdult: true } : {}),
-      ...scriptFlowRunFields(scriptFlow),
       series: series || undefined,
       ...(domain === "all" ? {} : { domain }),
       outputFormat,
@@ -1185,7 +1181,6 @@ export function usePromptOrchestratorWorkbench() {
     updateSystemLayerWithSource,
     writingLayer, setWritingLayer,
     allowAdult, setAllowAdult,
-    scriptFlow,
     layerContextTokens, setLayerContextTokens,
     layerBudget, layerBudgetError,
     libraryPrompts, applyLibraryPrompt,

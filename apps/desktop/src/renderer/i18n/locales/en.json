@@ -6071,48 +6071,6 @@
       "flexible": "Reasoned inference",
       "optional": "Creative suggestion"
     },
-    "stepContext": {
-      "title": "Step material",
-      "hint": "Upstream context for this run: the outline, a scene, or the previous stage. It is fixed material, not an instruction, and is not rewritten unless the task asks for it.",
-      "placeholder": "Paste the outline or the previous stage here.",
-      "clear": "Clear",
-      "count": "{{count}} chars"
-    },
-    "scriptFlow": {
-      "title": "Script flow",
-      "hint": "Outline, script, storyboard and generation unit are linear: a stage can be saved once its upstream exists. Saving adds a version; earlier versions stay in the list.",
-      "stages": {
-        "outline": "Outline",
-        "script": "Script",
-        "storyboard": "Storyboard",
-        "unit": "Generation unit"
-      },
-      "draftPlaceholder": "Write this stage, then save it as a version.",
-      "save": "Save version",
-      "saving": "Saving…",
-      "versions": "{{count}} versions",
-      "useInStep": "Use as step material",
-      "materials": {
-        "mode": "Material mode",
-        "modes": {
-          "text": "Text only",
-          "first-frame": "First frame",
-          "first-last": "First + last frame",
-          "references": "Reference images"
-        },
-        "referenceCount": "Images",
-        "slots": {
-          "first-frame": "First frame",
-          "last-frame": "Last frame",
-          "reference": "Reference {{index}}"
-        },
-        "missing": "Waiting",
-        "provided": "Added",
-        "fill": "Add image",
-        "clear": "Clear",
-        "note": "Records which image each slot needs. {{count}} waiting. Images are not sent to the model by this run."
-      }
-    },
     "storyboardTable": {
       "title": "Storyboard · {{count}} shots",
       "hint": "Table view of the six-column text; the text itself is unchanged.",

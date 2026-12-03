@@ -1991,6 +1991,38 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   仍属 design 第 4、5、3 节，未做；三个模板都不含图片附件，流程步骤不能挂图；没有可视化模板编辑器，
   模板仍是 Skill 目录里的数据文件；客户端仍不校验 `unit` 步骤的真实视频产物，只校验计划与文本。
 
+#### 5.78 编排助手收缩第 1 步：移除顶部剧本流程（2026-12-03）
+
+- **范围**：只移除 Prompt Orchestrator 顶部的剧本流程入口与步骤材料入口；图片生成侧栏、视频生成
+  入口和单次提示词组装链路不在本步。
+- **界面**：`PromptOrchestratorWorkbench` 不再渲染 `ScriptFlowPanel` 与 `StepContextPanel`；工作区
+  直接进入创作意图与选材台。`orchestrator-input-stack` 只包住意图区，旧的 `orchestrator-flow-stack`
+  测试 id 不再存在。
+- **运行输入**：`usePromptOrchestratorWorkbench` 不再创建 `useScriptFlow`，也不再通过
+  `scriptFlowRunFields` 回传 `stage`、`shotCount`、`unitMaterials`、`stepContext`。编排助手运行恢复为
+  纯单次组装；Session 的 N 步流程仍走自己的 `usePromptFlow` 与会话运行输入。
+- **保留数据与契约**：`prompt_script_flow` 表、`PromptScriptFlowDB`、v1 `prompt-script-flow` core、
+  `prompt-orchestrator-service` 的流程读写接口、preload/IPC 均保留；旧流程行可继续被 Session 读取、
+  迁移或清理。删除的是编排助手 UI 和它对 v1 流程的运行注入，不是底层服务。
+- **删除模块**：`ScriptFlowPanel.tsx`、`StepContextPanel.tsx`、`useScriptFlow.ts`、
+  `script-flow-view.ts`、`script-flow-run-input.ts` 及四个对应单测。`script-flow-run-input` 里的
+  `unitDeclaresMaterials` 没有其他调用方；Session 的 unit 运行已在
+  `session-flow-step-run` 内按 `materials.mode !== "text"` 生成 `unitMaterials`。
+- **E2E 调整**：删除只驱动已移除 UI 的 `orchestrator-script-flow-ui`、
+  `orchestrator-storyboard-table-ui`、`orchestrator-four-stages-live-ninfer`。
+  `orchestrator-package-vs-step-live-ninfer` 不再通过面板填写步骤材料，仍用 `promptOrchestrator.run`
+  直接传 `stepContext` 验证包规则与步骤材料分离。`orchestrator-workbench-scroll-ui` 增加断言：
+  编排助手打开后不存在 `orchestrator-script-flow` 与 `orchestrator-step-context`。
+- **i18n**：删除 `orchestrator.stepContext` 与 `orchestrator.scriptFlow` 子树（仅 en / zh 存在）；
+  Session 的 `session.flow.*` 与 `storyboardTable` 文案不动。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`（含文件行数门禁）与桌面生产构建通过；定向
+  orchestrator/session 单测 8 文件 53 例、i18n 回归 5 文件 48 例、`spec:test` 7 例通过。真实 Electron
+  窗口打开 Prompt Orchestrator，等待 `orchestrator-writing-layer` 后断言两个旧面板计数为 0、
+  意图输入可见，17.0 s 通过；截图存于系统临时目录，未入库。未跑全量 unit、release harness 与需要
+  本地模型/既有夹具的 live E2E；更新后的 scroll E2E 因 `qwenwork` 夹具缺失未执行。
+- **边界**：图片生成侧栏、视频生成入口和编排助手内剩余的生成型能力仍待第 3 期后续步骤处理；
+  Session v2 流程与 v1 数据读取不受影响。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

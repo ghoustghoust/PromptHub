@@ -28,8 +28,6 @@ import { PromptVideoFields } from "./PromptVideoFields";
 import { PromptOrchestratorPickerTab } from "./PromptOrchestratorPickerTab";
 import { PromptAssetGallery } from "./PromptAssetGallery";
 import { PromptCorpusPicker } from "./PromptCorpusPicker";
-import { ScriptFlowPanel } from "./ScriptFlowPanel";
-import { StepContextPanel } from "./StepContextPanel";
 import { PromptMossLayoutCanvas } from "./PromptMossLayoutCanvas";
 import { PromptWritingLayerPanel } from "./PromptWritingLayerPanel";
 import { PromptTaskContractPanel } from "./PromptTaskContractPanel";
@@ -605,22 +603,16 @@ export function PromptOrchestratorWorkbench() {
         >
           <div className="min-h-0 flex-1 overflow-y-auto" data-testid="orchestrator-workspace-scroll">
           <div className={humanLed ? "flex h-full min-h-0 flex-col" : "space-y-4"}>
-            {/* The picker must keep a usable height: the panels above scroll on
-                their own instead of pushing the grid out of view. */}
+            {/* The picker must keep a usable height: the intent panel scrolls on
+                its own instead of pushing the grid out of view. */}
             <div
               className={
                 humanLed
                   ? "max-h-[32vh] min-h-0 shrink-0 space-y-2 overflow-y-auto border-b border-border/60 pb-2"
                   : "space-y-4"
               }
-              data-testid="orchestrator-flow-stack"
+              data-testid="orchestrator-input-stack"
             >
-              <ScriptFlowPanel state={state.scriptFlow} disabled={state.isRunning} />
-              <StepContextPanel
-                value={state.scriptFlow.stepContext}
-                onChange={state.scriptFlow.setStepContext}
-                disabled={state.isRunning}
-              />
               <div
                 className={
                   humanLed

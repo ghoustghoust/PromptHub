@@ -56,6 +56,8 @@ test("the term picker keeps a usable height and scrolls at a short window", asyn
     const entry = page.getByRole("button", { name: "Prompt Orchestrator", exact: true });
     if ((await entry.count()) > 0) await entry.click();
     await expect(page.getByTestId("orchestrator-writing-layer")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("orchestrator-script-flow")).toHaveCount(0);
+    await expect(page.getByTestId("orchestrator-step-context")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Who drives the draft" }).click();
     await page.getByRole("option", { name: /Term-driven/ }).click();
@@ -63,7 +65,7 @@ test("the term picker keeps a usable height and scrolls at a short window", asyn
 
     const geometry = await page.evaluate(() => {
       const picker = document.querySelector('[data-testid="term-picker"]') as HTMLElement | null;
-      const stack = document.querySelector('[data-testid="orchestrator-flow-stack"]') as HTMLElement | null;
+      const stack = document.querySelector('[data-testid="orchestrator-input-stack"]') as HTMLElement | null;
       const pool = document.querySelector('[data-testid="term-picker-pool"]') as HTMLElement | null;
       const workspace = document.querySelector('[data-testid="orchestrator-workspace-scroll"]') as HTMLElement | null;
       const viewport = window.innerHeight;

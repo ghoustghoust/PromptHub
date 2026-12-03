@@ -33,16 +33,15 @@ import {
 } from "./types";
 import { ORCHESTRATE_HELP } from "./help";
 
-const MODES: ReadonlySet<string> = new Set([
-  "expand",
-  "professional",
-  "polish",
-  "reverse",
-  "edit",
-  "random",
-  "json",
-  "lora",
-]);
+import {
+  PROMPT_ORCHESTRATION_MODES,
+  PROMPT_ORCHESTRATION_OUTPUT_FORMATS,
+  PROMPT_ORCHESTRATION_SKILLS,
+} from "@prompthub/shared/constants/prompt-orchestrator";
+
+const MODES: ReadonlySet<string> = new Set(PROMPT_ORCHESTRATION_MODES);
+const SKILLS: ReadonlySet<string> = new Set(PROMPT_ORCHESTRATION_SKILLS);
+const OUTPUT_FORMATS: ReadonlySet<string> = new Set(PROMPT_ORCHESTRATION_OUTPUT_FORMATS);
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 function isOrchestrationMode(
@@ -67,8 +66,8 @@ function parseSkill(
   value: string | undefined,
 ): PromptOrchestrationSkill | undefined {
   if (value === undefined) return undefined;
-  if (value === "moodyMoss" || value === "moss" || value === "k2") {
-    return value;
+  if (SKILLS.has(value)) {
+    return value as PromptOrchestrationSkill;
   }
   throw new CliError(
     "USAGE_ERROR",
@@ -81,10 +80,12 @@ function parseOutputFormat(
   value: string | undefined,
 ): PromptOrchestrationOutputFormat | undefined {
   if (value === undefined) return undefined;
-  if (value === "caption" || value === "layout") return value;
+  if (OUTPUT_FORMATS.has(value)) {
+    return value as PromptOrchestrationOutputFormat;
+  }
   throw new CliError(
     "USAGE_ERROR",
-    "--format must be caption or layout",
+    `--format must be one of: ${PROMPT_ORCHESTRATION_OUTPUT_FORMATS.join(", ")}`,
     EXIT_CODES.USAGE,
   );
 }

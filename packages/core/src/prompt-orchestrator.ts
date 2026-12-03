@@ -23,6 +23,10 @@ import {
   applyPromptTaskContract,
   taskContractWarnings,
 } from "@prompthub/shared/utils/prompt-task-contract";
+import {
+  PROMPT_ORCHESTRATION_MODES,
+  PROMPT_ORCHESTRATION_SKILLS,
+} from "@prompthub/shared/constants/prompt-orchestrator";
 import { buildRunEvidence } from "./prompt-run-evidence";
 import { buildRunLoad } from "./prompt-run-load";
 import { estimatePromptTokens } from "./prompt-token-budget";
@@ -76,22 +80,8 @@ import {
 } from "./prompt-moss-layout-assist";
 import { PromptRetrievalTraceCollector } from "./prompt-retrieval-trace";
 
-const MODES: ReadonlySet<string> = new Set([
-  "expand",
-  "professional",
-  "polish",
-  "reverse",
-  "edit",
-  "random",
-  "json",
-  "lora",
-  "video-text",
-  "video-frames",
-  "video-multi-reference",
-  "video-long",
-  "video-short-drama",
-  "video-beat",
-]);
+const MODES: ReadonlySet<string> = new Set(PROMPT_ORCHESTRATION_MODES);
+const SKILLS: ReadonlySet<string> = new Set(PROMPT_ORCHESTRATION_SKILLS);
 
 const ARTIST_PIPELINES: ReadonlySet<string> = new Set([
   "anima",
@@ -533,13 +523,7 @@ function validateOptions(input: PromptOrchestrationInput): void {
   if (input.editInstruction !== undefined) {
     requireText(input.editInstruction, "editInstruction");
   }
-  if (
-    input.skill !== undefined &&
-    input.skill !== "moodyMoss" &&
-    input.skill !== "moss" &&
-    input.skill !== "k2" &&
-    input.skill !== "minimaxH3"
-  ) {
+  if (input.skill !== undefined && !SKILLS.has(input.skill)) {
     throw new PromptOrchestratorError(
       "INVALID_INPUT",
       `Unsupported prompt rule skill: ${String(input.skill)}`,

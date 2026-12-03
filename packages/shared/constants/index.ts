@@ -6,6 +6,7 @@ export * from "./skill-distribution-targets";
 export * from "./agent-platform-capabilities";
 export * from "@prompthub/shared/constants/agent-definitions";
 export * from "@prompthub/shared/constants/prompt-script-flow";
+export * from "@prompthub/shared/constants/prompt-orchestrator";
 export * from "./skill-categories";
 export * from "./skill-registry";
 export * from "./skill-package";

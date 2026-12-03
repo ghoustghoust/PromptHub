@@ -14,34 +14,18 @@ import type {
 } from "./prompt-knowledge";
 import type { PromptTaskContract } from "./prompt-task-contract";
 
-export type PromptOrchestrationMode =
-  | "expand"
-  | "professional"
-  | "polish"
-  | "reverse"
-  | "edit"
-  | "random"
-  | "json"
-  | "lora"
-  | "video-text"
-  | "video-frames"
-  | "video-multi-reference"
-  | "video-long"
-  | "video-short-drama"
-  | "video-beat";
+import {
+  PROMPT_ORCHESTRATION_MODES,
+  PROMPT_ORCHESTRATION_OUTPUT_FORMATS,
+  PROMPT_ORCHESTRATION_SKILLS,
+} from "../constants/prompt-orchestrator";
+
+export type PromptOrchestrationMode = (typeof PROMPT_ORCHESTRATION_MODES)[number];
 
 export type PromptCreativityLayer = "fixed" | "flexible" | "optional";
-export type PromptOrchestrationSkill =
-  | "moodyMoss"
-  | "moss"
-  | "k2"
-  | "minimaxH3";
+export type PromptOrchestrationSkill = (typeof PROMPT_ORCHESTRATION_SKILLS)[number];
 export type PromptOrchestrationOutputFormat =
-  | "caption"
-  | "tags"
-  | "layout"
-  | "h3"
-  | "agent-system";
+  (typeof PROMPT_ORCHESTRATION_OUTPUT_FORMATS)[number];
 export type PromptGuidanceMode = "agent-led" | "human-led";
 
 /** Where an artist name can actually take effect. */

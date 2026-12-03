@@ -1132,6 +1132,7 @@ export function usePromptOrchestratorWorkbench() {
         tags: [result.skill, result.mode, ...(result.outputFormat ? [result.outputFormat] : [])],
         folderId: null,
         source: "prompt-orchestrator",
+        ...(result.runId ? { orchestrationRunId: result.runId } : {}),
       });
       if (favorite) {
         await updatePrompt(created.id, { isFavorite: true });

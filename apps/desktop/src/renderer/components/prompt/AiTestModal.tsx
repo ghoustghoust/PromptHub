@@ -686,6 +686,9 @@ export function AiTestModal({
     await recordPromptTestRun(
       {
         promptId: prompt.id,
+        ...(prompt.orchestrationRunId
+          ? { runId: prompt.orchestrationRunId }
+          : {}),
         promptVersion: prompt.currentVersion,
         mode: testMode,
         systemPrompt,

@@ -10,6 +10,7 @@ export interface PromptTestOutput {
 
 export interface PromptTestRunInput {
   promptId: string;
+  runId?: string;
   promptVersion: number;
   mode: "single" | "compare";
   systemPrompt: string;
@@ -27,6 +28,7 @@ export interface PromptTestRun extends PromptTestRunInput {
 export interface PromptTestRunSummary {
   id: string;
   createdAt: number;
+  runId?: string;
   mode: "single" | "compare";
   models: string[];
   successCount: number;

@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS prompts (
   current_version INTEGER DEFAULT 0,
   usage_count INTEGER DEFAULT 0,
   source TEXT,
+  orchestration_run_id TEXT,
   notes TEXT,
   last_ai_response TEXT,
   created_at INTEGER NOT NULL,

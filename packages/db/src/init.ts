@@ -634,6 +634,11 @@ export function initDatabase(
       db!.run("ALTER TABLE prompts ADD COLUMN source TEXT");
     }
 
+    if (!promptCols.includes("orchestration_run_id")) {
+      console.log("Migrating: Adding orchestration_run_id column to prompts table");
+      db!.run("ALTER TABLE prompts ADD COLUMN orchestration_run_id TEXT");
+    }
+
     if (!promptCols.includes("notes")) {
       console.log("Migrating: Adding notes column to prompts table");
       db!.run("ALTER TABLE prompts ADD COLUMN notes TEXT");

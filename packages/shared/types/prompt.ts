@@ -41,6 +41,8 @@ export interface Prompt {
   currentVersion: number;
   usageCount: number;
   source?: string | null; // 来源 / Source URL or reference
+  /** Orchestration run that produced this Prompt, when it came from one. */
+  orchestrationRunId?: string | null;
   notes?: string | null; // 备注 / Personal notes about the prompt
   lastAiResponse?: string | null; // Last AI test response / 最后一次 AI 测试的响应
   createdAt: string; // ISO 8601 format / ISO 8601 格式
@@ -134,6 +136,7 @@ export interface CreatePromptDTO {
   images?: string[];
   videos?: string[];
   source?: string;
+  orchestrationRunId?: string | null;
   notes?: string;
 }
 
@@ -157,6 +160,7 @@ export interface UpdatePromptDTO {
   isPinned?: boolean;
   usageCount?: number;
   source?: string;
+  orchestrationRunId?: string | null;
   notes?: string;
   lastAiResponse?: string;
 }

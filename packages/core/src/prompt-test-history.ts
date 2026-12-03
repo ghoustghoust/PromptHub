@@ -69,6 +69,7 @@ function parseInput(value: unknown): PromptTestRunInput {
     throw new Error("Invalid attachment names");
   return {
     promptId: identity(entry.promptId),
+    ...(entry.runId === undefined ? {} : { runId: identity(entry.runId) }),
     promptVersion: entry.promptVersion,
     mode: entry.mode,
     systemPrompt: string(entry.systemPrompt),

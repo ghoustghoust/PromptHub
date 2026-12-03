@@ -8,6 +8,7 @@ export const PROMPT_TEST_HISTORY_SCHEMA = `
 CREATE TABLE IF NOT EXISTS prompt_test_runs (
   id TEXT PRIMARY KEY,
   prompt_id TEXT NOT NULL REFERENCES prompts(id) ON DELETE CASCADE,
+  run_id TEXT,
   created_at INTEGER NOT NULL,
   summary_json TEXT NOT NULL,
   snapshot_json TEXT NOT NULL
@@ -17,6 +18,12 @@ CREATE INDEX IF NOT EXISTS idx_prompt_test_runs_prompt_time ON prompt_test_runs(
 
 export function migratePromptTestHistory(db: Database.Database): void {
   db.exec(PROMPT_TEST_HISTORY_SCHEMA);
+  const columns = (
+    db.pragma("table_info(prompt_test_runs)") as Array<{ name?: string }>
+  ).map((column) => column.name);
+  if (!columns.includes("run_id")) {
+    db.run("ALTER TABLE prompt_test_runs ADD COLUMN run_id TEXT");
+  }
 }
 
 function readJson<T>(row: unknown, key: string): T {
@@ -37,6 +44,7 @@ export class PromptTestHistoryDB {
     const summary: PromptTestRunSummary = {
       id: run.id,
       createdAt: run.createdAt,
+      ...(run.runId ? { runId: run.runId } : {}),
       mode: run.mode,
       models: run.results.map((result) => result.model),
       successCount: run.results.filter((result) => result.success).length,
@@ -44,11 +52,12 @@ export class PromptTestHistoryDB {
     };
     this.db
       .prepare(
-        "INSERT INTO prompt_test_runs (id, prompt_id, created_at, summary_json, snapshot_json) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO prompt_test_runs (id, prompt_id, run_id, created_at, summary_json, snapshot_json) VALUES (?, ?, ?, ?, ?, ?)",
       )
       .run(
         run.id,
         run.promptId,
+        run.runId ?? null,
         run.createdAt,
         JSON.stringify(summary),
         JSON.stringify(run),

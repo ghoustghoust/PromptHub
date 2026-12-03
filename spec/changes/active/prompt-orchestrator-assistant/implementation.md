@@ -2123,6 +2123,19 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **验证**：`typecheck`、`typecheck:tests`、`lint`、生产构建通过；反馈 DB/服务测试 7 例通过。
 - **未做**：按 run 查反馈的列表接口、测试结果与 run 的关联、最终编译报告、下游图片/视频质量归因。
 
+#### 5.84 第二批：测试记录关联 run id（2026-12-03）
+
+- **Prompt 侧**：`Prompt`/创建更新 DTO 增加可选 `orchestrationRunId`；`prompts` 新增
+  `orchestration_run_id` 列，旧库在 `initDatabase` 中幂等补列；导入 UPSERT 与更新路径都保留该字段。
+  编排结果“保存为 Prompt”时写入 `result.runId`。
+- **测试记录侧**：`PromptTestRunInput`/`PromptTestRun`/summary 增加可选 `runId`；`prompt_test_runs`
+  新增 `run_id` 列并幂等补列；core 解析边界校验并保留该值。
+- **界面**：Prompt 的 AI 测试从 `prompt.orchestrationRunId` 自动带出 `runId`，用户不需要选择；
+  没有来源运行时保持空值。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`、生产构建通过；Prompt DB 81 例、反馈 7 例、
+  测试历史 core 1 例通过。
+- **未做**：按 run 聚合反馈/测试的查询 UI、最终编译报告、下游图片/视频质量归因。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

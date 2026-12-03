@@ -59,6 +59,7 @@ interface PromptRow {
   current_version: number;
   usage_count: number;
   source: string | null;
+  orchestration_run_id: string | null;
   notes: string | null;
   last_ai_response: string | null;
   created_at: number;
@@ -128,11 +129,11 @@ const INSERT_PROMPT_VERSION_SQL = `INSERT INTO prompt_versions (
 const UPSERT_PROMPT_SQL = `INSERT INTO prompts (
   id, owner_user_id, visibility, title, description, prompt_type, system_prompt, system_prompt_en, user_prompt,
   user_prompt_en, variables, tags, folder_id, parent_id, sort_order, images, videos, is_favorite, is_pinned,
-  current_version, usage_count, source, notes, last_ai_response, created_at, updated_at
+  current_version, usage_count, source, orchestration_run_id, notes, last_ai_response, created_at, updated_at
 ) VALUES (
   @id, @owner_user_id, @visibility, @title, @description, @prompt_type, @system_prompt, @system_prompt_en, @user_prompt,
   @user_prompt_en, @variables, @tags, @folder_id, @parent_id, @sort_order, @images, @videos, @is_favorite, @is_pinned,
-  @current_version, @usage_count, @source, @notes, @last_ai_response, @created_at, @updated_at
+  @current_version, @usage_count, @source, @orchestration_run_id, @notes, @last_ai_response, @created_at, @updated_at
 ) ON CONFLICT(id) DO UPDATE SET
   owner_user_id = excluded.owner_user_id,
   visibility = excluded.visibility,
@@ -155,6 +156,7 @@ const UPSERT_PROMPT_SQL = `INSERT INTO prompts (
   current_version = excluded.current_version,
   usage_count = excluded.usage_count,
   source = excluded.source,
+  orchestration_run_id = excluded.orchestration_run_id,
   notes = excluded.notes,
   last_ai_response = excluded.last_ai_response,
   created_at = excluded.created_at,
@@ -180,9 +182,10 @@ export class PromptDB {
     const stmt = this.db.prepare(`
       INSERT INTO prompts (
         id, visibility, title, description, prompt_type, system_prompt, system_prompt_en, user_prompt,
-        user_prompt_en, variables, tags, folder_id, parent_id, sort_order, images, videos, source, notes,
-        last_ai_response, is_favorite, current_version, usage_count, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        user_prompt_en, variables, tags, folder_id, parent_id, sort_order, images, videos, source,
+        orchestration_run_id, notes, last_ai_response, is_favorite, current_version, usage_count,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     stmt.run(
@@ -203,6 +206,7 @@ export class PromptDB {
       JSON.stringify(data.images || []),
       JSON.stringify(data.videos || []),
       data.source || null,
+      data.orchestrationRunId || null,
       data.notes || null,
       null,
       0,
@@ -385,6 +389,10 @@ export class PromptDB {
       updates.push("source = ?");
       values.push(data.source);
     }
+    if (data.orchestrationRunId !== undefined) {
+      updates.push("orchestration_run_id = ?");
+      values.push(data.orchestrationRunId);
+    }
     if (data.notes !== undefined) {
       updates.push("notes = ?");
       values.push(data.notes);
@@ -452,6 +460,9 @@ export class PromptDB {
       ...(data.isPinned !== undefined && { isPinned: data.isPinned }),
       ...(data.usageCount !== undefined && { usageCount: data.usageCount }),
       ...(data.source !== undefined && { source: data.source }),
+      ...(data.orchestrationRunId !== undefined && {
+        orchestrationRunId: data.orchestrationRunId,
+      }),
       ...(data.notes !== undefined && { notes: data.notes }),
       ...(data.lastAiResponse !== undefined && {
         lastAiResponse: data.lastAiResponse,
@@ -741,6 +752,7 @@ export class PromptDB {
       "@current_version": prompt.currentVersion ?? prompt.version ?? 1,
       "@usage_count": prompt.usageCount ?? 0,
       "@source": prompt.source ?? null,
+      "@orchestration_run_id": prompt.orchestrationRunId ?? null,
       "@notes": prompt.notes ?? null,
       "@last_ai_response": prompt.lastAiResponse ?? null,
       "@created_at": prompt.createdAt
@@ -1160,6 +1172,7 @@ export class PromptDB {
       currentVersion: row.current_version,
       usageCount: row.usage_count,
       source: row.source,
+      orchestrationRunId: row.orchestration_run_id,
       notes: row.notes,
       lastAiResponse: row.last_ai_response,
       createdAt: new Date(row.created_at).toISOString(),

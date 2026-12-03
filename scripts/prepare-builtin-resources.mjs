@@ -309,6 +309,30 @@ export function manifestDrift(committed, generated) {
   return drift;
 }
 
+/** Drift between the committed bundle bytes and each entry's sourceHash. */
+export function bundleDrift(committed, builtinRoot = BUILTIN_ROOT) {
+  const drift = [];
+  const entries = Array.isArray(committed?.entries) ? committed.entries : [];
+  entries.forEach((entry, index) => {
+    if (typeof entry?.source !== "string" || !entry.source.trim()) {
+      drift.push(`entries[${index}].source: absent in the committed bundle`);
+      return;
+    }
+    const source = path.join(builtinRoot, entry.source);
+    if (!fs.existsSync(source)) {
+      drift.push(`entries[${index}].source: bundle directory is missing (${entry.source})`);
+      return;
+    }
+    const actual = hashDirectory(source);
+    if (actual !== entry.sourceHash) {
+      drift.push(
+        `entries[${index}].sourceHash: committed ${describeValue(entry.sourceHash)}, bundle ${actual}`,
+      );
+    }
+  });
+  return drift;
+}
+
 /** Drift of one committed manifest file against the current prompt/ sources. */
 export function checkManifest(manifestPath = MANIFEST_PATH) {
   if (!fs.existsSync(manifestPath)) {
@@ -321,7 +345,7 @@ export function checkManifest(manifestPath = MANIFEST_PATH) {
     // The parser message quotes file content; the path is enough to act on.
     throw new Error(`Committed built-in manifest is not valid JSON: ${manifestPath}`);
   }
-  return manifestDrift(committed, buildManifest());
+  return [...manifestDrift(committed, buildManifest()), ...bundleDrift(committed)];
 }
 
 function parseArgs(argv) {

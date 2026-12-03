@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   buildManifest,
+  bundleDrift,
   checkManifest,
   isExcluded,
   manifestDrift,
@@ -33,7 +34,24 @@ function toolIndexOf(manifest, id) {
 
 test("the committed manifest matches the entries generated from prompt/", () => {
   assert.deepEqual(manifestDrift(committed, generated), []);
+  assert.deepEqual(bundleDrift(committed), []);
   assert.deepEqual(checkManifest(), []);
+});
+
+test("reports a committed bundle whose bytes drifted from its sourceHash", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-builtin-bundle-"));
+  try {
+    fs.mkdirSync(path.join(dir, "skills", "demo"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "skills", "demo", "SKILL.md"), "edited\n", "utf8");
+    const drift = bundleDrift(
+      { entries: [{ source: "skills/demo", sourceHash: "0".repeat(64) }] },
+      dir,
+    );
+    assert.equal(drift.length, 1);
+    assert.match(drift[0], /sourceHash/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("reports a drifted tool status with its manifest path", () => {

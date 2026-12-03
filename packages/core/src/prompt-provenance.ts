@@ -130,6 +130,12 @@ export function buildProvenance(options: ProvenanceOptions): PromptProvenanceEnt
   for (const term of options.terms) {
     const { outcome, excerpt } = termOutcome(term, options.fields, options.completePrompt);
     const decision = decisionFor(term.id, options.decisions);
+    const origin =
+      term.selectionReason === "explicit" || term.locked
+        ? "user"
+        : decision?.origin === "model"
+          ? "model"
+          : "policy";
     entries.push({
       id: `term:${term.id}`,
       kind: "term",
@@ -137,7 +143,7 @@ export function buildProvenance(options: ProvenanceOptions): PromptProvenanceEnt
       state: termState(term),
       outcome,
       excerpt,
-      origin: term.selectionReason === "explicit" || term.locked ? "user" : "policy",
+      origin,
       termId: term.id,
       ...(decision ? { slotId: decision.slotId, strategy: decision.strategy } : {}),
       ...(decision ? { reason: decision.rationale } : {}),

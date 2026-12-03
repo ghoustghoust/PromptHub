@@ -7,8 +7,13 @@ import {
 } from "@prompthub/db";
 import { deriveEntityAliases } from "@prompthub/shared/utils/prompt-entity-key";
 import { PromptOrchestrator } from "../src/prompt-orchestrator";
+import { buildProvenance } from "../src/prompt-provenance";
 import type { PromptOrchestratorLlm } from "../src/prompt-orchestrator-llm";
-import type { PromptOrchestrationInput } from "@prompthub/shared/types";
+import type {
+  PromptOrchestrationInput,
+  PromptSelectedTerm,
+  PromptTermDecision,
+} from "@prompthub/shared/types";
 
 let database: DatabaseAdapter.Database;
 let vocabulary: PromptVocabDB;
@@ -75,6 +80,43 @@ function input(overrides: Partial<PromptOrchestrationInput> = {}): PromptOrchest
 }
 
 describe("cross-mode decision provenance", () => {
+  it("marks a term chosen by a model decision as model origin", () => {
+    const term: PromptSelectedTerm = {
+      id: "light-1",
+      category: "lighting",
+      en: "soft light",
+      zh: null,
+      series: null,
+      template: null,
+      source: null,
+      validationStatus: "validated",
+      locked: false,
+      selectionReason: "relevance",
+    };
+    const decision: PromptTermDecision = {
+      slotId: "lighting",
+      category: "lighting",
+      sourceText: "soft light",
+      strategy: "reuse",
+      terms: [{ id: "light-1", category: "lighting", en: "soft light", zh: null }],
+      output: "soft light",
+      rationale: "Matched the requested lighting.",
+      origin: "model",
+    };
+
+    const entries = buildProvenance({
+      input: input(),
+      vocabulary,
+      terms: [term],
+      decisions: [decision],
+      entities: [],
+      artistRoutes: [],
+      fields: [],
+      completePrompt: "soft light",
+    });
+
+    expect(entries.find((entry) => entry.termId === "light-1")?.origin).toBe("model");
+  });
   it("records locked, reference and excluded terms with their real outcome", async () => {
     const result = await new PromptOrchestrator({ vocabulary, llm: stubLlm() }).orchestrate(
       input({

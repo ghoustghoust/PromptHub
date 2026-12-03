@@ -119,6 +119,8 @@ test.describe("live N-step flow", () => {
 
   test("a three-step flow runs, skips its optional step and restores", async () => {
     test.setTimeout(90 * 60 * 1000);
+    // Test-only cast: the live profile wrote this file, so the spec trusts its
+    // shape instead of re-validating a config it does not own.
     const source = JSON.parse(
       fs.readFileSync(SOURCE_CONFIG, "utf8"),
     ) as LocalLlamaEngineConfig;
@@ -366,6 +368,8 @@ test.describe("live N-step flow", () => {
         fs.copyFileSync(logPath, path.join(OUTPUT_DIR, "engine.log"));
       }
       if (app) {
+        // Teardown must not replace the failure being reported, so its own
+        // errors are dropped; the temp profile is removed either way.
         if (livePage) await stopEngine(livePage).catch(() => undefined);
         await closePromptHub(app, profile).catch(() => undefined);
       }

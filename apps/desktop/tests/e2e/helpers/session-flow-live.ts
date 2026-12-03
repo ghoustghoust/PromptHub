@@ -41,6 +41,8 @@ export function createIsolatedProfile(
   prefix: string,
   sourceConfigPath: string,
 ): { root: string; profile: string } {
+  // Test-only cast: the helper copies the live config verbatim and never reads
+  // its fields, so only the JSON object shape matters here.
   const source = JSON.parse(
     fs.readFileSync(sourceConfigPath, "utf8"),
   ) as Record<string, unknown>;
@@ -192,6 +194,8 @@ export async function startEngine(
  */
 export async function stopEngine(page: Page): Promise<void> {
   await page.evaluate(async () => {
+    // Teardown is best effort: a window that is already closing rejects this
+    // bridge call, and the caller only needs the engine to be gone.
     await window.api.localLlama.stop().catch(() => undefined);
   });
 }

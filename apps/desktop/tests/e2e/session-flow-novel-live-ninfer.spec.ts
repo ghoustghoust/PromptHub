@@ -135,6 +135,8 @@ test.describe("live novel-to-script flow", () => {
 
   test("a chapter becomes beats, scenes and dialogue and restores after reopen", async () => {
     test.setTimeout(90 * 60 * 1000);
+    // Test-only cast: the live profile wrote this file, so the spec trusts its
+    // shape instead of re-validating a config it does not own.
     const source = JSON.parse(
       fs.readFileSync(SOURCE_CONFIG, "utf8"),
     ) as LocalLlamaEngineConfig;
@@ -285,9 +287,13 @@ test.describe("live novel-to-script flow", () => {
         expect(version.run).toBeUndefined();
         const upstreamChars = buildFlowUpstream(flow, step).length;
         expect(upstreamChars).toBeGreaterThan(40);
-        // The card still shows this step, so its truncation mark is the run's.
+        // Scoped to the open step card: the mark belongs to the version that
+        // card shows, so a page-wide count could pick up another surface.
         const truncatedShown =
-          (await page.getByTestId("session-flow-step-truncated").count()) > 0;
+          (await page
+            .getByTestId("session-flow-step-card")
+            .getByTestId("session-flow-step-truncated")
+            .count()) > 0;
         expect(truncatedShown).toBe(false);
         report.steps[stepId] = {
           version: version.version,
@@ -410,6 +416,8 @@ test.describe("live novel-to-script flow", () => {
         fs.copyFileSync(logPath, path.join(OUTPUT_DIR, "engine.log"));
       }
       if (app) {
+        // Teardown must not replace the failure being reported, so its own
+        // errors are dropped; the temp profile is removed either way.
         if (livePage) await stopEngine(livePage).catch(() => undefined);
         await closePromptHub(app, profile).catch(() => undefined);
       }

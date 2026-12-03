@@ -49,10 +49,20 @@ describe("writing layer budget", () => {
     expect(budget.safetyTokens).toBe(328);
     expect(budget.budgetTokens).toBeGreaterThan(0);
     expect(budget.fits).toBe(true);
-    expect(budget.usedTokens).toBe(8);
+    expect(budget.usedTokens).toBe(11);
     expect(budget.budgetTokens + budget.outputReserveTokens +
       budget.contractTokens + budget.inputTokens + budget.vocabularyTokens +
       budget.safetyTokens).toBe(budget.contextTokens);
+  });
+
+  it("calibrates English word estimates upward for the layer gate", () => {
+    const budget = resolveSystemPromptLayerBudget(
+      { skill: "moss", mode: "expand" },
+      words(100),
+      { contextTokens: 32768 },
+    );
+    // A word-count estimate under-reports real tokenizers by roughly 30%.
+    expect(budget.usedTokens).toBeGreaterThanOrEqual(130);
   });
 
   it("rejects a full writing guide in 8K and explains the overage", async () => {
@@ -63,7 +73,7 @@ describe("writing layer budget", () => {
       { contextTokens: 8192 },
     );
     expect(budget.fits).toBe(false);
-    expect(budget.overBy).toBe(3000 - budget.budgetTokens);
+    expect(budget.overBy).toBe(budget.usedTokens - budget.budgetTokens);
 
     await expect(
       orchestrator().orchestrate({
@@ -88,7 +98,7 @@ describe("writing layer budget", () => {
       systemPromptLayerContextSize: 32768,
     });
     expect(result.systemPromptLayerMetrics).toMatchObject({
-      tokens: 3000,
+      tokens: 3900,
       contextTokens: 32768,
       outputReserveTokens: 4096,
       presetId: "builtin-moss-writing-core",

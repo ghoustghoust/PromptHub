@@ -1,6 +1,6 @@
 import type { PromptOrchestrationInput } from "@prompthub/shared/types";
 import { MAX_WRITING_LAYER_CHARS } from "@prompthub/shared/utils/prompt-orchestrator-limits";
-import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
+import { estimatePromptTokensConservative } from "@prompthub/shared/utils/prompt-token-estimate";
 import { buildCompositionMessages } from "./prompt-orchestrator-composition";
 import { buildReferenceStyleText } from "@prompthub/shared/utils/prompt-reference";
 
@@ -78,11 +78,11 @@ export function resolveSystemPromptLayerBudget(
     referenceStyles: undefined,
   };
   const messages = buildCompositionMessages(stripped, [], [], []);
-  const contractTokens = estimatePromptTokens(messages.system);
-  const inputTokens = estimatePromptTokens(messages.user);
+  const contractTokens = estimatePromptTokensConservative(messages.system);
+  const inputTokens = estimatePromptTokensConservative(messages.user);
   const referenceTokens = Math.max(
     0,
-    options.referenceTokens ?? estimatePromptTokens(buildReferenceStyleText(input.referenceStyles ?? [])),
+    options.referenceTokens ?? estimatePromptTokensConservative(buildReferenceStyleText(input.referenceStyles ?? [])),
   );
   const imageTokens = (input.imageUrls?.length ?? 0) * IMAGE_PROMPT_TOKENS;
   const safetyTokens = Math.max(256, Math.round(contextTokens * 0.04));
@@ -95,7 +95,7 @@ export function resolveSystemPromptLayerBudget(
     referenceTokens +
     safetyTokens;
   const budgetTokens = Math.max(0, contextTokens - fixedCost);
-  const usedTokens = estimatePromptTokens(layerText);
+  const usedTokens = estimatePromptTokensConservative(layerText);
   return {
     contextTokens,
     outputReserveTokens,

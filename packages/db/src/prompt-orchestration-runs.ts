@@ -162,7 +162,7 @@ export class PromptOrchestrationRunDB {
     return row ? toRecord(row) : null;
   }
 
-  list(limit = 50): PromptOrchestrationRunSummary[] {
+  list(limit = 50): PromptOrchestrationRunRecord[] {
     const safeLimit = Math.max(1, Math.min(MAX_RUNS, Math.floor(limit)));
     const rows = this.db
       .prepare(
@@ -170,6 +170,6 @@ export class PromptOrchestrationRunDB {
           ORDER BY created_at DESC, id DESC LIMIT ?`,
       )
       .all(safeLimit) as RunRow[];
-    return rows.map(toSummary);
+    return rows.map(toRecord);
   }
 }

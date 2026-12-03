@@ -5301,6 +5301,23 @@
     "generating": "生成中"
   },
   "orchestrator": {
+    "runHistory": {
+      "open": "运行历史",
+      "title": "编排运行历史",
+      "subtitle": "保存合同、证据与装配摘要；不声称已归因质量。",
+      "empty": "还没有编排运行记录。",
+      "readFailed": "运行历史读取失败：{{message}}",
+      "noPrompt": "没有保存输入文本",
+      "noResult": "没有保存结果文本",
+      "model": "模型",
+      "result": "结果",
+      "contract": "合同",
+      "evidence": "证据",
+      "assembly": "装配",
+      "load": "预算",
+      "warnings": "警告",
+      "boundary": "这条记录证明运行了什么、允许用什么，不代表结果质量好。"
+    },
     "evidence": {
       "title": "装配与证据",
       "modelClaim": "模型自述",

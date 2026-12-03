@@ -5142,6 +5142,23 @@
     }
   },
   "orchestrator": {
+    "runHistory": {
+      "open": "Ausführungsverlauf",
+      "title": "Orchestrierungs-Ausführungsverlauf",
+      "subtitle": "Gespeicherte Zusammenfassungen von Vertrag, Evidenz und Zusammenbau. Eine Qualitätszuordnung wird nicht behauptet.",
+      "empty": "Noch keine Ausführungen aufgezeichnet.",
+      "readFailed": "Verlauf konnte nicht gelesen werden: {{message}}",
+      "noPrompt": "Kein Eingabetext gespeichert",
+      "noResult": "Kein Ergebnistext gespeichert",
+      "model": "Modell",
+      "result": "Ergebnis",
+      "contract": "Vertrag",
+      "evidence": "Evidenz",
+      "assembly": "Zusammenbau",
+      "load": "Last",
+      "warnings": "Warnungen",
+      "boundary": "Dieser Eintrag belegt, was lief und erlaubt war, nicht dass das Ergebnis gut ist."
+    },
     "evidence": {
       "title": "Montage und Belege",
       "modelClaim": "Modellaussage",

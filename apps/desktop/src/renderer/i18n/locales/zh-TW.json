@@ -5142,6 +5142,23 @@
     }
   },
   "orchestrator": {
+    "runHistory": {
+      "open": "執行歷史",
+      "title": "編排執行歷史",
+      "subtitle": "保存合約、證據與裝配摘要；不聲稱已歸因品質。",
+      "empty": "還沒有編排執行記錄。",
+      "readFailed": "執行歷史讀取失敗：{{message}}",
+      "noPrompt": "沒有保存輸入文字",
+      "noResult": "沒有保存結果文字",
+      "model": "模型",
+      "result": "結果",
+      "contract": "合約",
+      "evidence": "證據",
+      "assembly": "裝配",
+      "load": "預算",
+      "warnings": "警告",
+      "boundary": "這筆記錄證明執行了什麼、允許用什麼，不代表結果品質好。"
+    },
     "evidence": {
       "title": "裝配與證據",
       "modelClaim": "模型自述",

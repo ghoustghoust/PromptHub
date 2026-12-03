@@ -5143,6 +5143,23 @@
     }
   },
   "orchestrator": {
+    "runHistory": {
+      "open": "Historique des exécutions",
+      "title": "Historique des exécutions d’orchestration",
+      "subtitle": "Résumés du contrat, des preuves et de l’assemblage enregistrés. Aucune attribution de qualité n’est revendiquée.",
+      "empty": "Aucune exécution enregistrée.",
+      "readFailed": "Impossible de lire l’historique : {{message}}",
+      "noPrompt": "Aucun texte d’entrée enregistré",
+      "noResult": "Aucun texte de résultat enregistré",
+      "model": "Modèle",
+      "result": "Résultat",
+      "contract": "Contrat",
+      "evidence": "Preuves",
+      "assembly": "Assemblage",
+      "load": "Charge",
+      "warnings": "Avertissements",
+      "boundary": "Cet enregistrement prouve ce qui a été exécuté et autorisé, pas que le résultat est bon."
+    },
     "evidence": {
       "title": "Assemblage et preuves",
       "modelClaim": "déclaration du modèle",

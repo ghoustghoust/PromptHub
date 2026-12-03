@@ -5303,6 +5303,23 @@
     "generating": "generating"
   },
   "orchestrator": {
+    "runHistory": {
+      "open": "Run history",
+      "title": "Orchestration run history",
+      "subtitle": "Stored contract, evidence and assembly summaries. Quality attribution is not claimed.",
+      "empty": "No orchestration runs recorded yet.",
+      "readFailed": "History could not be read: {{message}}",
+      "noPrompt": "No prompt text stored",
+      "noResult": "No result text stored",
+      "model": "Model",
+      "result": "Result",
+      "contract": "Contract",
+      "evidence": "Evidence",
+      "assembly": "Assembly",
+      "load": "Load",
+      "warnings": "Warnings",
+      "boundary": "This record proves what ran and what it was allowed to use, not that the result is good."
+    },
     "evidence": {
       "title": "Assembly & evidence",
       "modelClaim": "model claim",

@@ -5142,6 +5142,23 @@
     }
   },
   "orchestrator": {
+    "runHistory": {
+      "open": "Historial de ejecuciones",
+      "title": "Historial de ejecuciones de orquestación",
+      "subtitle": "Resúmenes guardados de contrato, evidencia y ensamblaje. No se atribuye calidad.",
+      "empty": "Aún no hay ejecuciones registradas.",
+      "readFailed": "No se pudo leer el historial: {{message}}",
+      "noPrompt": "No se guardó texto de entrada",
+      "noResult": "No se guardó texto de resultado",
+      "model": "Modelo",
+      "result": "Resultado",
+      "contract": "Contrato",
+      "evidence": "Evidencia",
+      "assembly": "Ensamblaje",
+      "load": "Carga",
+      "warnings": "Avisos",
+      "boundary": "Este registro prueba qué se ejecutó y qué se permitió, no que el resultado sea bueno."
+    },
     "evidence": {
       "title": "Ensamblaje y evidencia",
       "modelClaim": "afirmación del modelo",

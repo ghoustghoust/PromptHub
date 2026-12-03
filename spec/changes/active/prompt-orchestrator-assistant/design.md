@@ -33,7 +33,8 @@ review-pending。主链路已实现；未完成项与未验证项统一见 [impl
 镜数与对白默认值。Session 增加按会话保存的上下文档位、降档保护和引擎窗口缩小的回落提示。2026-12-03：第一批补口已实施：Session Materials 重新加入知识包模块入口，色卡继续走 References；
 模型配置增加可选上下文窗口并在 Session 中取模型/引擎较小值；unit 增加比例/分辨率与 `flow.json`
 `imageMode` 默认图片分支；后续轮次回放历史附件描述。本地 NInfer 视觉逆推已做真实 live。
-剩余边界与下一批见 [implementation.md](implementation.md) 5.81。
+2026-12-03：第二批已开始：编排运行落库并可从标题栏打开运行历史；主 Skill 合同互斥已有 core 校验。
+下一步是反馈/测试结果关联 run id 与最终编译报告，见 implementation 5.82。
 
 ## 目的与定位
 

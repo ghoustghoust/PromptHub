@@ -3,6 +3,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   FilePlus2Icon,
+  HistoryIcon,
   LoaderCircleIcon,
   PlayIcon,
   PowerOffIcon,
@@ -26,6 +27,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { PromptReferenceImageInput } from "./PromptReferenceImageInput";
 import { PromptVideoFields } from "./PromptVideoFields";
 import { PromptOrchestratorPickerTab } from "./PromptOrchestratorPickerTab";
+import { PromptRunHistoryModal } from "./PromptRunHistoryModal";
 import { PromptAssetGallery } from "./PromptAssetGallery";
 import { PromptCorpusPicker } from "./PromptCorpusPicker";
 import { PromptMossLayoutCanvas } from "./PromptMossLayoutCanvas";
@@ -230,6 +232,7 @@ export function PromptOrchestratorWorkbench() {
   const [resultOpen, setResultOpen] = useState(false);
   const [pickerExpanded, setPickerExpanded] = useState(false);
   const [intentCollapsed, setIntentCollapsed] = useState(false);
+  const [showRunHistory, setShowRunHistory] = useState(false);
   const [workspaceTab, setWorkspaceTab] = useState<"picker" | "corpus" | "canvas" | "gallery">("picker");
   const [resultWidth, setResultWidth] = useState(520);
   const [wideLayout, setWideLayout] = useState(
@@ -332,11 +335,22 @@ export function PromptOrchestratorWorkbench() {
   };
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <header className="shrink-0 border-b border-border px-6 py-3">
-        <h1 className="text-base font-semibold">{t("orchestrator.title")}</h1>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {t("orchestrator.subtitle")}
-        </p>
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-6 py-3">
+        <div>
+          <h1 className="text-base font-semibold">{t("orchestrator.title")}</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {t("orchestrator.subtitle")}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setShowRunHistory(true)}
+          data-testid="orchestrator-run-history-open"
+        >
+          <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {t("orchestrator.runHistory.open")}
+        </Button>
       </header>
       <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
         <div
@@ -1006,6 +1020,10 @@ ${text}` : text,
           </div>
         )}
       </div>
+      <PromptRunHistoryModal
+        isOpen={showRunHistory}
+        onClose={() => setShowRunHistory(false)}
+      />
     </div>
   );
 }

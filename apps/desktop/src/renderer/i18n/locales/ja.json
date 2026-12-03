@@ -5142,6 +5142,23 @@
     }
   },
   "orchestrator": {
+    "runHistory": {
+      "open": "実行履歴",
+      "title": "オーケストレーション実行履歴",
+      "subtitle": "保存された契約・証拠・組み立ての要約です。品質の因果帰属は主張しません。",
+      "empty": "実行履歴はまだありません。",
+      "readFailed": "履歴を読み込めませんでした: {{message}}",
+      "noPrompt": "入力テキストは保存されていません",
+      "noResult": "結果テキストは保存されていません",
+      "model": "モデル",
+      "result": "結果",
+      "contract": "契約",
+      "evidence": "証拠",
+      "assembly": "組み立て",
+      "load": "負荷",
+      "warnings": "警告",
+      "boundary": "この記録は何を実行し、何を使えたかを示すもので、結果の品質を保証しません。"
+    },
     "evidence": {
       "title": "組み立てと証拠",
       "modelClaim": "モデル説明",

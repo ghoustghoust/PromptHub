@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   PromptSessionAttachment,
-  PromptSessionAttachmentRole,
   PromptSessionMaterialsSnapshot,
   PromptSessionRecord,
   PromptSessionSaveRequest,
@@ -20,28 +19,19 @@ import {
 import {
   composeHistoricalAttachmentNote,
   composeSessionAttachmentNote,
-  MAX_SESSION_ATTACHMENTS,
 } from "@prompthub/shared/utils/session-attachments";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
 import { useSettingsStore } from "../../stores/settings.store";
 import { usePromptStore } from "../../stores/prompt.store";
 import { LOCAL_LLAMA_MODEL_ID } from "../../stores/settings/settings-ai-actions";
-import { chatCompletion } from "../../services/ai";
 import type { SessionMessage } from "./session-conversation";
-import { resolveImagePromptReverseConfig } from "./image-prompt-reverse-utils";
+import { useSessionAttachments } from "./useSessionAttachments";
 import { composeSessionSystem } from "./session-materials";
 
 const OUTPUT_RESERVE_TOKENS = 4096;
 const EMPTY_MATERIALS: PromptSessionMaterialsSnapshot = { terms: [], referenceIds: [] };
 
-function imageMimeType(fileName: string): string {
-  const extension = fileName.split(".").pop()?.toLowerCase();
-  if (extension === "jpg" || extension === "jpeg") return "image/jpeg";
-  if (extension === "webp") return "image/webp";
-  if (extension === "gif") return "image/gif";
-  if (extension === "bmp") return "image/bmp";
-  return "image/png";
-}
+
 
 function titleFromMessages(messages: SessionMessage[], fallback: string): string {
   const firstLine = messages
@@ -97,7 +87,6 @@ export function usePromptSession(
   const [card, setCard] = useState<PromptSessionSkillCard | null>(null);
   const [prepared, setPrepared] = useState<PromptSessionSkillPrepareResult | null>(null);
   const [messages, setMessages] = useState<SessionMessage[]>([]);
-  const [draftAttachments, setDraftAttachments] = useState<PromptSessionAttachment[]>([]);
 
   const [llmModelId, setLlmModelId] = useState("");
   const selectedModelContextWindow = useMemo(
@@ -133,12 +122,21 @@ export function usePromptSession(
   const [running, setRunning] = useState(false);
   const [routing, setRouting] = useState(false);
   const [error, setError] = useState("");
+  const {
+    draftAttachments,
+    setDraftAttachments,
+    addAttachmentFiles,
+    removeDraftAttachment,
+    setDraftAttachmentRole,
+    describeAttachment,
+    describeImageFile,
+    describingAttachmentId,
+  } = useSessionAttachments(setError);
   /**
    * The reason the last on-demand Skill prepare failed. A step run shows this
    * inside the flow workspace, where the chat error is not on screen.
    */
   const [prepareError, setPrepareError] = useState("");
-  const [describingAttachmentId, setDescribingAttachmentId] = useState<string | null>(null);
   const [savingMessageId, setSavingMessageId] = useState<string | null>(null);
   const [savedPromptIds, setSavedPromptIds] = useState<Record<string, string>>({});
   const [truncatedMessageIds, setTruncatedMessageIds] = useState<Record<string, boolean>>({});
@@ -361,151 +359,6 @@ export function usePromptSession(
     setError("");
     setPrepareError("");
   }, [cancelActiveChat]);
-
-  const addAttachmentFiles = useCallback(async (files: File[]) => {
-    const images = files.filter(
-      (file) =>
-        file.type.startsWith("image/") ||
-        /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name),
-    );
-    if (images.length === 0) return;
-    const room = MAX_SESSION_ATTACHMENTS - draftAttachments.length;
-    if (room <= 0) {
-      setError(t("session.attachment.limit", { count: MAX_SESSION_ATTACHMENTS }));
-      return;
-    }
-    setError("");
-    const added: PromptSessionAttachment[] = [];
-    try {
-      for (const file of images.slice(0, room)) {
-        if (file.size > 20 * 1024 * 1024) {
-          throw new Error(`${file.name} exceeds 20 MB`);
-        }
-        const saved = await window.electron?.saveImageBuffer?.(await file.arrayBuffer());
-        if (!saved) throw new Error(`Image storage returned no file for ${file.name}`);
-        added.push({
-          id: crypto.randomUUID(),
-          role: "reference",
-          fileName: saved,
-          label: (file.name.replace(/\.[^.]+$/, "").trim() || file.name).slice(0, 80),
-        });
-      }
-      setDraftAttachments((current) =>
-        [...current, ...added].slice(0, MAX_SESSION_ATTACHMENTS),
-      );
-    } catch (cause) {
-      if (added.length > 0) {
-        setDraftAttachments((current) =>
-          [...current, ...added].slice(0, MAX_SESSION_ATTACHMENTS),
-        );
-      }
-      setError(
-        `${t("session.attachment.readFailed")} ${
-          cause instanceof Error ? cause.message : String(cause)
-        }`,
-      );
-    }
-  }, [draftAttachments.length, t]);
-
-  const removeDraftAttachment = useCallback((id: string) => {
-    setDraftAttachments((current) => current.filter((attachment) => attachment.id !== id));
-  }, []);
-
-  const setDraftAttachmentRole = useCallback(
-    (id: string, role: PromptSessionAttachmentRole) => {
-      setDraftAttachments((current) =>
-        current.map((attachment) => {
-          if (attachment.id === id) return { ...attachment, role };
-          // A turn has at most one first and one last frame; the new holder
-          // wins and the previous holder becomes a plain reference.
-          if (role !== "reference" && attachment.role === role) {
-            return { ...attachment, role: "reference" };
-          }
-          return attachment;
-        }),
-      );
-    },
-    [],
-  );
-
-  const describeImageFile = useCallback(async (fileName: string): Promise<string> => {
-    const config = resolveImagePromptReverseConfig({
-      aiModels,
-      scenarioModelDefaults,
-      modelRouteDefaults: routeDefaults,
-      aiProvider,
-      aiApiProtocol,
-      aiApiKey,
-      aiApiUrl,
-      aiModel,
-    });
-    if (!config) throw new Error(t("session.attachment.noVision"));
-    const base64 = await window.electron?.readImageBase64?.(fileName);
-    if (!base64) throw new Error(t("session.attachment.describeFailed"));
-    const reply = await chatCompletion(
-      config,
-      [
-        {
-          role: "system",
-          content:
-            "You describe reference images for a text-only prompt writer. Return plain text only. Report visible subject, action, setting, framing, lighting, color, material, and style. Separate observation from inference. Do not guess names, brands, artists, or text that is not visible.",
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Describe this reference image so another model can write a prompt from the description.",
-            },
-            {
-              type: "image_url",
-              image_url: {
-                url: `data:${imageMimeType(fileName)};base64,${base64}`,
-                detail: "auto",
-              },
-            },
-          ],
-        },
-      ],
-      { temperature: 0.2, maxTokens: 1200, topK: 20, requestId: crypto.randomUUID() },
-    );
-    const description = reply.content.trim().slice(0, 4000);
-    if (!description) throw new Error("The vision model returned an empty description");
-    return description;
-  }, [
-    aiApiKey,
-    aiApiProtocol,
-    aiApiUrl,
-    aiModel,
-    aiModels,
-    aiProvider,
-    routeDefaults,
-    scenarioModelDefaults,
-    t,
-  ]);
-
-  const describeAttachment = useCallback(async (id: string) => {
-    const attachment = draftAttachments.find((candidate) => candidate.id === id);
-    if (!attachment || describingAttachmentId) return;
-    setDescribingAttachmentId(id);
-    setError("");
-    try {
-      const description = await describeImageFile(attachment.fileName);
-      setDraftAttachments((current) =>
-        current.map((candidate) =>
-          candidate.id === id ? { ...candidate, description } : candidate,
-        ),
-      );
-    } catch (cause) {
-      setError(
-        `${t("session.attachment.describeFailed")} ${
-          cause instanceof Error ? cause.message : String(cause)
-        }`,
-      );
-    } finally {
-      setDescribingAttachmentId(null);
-    }
-  }, [describeImageFile, describingAttachmentId, draftAttachments, t]);
 
   const deleteSession = useCallback(async (id: string) => {
     const remove = window.api.promptSession.deleteHistory;

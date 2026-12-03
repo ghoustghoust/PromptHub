@@ -1056,3 +1056,29 @@ export function supportsReferenceImages(
     mode === "video-long"
   );
 }
+
+
+/** Durable summary of one orchestration run; content is excerpted, never full. */
+export interface PromptOrchestrationRunSummary {
+  id: string;
+  createdAt: number;
+  mode: string;
+  skill: string;
+  outputFormat?: string;
+  guidanceMode?: string;
+  status: string;
+  modelId?: string;
+  durationMs?: number;
+  promptExcerpt: string;
+  resultExcerpt: string;
+}
+
+/** The contract, evidence and assembly report a run actually worked under. */
+export interface PromptOrchestrationRunRecord extends PromptOrchestrationRunSummary {
+  taskContract?: PromptTaskContract;
+  evidence?: PromptEvidenceLedger;
+  assembly?: PromptAssemblyReport;
+  load?: PromptRunLoad;
+  retrievalSummary?: PromptRetrievalSummary;
+  warnings: string[];
+}

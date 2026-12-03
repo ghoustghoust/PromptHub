@@ -10,6 +10,7 @@ import type {
   PromptMossCaptionRefinement,
   PromptMossLayoutReverse,
   PromptOrchestrationResult,
+  PromptOrchestrationRunSummary,
   PromptOrchestratorIPCReply,
   PromptOrchestratorStreamEnvelope,
   PromptOrchestratorStreamEvent,
@@ -55,6 +56,10 @@ export const promptOrchestratorApi = {
   cancel: (runId: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ORCHESTRATOR_CANCEL, runId) as Promise<
       PromptOrchestratorIPCReply<{ cancelled: boolean }>
+    >,
+  listRuns: (limit = 50) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_ORCHESTRATOR_RUNS, { limit }) as Promise<
+      PromptOrchestratorIPCReply<PromptOrchestrationRunSummary[]>
     >,
   generateSkill: (request: DesktopPromptSkillGenerationRequest) =>
     ipcRenderer.invoke(

@@ -57,6 +57,7 @@ function createWindowApiDefaults() {
     },
     promptOrchestrator: {
       run: vi.fn(),
+      listRuns: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       generateSkill: vi.fn(),
       listSeries: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       listVocabularySources: vi.fn().mockResolvedValue({ ok: true, data: [] }),

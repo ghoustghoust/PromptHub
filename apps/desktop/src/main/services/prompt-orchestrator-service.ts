@@ -8,7 +8,7 @@ import {
   type CoreAIModelConfig,
   type PromptScriptFlow,
 } from "@prompthub/core";
-import { PromptFeedbackDB, PromptOrchestratorStateDB, PromptScriptFlowDB, PromptVocabDB } from "@prompthub/db";
+import { PromptFeedbackDB, PromptOrchestrationRunDB, PromptOrchestratorStateDB, PromptScriptFlowDB, PromptVocabDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
 import type {
   DesktopPromptFeedbackRequest,
@@ -518,12 +518,14 @@ function workspaceLayerState(
 export class DesktopPromptOrchestratorService {
   private readonly vocabulary: PromptVocabDB;
   private readonly feedback: PromptFeedbackDB;
+  private readonly runs: PromptOrchestrationRunDB;
   private readonly workspace: PromptOrchestratorStateDB;
   private readonly scriptFlow: PromptScriptFlowDB;
 
   constructor(db: Database.Database) {
     this.vocabulary = new PromptVocabDB(db);
     this.feedback = new PromptFeedbackDB(db);
+    this.runs = new PromptOrchestrationRunDB(db);
     this.workspace = new PromptOrchestratorStateDB(db);
     this.scriptFlow = new PromptScriptFlowDB(db);
   }
@@ -621,13 +623,44 @@ export class DesktopPromptOrchestratorService {
     signal?: AbortSignal,
   ): Promise<PromptOrchestrationResult> {
     const request = parseRequest(value);
+    const startedAt = Date.now();
     const orchestrator = new PromptOrchestrator({
       vocabulary: this.vocabulary,
       llm: this.createLlm(request.llmModelId, signal),
       ...(onEvent ? { onEvent } : {}),
       ...(signal ? { signal } : {}),
     });
-    return orchestrator.orchestrate(request.input);
+    const result = await orchestrator.orchestrate(request.input);
+    try {
+      this.runs.add({
+        mode: request.input.mode ?? "expand",
+        skill: request.input.skill ?? "",
+        ...(request.input.outputFormat ? { outputFormat: request.input.outputFormat } : {}),
+        ...(request.input.guidanceMode ? { guidanceMode: request.input.guidanceMode } : {}),
+        status: result.status,
+        ...(request.llmModelId ? { modelId: request.llmModelId } : {}),
+        durationMs: Date.now() - startedAt,
+        promptExcerpt: (request.input.prompt ?? "").slice(0, 4000),
+        resultExcerpt: result.completePrompt.slice(0, 4000),
+        ...(result.taskContract ? { taskContract: result.taskContract } : {}),
+        ...(result.evidence ? { evidence: result.evidence } : {}),
+        ...(result.assembly ? { assembly: result.assembly } : {}),
+        ...(result.load ? { load: result.load } : {}),
+        ...(result.retrievalSummary ? { retrievalSummary: result.retrievalSummary } : {}),
+        warnings: result.warnings,
+      });
+    } catch (error) {
+      console.error("Failed to record orchestration run", error);
+    }
+    return result;
+  }
+
+  listRuns(value: unknown): ReturnType<PromptOrchestrationRunDB["list"]> {
+    const limit =
+      value && typeof value === "object" && typeof (value as { limit?: unknown }).limit === "number"
+        ? Math.floor((value as { limit: number }).limit)
+        : 50;
+    return this.runs.list(limit);
   }
 
   /**

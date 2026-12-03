@@ -5,6 +5,7 @@ import {
 } from "./antigravity-cli-identity-migration";
 import { migratePromptTestHistory } from "./prompt-test-history";
 import { migratePromptFeedback } from "./prompt-feedback";
+import { migratePromptOrchestrationRuns } from "./prompt-orchestration-runs";
 import { migratePromptOrchestratorState } from "./prompt-orchestrator-state";
 import { migratePromptScriptFlow } from "./prompt-script-flow";
 import { migratePromptKnowledge } from "./prompt-knowledge";
@@ -1080,6 +1081,7 @@ export function initDatabase(
       migrateGenerationMetadata(db!);
       migratePromptTestHistory(db!);
       migratePromptFeedback(db!);
+      migratePromptOrchestrationRuns(db!);
       migratePromptOrchestratorState(db!);
       migratePromptScriptFlow(db!);
       migratePromptKnowledge(db!);

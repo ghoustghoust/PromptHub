@@ -67,6 +67,9 @@ export function registerPromptOrchestratorIPC(
   ipcMain.handle(IPC_CHANNELS.PROMPT_ORCHESTRATOR_SERIES, () =>
     reply(() => service.listSeries()),
   );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_ORCHESTRATOR_RUNS, (_, input: unknown) =>
+    reply(() => service.listRuns(input)),
+  );
   ipcMain.handle(IPC_CHANNELS.PROMPT_ORCHESTRATOR_RUN, (event, input: unknown) => {
     const runId =
       input && typeof input === "object" && typeof (input as { runId?: unknown }).runId === "string"

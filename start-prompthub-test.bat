@@ -22,6 +22,17 @@ if errorlevel 1 (
   goto :failed
 )
 
+rem Rebuilding while the app is running replaces the hashed renderer chunks
+rem behind its back; the running window then fails lazy imports. Refuse to
+rem rebuild/relaunch until the existing instance is closed.
+powershell -NoProfile -Command "try { $p = Get-Process electron -ErrorAction Stop | Where-Object { $_.MainWindowTitle -eq 'PromptHub' } } catch { $p = $null }; if ($p) { exit 1 } else { exit 0 }"
+if errorlevel 1 (
+  echo [PromptHub] PromptHub is already running.
+  echo [PromptHub] Close it ^(including the tray icon^) before launching again;
+  echo [PromptHub] rebuilding while it runs would break its renderer assets.
+  goto :failed
+)
+
 set "PNPM_CMD="
 where pnpm.cmd >nul 2>nul
 if not errorlevel 1 set "PNPM_CMD="pnpm.cmd""

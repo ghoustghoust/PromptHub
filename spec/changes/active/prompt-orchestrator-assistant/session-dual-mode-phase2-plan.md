@@ -10,6 +10,9 @@
 
 **Spec:** [design.md](design.md)「8. 第 2 期：归属记录与模板扩展」
 
+**状态:** Task 1–6 已完成（本地分支，2026-12-02/03）。实际契约、真实验收与边界见
+[implementation.md](implementation.md) 5.77；合并到 main 待用户确认。
+
 ## Global Constraints
 
 - 本计划只做第 2 期：owner 归属、Workbench 拆分、三个模板与作者文档。
@@ -29,7 +32,7 @@
 - Existing uncommitted: `spec/changes/active/prompt-orchestrator-assistant/design.md`
 - New: `spec/changes/active/prompt-orchestrator-assistant/session-dual-mode-phase2-plan.md`
 
-- [ ] **Step 1: 检查与验证**
+- [x] **Step 1: 检查与验证**
 
 ```bash
 git status --short
@@ -38,14 +41,14 @@ pnpm spec:test
 
 Expected: 只看到 design.md/本计划；spec 通过。
 
-- [ ] **Step 2: 提交设计与计划**
+- [x] **Step 2: 提交设计与计划**
 
 ```bash
 git add spec/changes/active/prompt-orchestrator-assistant/design.md spec/changes/active/prompt-orchestrator-assistant/session-dual-mode-phase2-plan.md
 git commit -m "docs(spec): plan the session flow owner and template expansion"
 ```
 
-- [ ] **Step 3: 建 worktree**
+- [x] **Step 3: 建 worktree**
 
 ```bash
 git worktree add .worktrees/feat-session-flow-phase2 -b feat/session-flow-phase2
@@ -71,7 +74,7 @@ pnpm install --frozen-lockfile
 - Legacy migration leaves owner undefined.
 - `flowNeedsOwnerBinding(flow): boolean` true when template.id !== `legacy-four-stage` and owner is absent.
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 it("records and binds the flow owner", () => {
@@ -91,18 +94,18 @@ it("allows a legacy flow without an owner but requires one for other templates",
 });
 ```
 
-- [ ] **Step 2: 实现并在读路径校验**
+- [x] **Step 2: 实现并在读路径校验**
 
 `PromptFlow` 增加 `ownerSkillId?: string`；`createPromptFlow` 第二参数；`readPromptFlow` 读取时允许空/缺失，非字符串或空字符串抛错；`bindPromptFlowOwner` 用 `trim()` 后写回；`flowNeedsOwnerBinding` 按模板 id 判断。
 
-- [ ] **Step 3: 跑 core 测试、typecheck**
+- [x] **Step 3: 跑 core 测试、typecheck**
 
 ```bash
 pnpm --filter @prompthub/desktop exec vitest run --root ../.. packages/core/tests/prompt-flow.test.ts packages/core/tests/prompt-flow-template.test.ts
 pnpm typecheck
 ```
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 git add packages/shared/types/prompt-flow.ts packages/core/src/prompt-flow.ts packages/core/tests
@@ -128,7 +131,7 @@ git commit -m "feat(flow): record and bind the flow skill owner"
 - preload `bindFlowOwner(id, skillId)`.
 - attach from renderer passes the flow owner (or selected skill when binding was confirmed).
 
-- [ ] **Step 1: 测试**
+- [x] **Step 1: 测试**
 
 ```ts
 it("refuses to move a draft owned by another skill", () => {
@@ -144,13 +147,13 @@ it("binds a legacy ownerless draft before attach", () => {
 });
 ```
 
-- [ ] **Step 2: 实现服务/IPC/preload**
+- [x] **Step 2: 实现服务/IPC/preload**
 
 `moveSessionFlow` 先读 draft；owner 存在且 expected 不同时抛错；expected 存在且 draft 无 owner 时先绑定；目标已存在仍抛冲突。`bindSessionFlowOwner` 读、校验、保存。所有 IPC 在 `reply()` 内校验。
 
-- [ ] **Step 3: 跑测试、typecheck**
+- [x] **Step 3: 跑测试、typecheck**
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 git commit -m "feat(session): enforce flow skill ownership on save and attach"
@@ -234,25 +237,25 @@ pnpm typecheck && pnpm typecheck:tests
 ]}
 ```
 
-- [ ] **Step 1: 文档**
+- [x] **Step 1: 文档**
 
 `docs/skills/flow-json.md` 说明：文件位置、N 步 1–30、唯一 id、线性 dependsOn、optional、kind text/unit、guidance、模板快照、ownerSkillId、多 unit 的独立 settings、排错（id/依赖/JSON）。
 
-- [ ] **Step 2: e2e**
+- [x] **Step 2: e2e**
 
 `session-flow-templates-ui.spec.ts`：分别安装三个 fixture Skill（dialog stub），断言：
 - novel-to-script 4 步、image-prompt 3 步、film-two-units 4 步且两个 unit；
 - 两个 unit 切换后时长/素材设置互不覆盖；保存 unit-a 版本不写 unit-b；
 - 文档示例与 fixture 的 JSON 一致（测试读取 docs 中的示例或只断言 fixture 步骤）。
 
-- [ ] **Step 3: 跑 e2e + 单测**
+- [x] **Step 3: 跑 e2e + 单测**
 
 ```bash
 pnpm --filter @prompthub/desktop build
 pnpm --filter @prompthub/desktop exec playwright test tests/e2e/session-flow-templates-ui.spec.ts
 ```
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ---
 
@@ -263,19 +266,19 @@ pnpm --filter @prompthub/desktop exec playwright test tests/e2e/session-flow-tem
 - Modify: `design.md`/plan status
 - Create: `outputs/session-phase2-<stamp>/report.json`（本地忽略）
 
-- [ ] **Step 1: 一次真实小说改短剧流程**
+- [x] **Step 1: 一次真实小说改短剧流程**
 
 用 local NInfer + `novel-to-script` fixture：粘贴一章合成文本 → 节拍 → 场景 → 对白；断言四步版本、basedOn、重开恢复；不做图片/多模态。记录耗时/字数，不记正文。
 
-- [ ] **Step 2: 多 unit 验收**
+- [x] **Step 2: 多 unit 验收**
 
 用 `film-two-units` 在 UI 中分别生成 unit-a 与 unit-b，确认两个 unit 的时长/素材设置独立、版本互不覆盖；不要求真实视频生成。
 
-- [ ] **Step 3: 全量定向检查**
+- [x] **Step 3: 全量定向检查**
 
 flow 单测、三个模板 e2e、旧流程 e2e、双模式 e2e、typecheck、typecheck:tests、build、lint、spec:test。
 
-- [ ] **Step 4: 记录与合并**
+- [x] **Step 4: 记录与合并**（记录已完成；合并到 main 待用户确认）
 
 实现记录 §5.77（或下一节）：owner 契约、绑定/迁移、Workbench 拆分、三个模板、作者文档、live 证据、边界（多模态/上下文/编排助手未做）。合并到 main 需用户确认。
 

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LEGACY_FLOW_TEMPLATE,
@@ -628,7 +628,28 @@ describe("PromptSessionWorkbench flow mode", () => {
     );
 
     // The next save creates a session for Skill B; it must not adopt A's flow.
-    sessionOptions?.onSessionCreated?.("s1");
+    act(() => sessionOptions?.onSessionCreated?.("s1"));
+    expect(currentFlow.attachToSession).not.toHaveBeenCalled();
+
+    // A refused attach is not silent: the notice names the Skill that keeps the
+    // draft and says how to return to it.
+    expect(screen.getByTestId("session-flow-previous-skill")).toBeInTheDocument();
+    const notice = screen.getByTestId("session-flow-attach-blocked");
+    expect(notice).toHaveTextContent(
+      view.i18n.t("session.flow.attachBlocked", { skill: "Skill A" }),
+    );
+    expect(notice).not.toHaveTextContent("session.flow.attachBlocked");
+
+    // Returning to the owner Skill carries out the notice's advice, so it ends.
+    await chooseSkill(view, "skill-a", "Skill A");
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("session-flow-attach-blocked"),
+      ).toBeNull(),
+    );
+    // The refusal is not replayed by a later Skill switch.
+    await chooseSkill(view, "skill-b", "Skill B");
+    expect(screen.queryByTestId("session-flow-attach-blocked")).toBeNull();
     expect(currentFlow.attachToSession).not.toHaveBeenCalled();
   });
 

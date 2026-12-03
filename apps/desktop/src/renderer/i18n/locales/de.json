@@ -4881,6 +4881,7 @@
       "bindOwnerHint": "Dieser Ablauf ist noch an keinen Skill gebunden. Binde ihn vor dem Generieren an den aktuellen Skill.",
       "ownerMismatch": "Dieser Ablauf gehört zu einem anderen Skill. Kehre vor dem Generieren zu seinem Eigentümer zurück.",
       "boundTo": "Eigentümer: {{skill}}",
+      "attachBlocked": "Diese gespeicherte Sitzung wurde mit einem anderen Skill begonnen. Der Entwurfsablauf gehört weiterhin zu {{skill}} und wurde nicht übernommen; wechsle zurück zu {{skill}}, um ihn fortzusetzen.",
       "readFailed": "Der Stufen-Flow konnte nicht gelesen werden. Vor dem Generieren oder Speichern zurücksetzen.",
       "reset": "Flow zurücksetzen",
       "draftPlaceholder": "Schreibe den Text dieser Stufe oder generiere ihn.",

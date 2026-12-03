@@ -4881,6 +4881,7 @@
       "bindOwnerHint": "Este flujo aún no está vinculado a un Skill. Vincúlalo al Skill actual antes de generar.",
       "ownerMismatch": "Este flujo pertenece a otro Skill. Vuelve a su Skill propietario antes de generar.",
       "boundTo": "Propietario: {{skill}}",
+      "attachBlocked": "Esta sesión guardada se inició con otra Skill. El flujo borrador sigue perteneciendo a {{skill}} y no se adjuntó; vuelve a {{skill}} para continuarlo.",
       "readFailed": "No se pudo leer el flujo de etapas. Restablécelo antes de generar o guardar.",
       "reset": "Restablecer flujo",
       "draftPlaceholder": "Escribe el texto de esta etapa o genéralo.",

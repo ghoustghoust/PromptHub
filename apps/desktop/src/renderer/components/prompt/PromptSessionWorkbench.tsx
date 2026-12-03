@@ -62,15 +62,20 @@ export function PromptSessionWorkbench(): ReactElement {
       onSessionCreated: (id) => {
         // Another Skill's draft flow must not move into this session.
         const guard = attachGuardRef.current;
+        const ownerSkillId = guard.ownerSkillId;
         if (
           !canAttachDraftFlow(
-            guard.ownerSkillId,
+            ownerSkillId,
             guard.selectedSkillId,
             guard.hasDraftFlow,
           )
         ) {
+          // The refusal is not silent: the notice says which Skill keeps the
+          // draft flow and how to return to it.
+          if (ownerSkillId) setAttachBlocked({ ownerSkillId });
           return;
         }
+        setAttachBlocked(null);
         // The hook prefers the stored owner; the selected Skill only fills an
         // unowned draft, so a selection change cannot silently re-own a flow.
         void sessionFlowRef.current?.attachToSession(id, guard.selectedSkillId);
@@ -82,6 +87,21 @@ export function PromptSessionWorkbench(): ReactElement {
     sessionFlowRef.current = flow;
   }, [flow]);
   const [mode, setMode] = useState<SessionMode>("chat");
+  /**
+   * The draft flow a saved session refused: its owner Skill is not the one the
+   * session was saved with. The notice lasts until the user selects that Skill
+   * again, which is the way back to the draft.
+   */
+  const [attachBlocked, setAttachBlocked] = useState<{
+    ownerSkillId: string;
+  } | null>(null);
+  // Selecting the Skill that kept the draft is the action the notice asks for,
+  // so the notice ends there; a later switch to another Skill must not revive it.
+  useEffect(() => {
+    if (attachBlocked && session.selectedSkillId === attachBlocked.ownerSkillId) {
+      setAttachBlocked(null);
+    }
+  }, [attachBlocked, session.selectedSkillId]);
   const [composer, setComposer] = useState("");
   const [showOriginal, setShowOriginal] = useState(false);
   const [showMaterials, setShowMaterials] = useState(false);
@@ -96,6 +116,12 @@ export function PromptSessionWorkbench(): ReactElement {
   const flowOwnerName = flow.ownerSkillId
     ? (session.skills.find((skill) => skill.id === flow.ownerSkillId)?.name ??
       flow.ownerSkillId)
+    : "";
+  // The notice names the Skill that kept the draft; the raw id is the fallback
+  // for a Skill that is no longer installed.
+  const attachBlockedName = attachBlocked
+    ? (session.skills.find((skill) => skill.id === attachBlocked.ownerSkillId)
+        ?.name ?? attachBlocked.ownerSkillId)
     : "";
   // The save callback reads these after the fact; keep them current per render.
   useEffect(() => {
@@ -307,6 +333,15 @@ export function PromptSessionWorkbench(): ReactElement {
             >
               {t("session.flow.boundTo", { skill: flowOwnerName })} ·{" "}
               {t("session.flow.ownerMismatch")}
+            </p>
+          )}
+          {attachBlockedName !== "" && (
+            <p
+              role="status"
+              className="border-b border-border bg-amber-500/10 px-4 py-1 text-[11px] text-amber-700 dark:text-amber-400"
+              data-testid="session-flow-attach-blocked"
+            >
+              {t("session.flow.attachBlocked", { skill: attachBlockedName })}
             </p>
           )}
           {mode === "flow" && hasFlow ? (

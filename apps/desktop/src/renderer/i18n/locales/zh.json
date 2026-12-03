@@ -5039,6 +5039,7 @@
       "bindOwnerHint": "流程尚未绑定 Skill。绑定当前 Skill 后才能生成。",
       "ownerMismatch": "流程属于其他 Skill。请切回其归属 Skill 后再生成。",
       "boundTo": "归属：{{skill}}",
+      "attachBlocked": "这个已保存的会话是在另一个 Skill 下开始的。草稿流程仍属于 {{skill}}，未一并移动；切回 {{skill}} 即可继续。",
       "readFailed": "阶段流程读取失败，重置前无法生成或保存。",
       "reset": "重置流程",
       "draftPlaceholder": "书写本阶段文本，或直接生成。",

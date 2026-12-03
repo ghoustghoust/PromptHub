@@ -1,0 +1,25 @@
+{
+  "id": "image-prompt",
+  "title": "Image prompt",
+  "version": 1,
+  "steps": [
+    {
+      "id": "concept",
+      "title": "Concept",
+      "kind": "text",
+      "dependsOn": []
+    },
+    {
+      "id": "prompt",
+      "title": "Prompt",
+      "kind": "text",
+      "dependsOn": ["concept"]
+    },
+    {
+      "id": "variants",
+      "title": "Variants",
+      "kind": "text",
+      "dependsOn": ["prompt"]
+    }
+  ]
+}

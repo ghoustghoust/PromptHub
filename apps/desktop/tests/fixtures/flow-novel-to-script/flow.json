@@ -1,0 +1,31 @@
+{
+  "id": "novel-to-script",
+  "title": "Novel to short drama",
+  "version": 1,
+  "steps": [
+    {
+      "id": "chapter",
+      "title": "Chapter",
+      "kind": "text",
+      "dependsOn": []
+    },
+    {
+      "id": "beats",
+      "title": "Beats",
+      "kind": "text",
+      "dependsOn": ["chapter"]
+    },
+    {
+      "id": "scenes",
+      "title": "Scenes",
+      "kind": "text",
+      "dependsOn": ["beats"]
+    },
+    {
+      "id": "dialogue",
+      "title": "Dialogue",
+      "kind": "text",
+      "dependsOn": ["scenes"]
+    }
+  ]
+}

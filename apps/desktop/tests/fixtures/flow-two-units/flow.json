@@ -1,0 +1,31 @@
+{
+  "id": "film-two-units",
+  "title": "Film: two units",
+  "version": 1,
+  "steps": [
+    {
+      "id": "outline",
+      "title": "Outline",
+      "kind": "text",
+      "dependsOn": []
+    },
+    {
+      "id": "storyboard",
+      "title": "Storyboard",
+      "kind": "text",
+      "dependsOn": ["outline"]
+    },
+    {
+      "id": "unit-a",
+      "title": "Unit A",
+      "kind": "unit",
+      "dependsOn": ["storyboard"]
+    },
+    {
+      "id": "unit-b",
+      "title": "Unit B",
+      "kind": "unit",
+      "dependsOn": ["storyboard"]
+    }
+  ]
+}

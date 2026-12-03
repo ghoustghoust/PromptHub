@@ -265,6 +265,7 @@ function addCategoryTerms(
       category,
       input.modelId,
       input.series?.trim(),
+      input.domain,
     );
     const candidates = orderedCandidates(terms, input, query);
     let added = 0;

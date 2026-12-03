@@ -67,6 +67,23 @@ describe("knowledge pack scan and preview", () => {
     expect(preview.moduleCount).toBe(3);
   });
 
+  it("skips a markdown file above the scan size limit", () => {
+    write("SKILL.md", "---\nname: Pack\n---\n");
+    write("知识/small.md", "## Small\nbody");
+    write("知识/big.md", "## Big\nbody");
+    const big = path.join(root, "知识", "big.md");
+    fs.truncateSync(big, 2 * 1024 * 1024 + 1);
+
+    const preview = previewKnowledgePack(root);
+
+    expect(preview.packs[0]?.modules.map((entry) => entry.title)).not.toContain("Big");
+    expect(
+      preview.skipped.some(
+        (entry) => entry.path.includes("big.md") && /size|large/i.test(entry.reason),
+      ),
+    ).toBe(true);
+  });
+
   it("prefers index.md sections over SKILL.md sections", () => {
     write("SKILL.md", "---\nname: Pack\n---\n## FromSkill\nskill body");
     write("index.md", "## Alpha\nfirst body\n\n## Beta\nsecond body");

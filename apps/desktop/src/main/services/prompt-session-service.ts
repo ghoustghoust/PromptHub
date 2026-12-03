@@ -509,10 +509,22 @@ export function readSessionSkillFile(
   if (!fs.existsSync(absolute)) {
     throw new SessionSkillFileNotFoundError(relativePath);
   }
-  if (!fs.statSync(absolute).isFile()) {
+  const realRoot = fs.realpathSync(root);
+  const realAbsolute = fs.realpathSync(absolute);
+  const realRelative = path.relative(realRoot, realAbsolute);
+  if (realRelative.startsWith("..") || path.isAbsolute(realRelative)) {
+    throw new Error("Skill file path escapes the skill folder");
+  }
+  const stats = fs.statSync(realAbsolute);
+  if (!stats.isFile()) {
     throw new Error(`Skill path is not a file: ${relativePath}`);
   }
-  const content = fs.readFileSync(absolute, "utf8").replace(/^\uFEFF/, "");
+  if (stats.size > MAX_FILE_BYTES) {
+    throw new Error(
+      `Skill file exceeds the ${MAX_FILE_BYTES} byte size limit: ${relativePath}`,
+    );
+  }
+  const content = fs.readFileSync(realAbsolute, "utf8").replace(/^\uFEFF/, "");
   return { content, tokens: estimatePromptTokens(content) };
 }
 

@@ -24,6 +24,7 @@ export interface TermExamplesRequest {
 
 const DEFAULT_TERM_EXAMPLES = 5;
 const MAX_TERM_EXAMPLES = 20;
+const MAX_CORPUS_PACK_BYTES = 64 * 1024 * 1024;
 
 /** Validates the renderer request before touching the corpus tables. */
 export function parseTermExamplesRequest(input: unknown): TermExamplesRequest {
@@ -138,7 +139,15 @@ export function scanCorpusFolder(folderPath: string): {
   for (const name of fs.readdirSync(root).sort()) {
     if (!name.toLowerCase().endsWith(".json")) continue;
     const file = path.join(root, name);
-    if (!fs.statSync(file).isFile()) continue;
+    const stats = fs.statSync(file);
+    if (!stats.isFile()) continue;
+    if (stats.size > MAX_CORPUS_PACK_BYTES) {
+      skipped.push({
+        file: name,
+        reason: `file size ${stats.size} bytes exceeds the scan size limit ${MAX_CORPUS_PACK_BYTES}`,
+      });
+      continue;
+    }
     try {
       const parsed = parsePack(JSON.parse(fs.readFileSync(file, "utf8")), file);
       if (!parsed) {

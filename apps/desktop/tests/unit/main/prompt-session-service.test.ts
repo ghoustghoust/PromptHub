@@ -194,6 +194,15 @@ describe("session skill file safety", () => {
     expect(error.relativePath).toBe("flow.json");
   });
 
+  it("rejects a skill file above the read size limit", () => {
+    const root = makeSkill({ "huge.md": "x" });
+    fs.truncateSync(path.join(root, "huge.md"), 2 * 1024 * 1024 + 1);
+
+    expect(() => readSessionSkillFile(knowledgeFor(root), "pack-1", "huge.md")).toThrow(
+      /2 MB|size limit|exceeds/i,
+    );
+  });
+
   it("does not signal a directory at the file path as an absent file", () => {
     const root = makeSkill({ "flow.json/keep.txt": "" });
     let thrown: unknown;

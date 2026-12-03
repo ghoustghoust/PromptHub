@@ -74,6 +74,21 @@ const pack = {
 };
 
 describe("prompt corpus import", () => {
+  it("skips a JSON pack above the scan size limit", () => {
+    const huge = path.join(root, "huge.json");
+    fs.writeFileSync(huge, "{}");
+    fs.truncateSync(huge, 64 * 1024 * 1024 + 1);
+
+    const scanned = scanCorpusFolder(root);
+
+    expect(scanned.packs).toHaveLength(0);
+    expect(
+      scanned.skipped.some(
+        (item) => item.file === "huge.json" && /size|large/i.test(item.reason),
+      ),
+    ).toBe(true);
+  });
+
   it("imports valid packs and reports skipped files and entries", () => {
     write("fixture.json", pack);
     write("not-a-pack.json", { id: "x", entries: [] });

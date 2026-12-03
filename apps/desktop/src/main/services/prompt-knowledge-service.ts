@@ -53,6 +53,8 @@ interface Candidate {
   layerHint?: string;
 }
 
+const MAX_SCAN_FILE_BYTES = 2 * 1024 * 1024;
+
 function hashText(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
@@ -162,7 +164,16 @@ function collectFiles(
         continue;
       }
       if (path.extname(entry.name).toLowerCase() === ".md") {
-        found.push({ relativePath, absolutePath: path.join(absoluteDir, entry.name) });
+        const absolutePath = path.join(absoluteDir, entry.name);
+        const size = fs.statSync(absolutePath).size;
+        if (size > MAX_SCAN_FILE_BYTES) {
+          skipped.push({
+            path: relativePath,
+            reason: `file size ${size} bytes exceeds the scan size limit ${MAX_SCAN_FILE_BYTES}`,
+          });
+          continue;
+        }
+        found.push({ relativePath, absolutePath });
       } else if (scriptSkipped(relativePath)) {
         skipped.push({
           path: relativePath,

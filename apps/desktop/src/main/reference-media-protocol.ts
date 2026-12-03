@@ -21,11 +21,11 @@ export function registerReferenceImageProtocol(): void {
       let allowed = new Set<string>();
       try {
         allowed = new Set(
-          new PromptReferenceDB(getDatabase()).list().flatMap((item) =>
-            item.thumbnailPath
-              ? [resolveReferenceThumbnailAbsolute(item.thumbnailPath, imagesDir).toLowerCase()]
-              : [],
-          ),
+          new PromptReferenceDB(getDatabase())
+            .listThumbnailPaths()
+            .map((thumbnailPath) =>
+              resolveReferenceThumbnailAbsolute(thumbnailPath, imagesDir).toLowerCase(),
+            ),
         );
       } catch {
         // The database is not ready yet; the request resolves to the placeholder.

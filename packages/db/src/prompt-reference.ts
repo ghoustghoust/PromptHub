@@ -141,6 +141,17 @@ export class PromptReferenceDB {
     return rows.map(toItem);
   }
 
+  /** Managed thumbnail paths, without parsing palette/style JSON per request. */
+  listThumbnailPaths(): string[] {
+    const rows = this.db
+      .prepare(
+        `SELECT thumbnail_path FROM prompt_reference_items
+          WHERE thumbnail_path IS NOT NULL AND thumbnail_path <> ''`,
+      )
+      .all() as Array<{ thumbnail_path: string }>;
+    return rows.map((row) => row.thumbnail_path);
+  }
+
   get(id: string): PromptReferenceItem | null {
     const row = this.db
       .prepare("SELECT * FROM prompt_reference_items WHERE id = ?")

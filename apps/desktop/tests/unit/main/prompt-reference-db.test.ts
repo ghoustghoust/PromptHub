@@ -59,6 +59,17 @@ describe("PromptReferenceDB", () => {
     expect(rows[0].summary).toBe("updated");
   });
 
+  it("lists thumbnail paths without loading full metadata", () => {
+    references.saveItems([
+      item(),
+      item({ id: "ref-2", sourcePath: "G:\\packs\\other", thumbnailPath: undefined }),
+    ]);
+
+    expect(references.listThumbnailPaths()).toEqual([
+      "G:\\packs\\fincher\\palette_main.png",
+    ]);
+  });
+
   it("finds the record imported from one source path", () => {
     references.saveItems([item()]);
     const found = references.findBySourcePath("G:\\packs\\fincher");

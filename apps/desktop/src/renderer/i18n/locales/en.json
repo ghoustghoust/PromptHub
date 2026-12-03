@@ -5305,6 +5305,7 @@
     "generating": "generating"
   },
   "orchestrator": {
+    "workspaceLoadFailed": "Could not load the saved workspace: {{message}}",
     "compilationReport": {
       "title": "Compilation report",
       "subtitle": "Final prompt, contract, assembly, evidence and budget for this run.",

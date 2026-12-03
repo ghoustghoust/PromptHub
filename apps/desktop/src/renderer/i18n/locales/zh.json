@@ -5303,6 +5303,7 @@
     "generating": "生成中"
   },
   "orchestrator": {
+    "workspaceLoadFailed": "工作区读取失败：{{message}}",
     "compilationReport": {
       "title": "编译报告",
       "subtitle": "本次运行的最终提示词、合同、装配、证据与预算。",

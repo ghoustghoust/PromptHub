@@ -5145,6 +5145,7 @@
     }
   },
   "orchestrator": {
+    "workspaceLoadFailed": "Impossible de charger l’espace de travail enregistré : {{message}}",
     "compilationReport": {
       "title": "Rapport de compilation",
       "subtitle": "Prompt final, contrat, assemblage, preuves et budget de cette exécution.",

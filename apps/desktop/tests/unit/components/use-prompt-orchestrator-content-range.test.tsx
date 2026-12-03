@@ -19,6 +19,7 @@ function chatModel() {
 
 interface InstallOptions {
   stored?: Record<string, unknown>;
+  loadError?: { code: string; message: string };
 }
 
 function install(options: InstallOptions = {}) {
@@ -30,15 +31,17 @@ function install(options: InstallOptions = {}) {
   installWindowMocks({
     api: {
       promptOrchestrator: {
-        getWorkspaceState: vi.fn().mockResolvedValue({
-          ok: true,
-          data: {
-            prefabTerms: [],
-            modelId: "",
-            loraIds: "",
-            ...(options.stored ?? {}),
-          },
-        }),
+        getWorkspaceState: options.loadError
+          ? vi.fn().mockResolvedValue({ ok: false, error: options.loadError })
+          : vi.fn().mockResolvedValue({
+              ok: true,
+              data: {
+                prefabTerms: [],
+                modelId: "",
+                loraIds: "",
+                ...(options.stored ?? {}),
+              },
+            }),
         saveWorkspaceState,
         run,
       },
@@ -103,5 +106,19 @@ describe("orchestrator content range", () => {
 
     const hook = renderHook(() => usePromptOrchestratorWorkbench());
     await waitFor(() => expect(hook.result.current.allowAdult).toBe(true));
+  });
+
+  it("does not overwrite the stored workspace when the read fails", async () => {
+    const { saveWorkspaceState } = install({
+      loadError: { code: "DB_READ", message: "database is locked" },
+    });
+
+    const hook = renderHook(() => usePromptOrchestratorWorkbench());
+    await waitFor(() => expect(hook.result.current.error).toContain("database is locked"));
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    });
+    expect(saveWorkspaceState).not.toHaveBeenCalled();
   });
 });

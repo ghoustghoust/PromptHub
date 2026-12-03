@@ -132,6 +132,10 @@ export function usePromptOrchestratorWorkbench() {
   const [referenceImages, setReferenceImages] = useState<OrchestratorReferenceImage[]>([]);
   const [prefabTerms, setPrefabTerms] = useState<PrefabTerm[]>([]);
   const [workspaceHydrated, setWorkspaceHydrated] = useState(false);
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const selectedTermIds = useMemo(
     () => prefabTerms
       .filter((term) => term.state === "locked" || term.state === "recommended")
@@ -237,7 +241,16 @@ export function usePromptOrchestratorWorkbench() {
       .getWorkspaceState()
       .then((reply) => {
         if (!active) return;
-        if (reply.ok === true && reply.data) {
+        if (reply.ok !== true) {
+          console.warn("Failed to load orchestrator workspace state", reply.error.message);
+          setError(
+            tRef.current("orchestrator.workspaceLoadFailed", {
+              message: reply.error.message,
+            }),
+          );
+          return;
+        }
+        if (reply.data) {
           setPrefabTerms(normalizeWorkspaceTerms(reply.data.prefabTerms));
           setModelId(reply.data.modelId ?? "");
           setLoraIds(reply.data.loraIds ?? "");
@@ -257,12 +270,16 @@ export function usePromptOrchestratorWorkbench() {
           setAllowAdult(reply.data.allowAdult === true);
           setSharedSemantics(reply.data.sharedSemantics ?? {});
         }
+        setWorkspaceHydrated(true);
       })
       .catch((cause: unknown) => {
+        if (!active) return;
         console.warn("Failed to load orchestrator workspace state", cause);
-      })
-      .finally(() => {
-        if (active) setWorkspaceHydrated(true);
+        setError(
+          tRef.current("orchestrator.workspaceLoadFailed", {
+            message: cause instanceof Error ? cause.message : String(cause),
+          }),
+        );
       });
     return () => {
       active = false;

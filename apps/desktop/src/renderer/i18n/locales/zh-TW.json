@@ -5144,6 +5144,7 @@
     }
   },
   "orchestrator": {
+    "workspaceLoadFailed": "工作區讀取失敗：{{message}}",
     "compilationReport": {
       "title": "編譯報告",
       "subtitle": "本次執行的最終提示詞、合約、裝配、證據與預算。",

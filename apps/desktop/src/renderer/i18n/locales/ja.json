@@ -5144,6 +5144,7 @@
     }
   },
   "orchestrator": {
+    "workspaceLoadFailed": "保存されたワークスペースを読み込めませんでした：{{message}}",
     "compilationReport": {
       "title": "コンパイルレポート",
       "subtitle": "この実行の最終プロンプト、契約、組み立て、証拠、予算です。",

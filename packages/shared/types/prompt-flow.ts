@@ -49,6 +49,13 @@ export interface PromptFlowStepSettings {
 
 export interface PromptFlow {
   schemaVersion: typeof PROMPT_FLOW_SCHEMA_VERSION;
+  /**
+   * Skill the flow was created from, written when it is created from that
+   * Skill's template. Absent on a legacy four-stage flow, which does not depend
+   * on one Skill's method, and on a flow created before the Skill was known;
+   * such a flow is bound before it runs instead of guessing an owner.
+   */
+  ownerSkillId?: string;
   template: PromptFlowTemplate;
   /** One version chain per step id; old versions stay in place. */
   versions: Record<string, PromptFlowVersion[]>;

@@ -69,6 +69,14 @@ describe("parsePromptFlowTemplate", () => {
     ).toThrow(/kind/i);
   });
 
+  it("keeps the template id the flow owner rule keys on", () => {
+    // The owner rule exempts exactly the legacy template, so the id read from
+    // `flow.json` must survive parsing unchanged.
+    expect(parsePromptFlowTemplate({ ...valid, id: "legacy-four-stage" }).id).toBe(
+      "legacy-four-stage",
+    );
+  });
+
   it("normalizes titles, optional flags, dependencies and guidance", () => {
     const parsed = parsePromptFlowTemplate({
       id: "linear",

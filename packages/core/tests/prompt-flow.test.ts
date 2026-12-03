@@ -6,9 +6,11 @@ import type {
 } from "@prompthub/shared/types";
 import {
   LEGACY_FLOW_TEMPLATE,
+  bindPromptFlowOwner,
   canStartPromptFlowStep,
   createPromptFlow,
   currentPromptFlowVersion,
+  flowNeedsOwnerBinding,
   migrateLegacyScriptFlow,
   nextPromptFlowStep,
   promptFlowHasContent,
@@ -459,3 +461,70 @@ describe("stored flow read boundary", () => {
     }).toThrow(TypeError);
   });
 });
+
+describe("prompt flow ownership", () => {
+  it("records and binds the flow owner", () => {
+    const flow = createPromptFlow(template, "skill-a");
+    expect(flow.ownerSkillId).toBe("skill-a");
+    expect(flowNeedsOwnerBinding(flow)).toBe(false);
+    expect(bindPromptFlowOwner(flow, "skill-b").ownerSkillId).toBe("skill-b");
+    expect(() => bindPromptFlowOwner(flow, " ")).toThrow(/owner/i);
+  });
+
+  it("normalizes the owner it writes and leaves the input flow untouched", () => {
+    expect(createPromptFlow(template, " skill-a ").ownerSkillId).toBe("skill-a");
+    // A blank id is not a Skill: creation records no owner rather than a broken one.
+    expect(createPromptFlow(template, "   ").ownerSkillId).toBeUndefined();
+
+    const unowned = createPromptFlow(template);
+    const bound = bindPromptFlowOwner(unowned, " skill-b ");
+    expect(bound.ownerSkillId).toBe("skill-b");
+    expect(unowned.ownerSkillId).toBeUndefined();
+  });
+
+  it("binds an owner without touching the versions already written", () => {
+    const written = recordPromptFlowStep(createPromptFlow(template), {
+      stepId: "outline",
+      text: "A",
+    }).flow;
+    const bound = bindPromptFlowOwner(written, "skill-a");
+    expect(bound.versions).toEqual(written.versions);
+    expect(bound.template).toBe(written.template);
+    expect(bound.ownerSkillId).toBe("skill-a");
+  });
+
+  it("allows a legacy flow without an owner but requires one for other templates", () => {
+    const legacy = migrateLegacyScriptFlow({ versions: {} });
+    expect(legacy?.ownerSkillId).toBeUndefined();
+    if (!legacy) throw new Error("legacy flow did not migrate");
+    expect(flowNeedsOwnerBinding(legacy)).toBe(false);
+    expect(flowNeedsOwnerBinding(createPromptFlow(template))).toBe(true);
+  });
+
+  it("carries the owner through the stored read boundary", () => {
+    const flow = createPromptFlow(template, "skill-a");
+    expect(migrateLegacyScriptFlow(flow)).toEqual(flow);
+    expect(
+      migrateLegacyScriptFlow({ ...flow, ownerSkillId: " skill-a " })?.ownerSkillId,
+    ).toBe("skill-a");
+    expect(migrateLegacyScriptFlow(createPromptFlow(template))?.ownerSkillId).toBeUndefined();
+  });
+
+  it("rejects a stored owner that is not a Skill id instead of inventing one", () => {
+    const flow = createPromptFlow(template);
+    expect(() => migrateLegacyScriptFlow({ ...flow, ownerSkillId: "" })).toThrow(
+      /ownerSkillId/,
+    );
+    expect(() => migrateLegacyScriptFlow({ ...flow, ownerSkillId: "  " })).toThrow(
+      /ownerSkillId/,
+    );
+    expect(() => migrateLegacyScriptFlow({ ...flow, ownerSkillId: 7 })).toThrow(
+      /ownerSkillId/,
+    );
+    expect(() =>
+      migrateLegacyScriptFlow({ ...flow, ownerSkillId: null }),
+    ).toThrow(/ownerSkillId/);
+  });
+});
+
+

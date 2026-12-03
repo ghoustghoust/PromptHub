@@ -12,6 +12,11 @@
  * the read boundary: a document that does not match the contract it claims is
  * rejected with the offending step named, instead of failing later inside a
  * rule or losing versions the user can no longer see.
+ *
+ * A flow also records the Skill it belongs to. A flow created from a Skill
+ * template names that Skill; only the legacy four-stage flow, which is not one
+ * Skill's method, may stay unowned, and any other unowned flow is bound before
+ * it runs instead of running under whatever Skill happens to be selected.
  */
 
 import {
@@ -32,6 +37,12 @@ import { DEFAULT_SCRIPT_SHOT_COUNT } from "./prompt-script-flow";
 /** Steps the legacy scene settings belong to. */
 const LEGACY_SHOT_COUNT_STEP_ID = "storyboard";
 const LEGACY_UNIT_STEP_ID = "unit";
+
+/**
+ * Template id of a migrated four-stage flow. It is not tied to one Skill's
+ * method, so it is the only template a flow may stay unowned on.
+ */
+export const LEGACY_FLOW_TEMPLATE_ID = "legacy-four-stage";
 
 /** A stored material file name is a name inside the images directory, not a path. */
 const STORED_IMAGE_NAME_MAX_LENGTH = 200;
@@ -89,7 +100,7 @@ function buildLegacyFlowTemplate(shotCount: number): PromptFlowTemplate {
   }
   Object.freeze(steps);
   return Object.freeze({
-    id: "legacy-four-stage",
+    id: LEGACY_FLOW_TEMPLATE_ID,
     title: "旧版四步",
     version: 1,
     steps,
@@ -125,11 +136,51 @@ export interface RecordPromptFlowStepResult {
   version: PromptFlowVersion;
 }
 
-/** An empty flow with one version chain per template step. */
-export function createPromptFlow(template: PromptFlowTemplate): PromptFlow {
+/**
+ * An empty flow with one version chain per template step. A flow created from a
+ * Skill template records that Skill; a blank id records no owner rather than a
+ * broken one, and the owner-required gate then asks for a binding.
+ */
+export function createPromptFlow(
+  template: PromptFlowTemplate,
+  ownerSkillId?: string,
+): PromptFlow {
   const versions: Record<string, PromptFlowVersion[]> = {};
   for (const step of template.steps) versions[step.id] = [];
-  return { schemaVersion: PROMPT_FLOW_SCHEMA_VERSION, template, versions };
+  const owner = ownerSkillId?.trim() ?? "";
+  return {
+    schemaVersion: PROMPT_FLOW_SCHEMA_VERSION,
+    template,
+    versions,
+    ...(owner ? { ownerSkillId: owner } : {}),
+  };
+}
+
+/**
+ * Records which Skill a flow belongs to. The binding is never inferred: an
+ * empty id is refused instead of stored, because an unowned flow must stay
+ * visibly unowned until the user names the Skill it runs under.
+ */
+export function bindPromptFlowOwner(
+  flow: PromptFlow,
+  skillId: string,
+): PromptFlow {
+  const owner = skillId.trim();
+  if (!owner) {
+    throw new Error("Flow owner needs a non-empty Skill id");
+  }
+  return { ...flow, ownerSkillId: owner };
+}
+
+/**
+ * Whether a flow still has to be bound before it runs. The legacy four-stage
+ * flow is exempt because it is not one Skill's method; every other template
+ * must name its owning Skill so the wrong Skill cannot run it.
+ */
+export function flowNeedsOwnerBinding(flow: PromptFlow): boolean {
+  if (flow.template.id === LEGACY_FLOW_TEMPLATE_ID) return false;
+  const owner = flow.ownerSkillId;
+  return owner === undefined || owner.trim().length === 0;
 }
 
 /** Latest committed version of a step, or undefined before its first commit. */
@@ -655,6 +706,19 @@ function readSkipped(
   return skipped;
 }
 
+/**
+ * A stored owner is optional: a legacy flow and a flow created without a Skill
+ * carry none. A present value must be a Skill id, because a blank or non-string
+ * owner would otherwise become a binding the user never confirmed.
+ */
+function readOptionalOwnerSkillId(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !value.trim()) {
+    invalidStoredFlow("ownerSkillId must be a non-empty string");
+  }
+  return value.trim();
+}
+
 /** Reads a stored v2 flow, rejecting a document that does not match the contract. */
 function readPromptFlow(value: Record<string, unknown>): PromptFlow {
   if (value.schemaVersion !== PROMPT_FLOW_SCHEMA_VERSION) {
@@ -662,6 +726,7 @@ function readPromptFlow(value: Record<string, unknown>): PromptFlow {
   }
   const template = readTemplate(value.template);
   const versions = readVersionChains(value.versions, template.steps);
+  const ownerSkillId = readOptionalOwnerSkillId(value.ownerSkillId);
   const settings =
     value.settings === undefined
       ? undefined
@@ -674,6 +739,7 @@ function readPromptFlow(value: Record<string, unknown>): PromptFlow {
     schemaVersion: PROMPT_FLOW_SCHEMA_VERSION,
     template,
     versions,
+    ...(ownerSkillId === undefined ? {} : { ownerSkillId }),
     ...(settings === undefined ? {} : { settings }),
     ...(skipped.length === 0 ? {} : { skipped }),
   };
@@ -716,8 +782,9 @@ function legacyFlowSettings(
  * legacy four-stage flow is mapped onto `LEGACY_FLOW_TEMPLATE` with its version
  * chains and `basedOn` keys intact, so an upgraded session keeps its history and
  * its version numbering. A legacy version that cannot be read is an error naming
- * the step and index, never a silently dropped entry. Anything that is not a
- * flow document returns null.
+ * the step and index, never a silently dropped entry. A migrated legacy flow
+ * carries no owner, because the four stages are not one Skill's method.
+ * Anything that is not a flow document returns null.
  */
 export function migrateLegacyScriptFlow(value: unknown): PromptFlow | null {
   if (!isRecord(value)) return null;

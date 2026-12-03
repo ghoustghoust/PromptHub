@@ -47,7 +47,11 @@ function entry(directorId: string, overrides: Partial<BuiltinReferenceCatalogEnt
 }
 
 function writeCatalog(version: string, entries: BuiltinReferenceCatalogEntry[]): void {
-  const catalog: BuiltinReferenceCatalog = { version, entries };
+  const catalog: BuiltinReferenceCatalog = {
+    version,
+    sourceDigest: `sha256:${"0".repeat(64)}`,
+    entries,
+  };
   const file = path.join(resources, "references", "catalog.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(catalog, null, 2), "utf8");

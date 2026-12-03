@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import sharp from "sharp";
 import type { PromptReferenceItemPreview } from "../packages/shared/types/prompt-reference";
 import { previewReferenceLibrary } from "../apps/desktop/src/main/services/prompt-reference-service";
@@ -29,6 +30,8 @@ const BUILTIN_ROOT = path.join(ROOT, "apps", "desktop", "resources", "builtin");
 const REFERENCES_ROOT = path.join(BUILTIN_ROOT, "references");
 const THUMBNAIL_DIR = path.join(REFERENCES_ROOT, "thumbs");
 const CATALOG_PATH = path.join(REFERENCES_ROOT, "catalog.json");
+/** Stable director identity -> numeric id. Inserting a card never renumbers. */
+const DIRECTOR_ID_MAP_PATH = path.join(REFERENCES_ROOT, "director-ids.json");
 
 const THUMBNAIL_WIDTH = 320;
 const JPEG_QUALITY = 72;
@@ -100,12 +103,68 @@ async function writeThumbnail(sourcePath: string, targetPath: string): Promise<v
     .toFile(targetPath);
 }
 
+interface DirectorIdMapEntry {
+  key: string;
+  id: string;
+}
+
+interface DirectorIdMap {
+  version: 1;
+  entries: DirectorIdMapEntry[];
+}
+
+function identityKey(item: PromptReferenceItemPreview): string {
+  const name = item.nameEn?.trim() || item.nameZh.trim();
+  return `${name}|${item.category.trim()}|${item.nationality?.trim() ?? ""}`;
+}
+
+function readDirectorIdMap(): Map<string, string> {
+  if (!fs.existsSync(DIRECTOR_ID_MAP_PATH)) return new Map();
+  const raw = JSON.parse(fs.readFileSync(DIRECTOR_ID_MAP_PATH, "utf8")) as DirectorIdMap;
+  if (raw.version !== 1 || !Array.isArray(raw.entries)) {
+    fail("director id map has an unsupported shape");
+  }
+  const map = new Map<string, string>();
+  const ids = new Set<string>();
+  for (const entry of raw.entries) {
+    if (!entry.key || !SAFE_DIRECTOR_ID.test(entry.id)) {
+      fail("director id map contains an invalid entry");
+    }
+    if (map.has(entry.key) || ids.has(entry.id)) {
+      fail(`director id map has a duplicate key or id: ${entry.key}`);
+    }
+    map.set(entry.key, entry.id);
+    ids.add(entry.id);
+  }
+  return map;
+}
+
+function writeDirectorIdMap(map: Map<string, string>): void {
+  const entries = [...map.entries()]
+    .map(([key, id]) => ({ key, id }))
+    .sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+  fs.writeFileSync(
+    DIRECTOR_ID_MAP_PATH,
+    `${JSON.stringify({ version: 1, entries }, null, 2)}\n`,
+    "utf8",
+  );
+}
+
+function allocateDirectorId(used: Set<string>): string {
+  let value = 1;
+  for (;;) {
+    const id = String(value).padStart(3, "0");
+    if (!used.has(id)) return id;
+    value += 1;
+  }
+}
+
 function buildEntry(
   item: PromptReferenceItemPreview,
   fileName: string,
+  directorId: string,
 ): BuiltinReferenceCatalogEntry {
-  const directorId = item.directorId?.trim();
-  if (!directorId) fail(`card has no director id: ${item.sourcePath}`);
+  if (!directorId) fail(`card has no stable director id: ${item.sourcePath}`);
   if (item.palette.length === 0) fail(`card has no palette hexes: ${item.sourcePath}`);
   return {
     id: `builtin-ref-${directorId}`,
@@ -151,24 +210,45 @@ interface BuildSummary {
   conflicts: number;
 }
 
-async function buildCatalog(): Promise<BuildSummary> {
-  const preview = previewReferenceLibrary(requireSourceRoot());
-  const thumbnailDirectory = requireOutputDirectories();
+function sourceDigest(entries: readonly BuiltinReferenceCatalogEntry[]): string {
+  const payload = entries
+    .map((entry) => `${entry.id}\0${entry.sourceHash}`)
+    .sort()
+    .join("\n");
+  return `sha256:${createHash("sha256").update(payload, "utf8").digest("hex")}`;
+}
 
+async function buildEntries(
+  preview: ReturnType<typeof previewReferenceLibrary>,
+  map: Map<string, string>,
+  writeThumbs: boolean,
+): Promise<{ entries: BuiltinReferenceCatalogEntry[]; targets: Map<string, string> }> {
+  const thumbnailDirectory = writeThumbs ? requireOutputDirectories() : THUMBNAIL_DIR;
+  const used = new Set(map.values());
   const entries: BuiltinReferenceCatalogEntry[] = [];
   const targets = new Map<string, string>();
   for (const item of preview.items) {
-    const fileName = thumbFileName(item.directorId);
-    const sourcePath = item.thumbnailPath;
-    if (!sourcePath || !isReferenceThumbnailSource(sourcePath) || !fs.existsSync(sourcePath)) {
-      fail(`card has no usable thumbnail image: ${item.sourcePath}`);
+    const key = identityKey(item);
+    let directorId = map.get(key);
+    if (!directorId) {
+      directorId = allocateDirectorId(used);
+      map.set(key, directorId);
+      used.add(directorId);
     }
-    const targetPath = assertInsideBuiltinRoot(path.join(thumbnailDirectory, fileName));
-    await writeThumbnail(sourcePath, targetPath);
-    targets.set(fileName, targetPath);
-    entries.push(buildEntry(item, fileName));
+    const fileName = thumbFileName(directorId);
+    const targetPath = path.join(thumbnailDirectory, fileName);
+    if (writeThumbs) {
+      const sourcePath = item.thumbnailPath;
+      if (!sourcePath || !isReferenceThumbnailSource(sourcePath) || !fs.existsSync(sourcePath)) {
+        fail(`card has no usable thumbnail image: ${item.sourcePath}`);
+      }
+      await writeThumbnail(sourcePath, assertInsideBuiltinRoot(targetPath));
+      targets.set(fileName, targetPath);
+    } else if (!fs.existsSync(targetPath)) {
+      fail(`committed thumbnail is missing for ${directorId}: ${fileName}`);
+    }
+    entries.push(buildEntry(item, fileName, directorId));
   }
-
   entries.sort(compareById);
   const ids = new Set<string>();
   for (const entry of entries) {
@@ -180,9 +260,21 @@ async function buildCatalog(): Promise<BuildSummary> {
       `[builtin-references] expected ${EXPECTED_ENTRY_COUNT} cards, generated ${entries.length}`,
     );
   }
+  return { entries, targets };
+}
 
-  const thumbnails = readThumbnailDigests(thumbnailDirectory, [...targets.keys()]);
-  const catalog: BuiltinReferenceCatalog = { version: catalogVersion(entries, thumbnails), entries };
+async function buildCatalog(): Promise<BuildSummary> {
+  const preview = previewReferenceLibrary(requireSourceRoot());
+  const map = readDirectorIdMap();
+  const { entries, targets } = await buildEntries(preview, map, true);
+  writeDirectorIdMap(map);
+
+  const thumbnails = readThumbnailDigests(THUMBNAIL_DIR, [...targets.keys()]);
+  const catalog: BuiltinReferenceCatalog = {
+    version: catalogVersion(entries, thumbnails),
+    sourceDigest: sourceDigest(entries),
+    entries,
+  };
   const catalogBytes = writeCatalog(catalog);
   const staleRemoved = removeStaleThumbnails(new Set(targets.keys()));
   const thumbnailBytes = directoryBytes(THUMBNAIL_DIR);
@@ -203,10 +295,38 @@ async function buildCatalog(): Promise<BuildSummary> {
   };
 }
 
+async function checkCatalog(): Promise<void> {
+  const preview = previewReferenceLibrary(requireSourceRoot());
+  const map = readDirectorIdMap();
+  const { entries } = await buildEntries(preview, map, false);
+  const committed = JSON.parse(fs.readFileSync(CATALOG_PATH, "utf8")) as BuiltinReferenceCatalog;
+  const drift: string[] = [];
+  if (committed.sourceDigest !== sourceDigest(entries)) {
+    drift.push("sourceDigest differs from the editable source cards");
+  }
+  if (JSON.stringify(committed.entries) !== JSON.stringify(entries)) {
+    drift.push("catalog entries differ from a fresh scan");
+  }
+  const committedMap = new Map(committed.entries.map((entry) => [entry.directorId, entry.id]));
+  for (const [key, id] of map) {
+    if (![...committedMap.keys()].includes(id)) {
+      drift.push(`director id map contains an id missing from the catalog: ${key}`);
+    }
+  }
+  if (drift.length > 0) {
+    fail(`catalog is stale:\n- ${drift.join("\n- ")}`);
+  }
+  console.log(`[builtin-references] catalog matches source (${entries.length} cards)`);
+}
+
 void (async (): Promise<void> => {
   try {
-    const summary = await buildCatalog();
-    console.log("BUILTIN_REFERENCES", JSON.stringify(summary));
+    if (process.argv.includes("--check")) {
+      await checkCatalog();
+    } else {
+      const summary = await buildCatalog();
+      console.log("BUILTIN_REFERENCES", JSON.stringify(summary));
+    }
   } catch (error) {
     console.error("Builtin reference generation failed", error);
     process.exitCode = 1;

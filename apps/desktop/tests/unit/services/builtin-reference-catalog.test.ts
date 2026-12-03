@@ -56,6 +56,7 @@ interface CatalogEntry {
 
 interface Catalog {
   version: string;
+  sourceDigest: string;
   entries: CatalogEntry[];
 }
 
@@ -86,6 +87,20 @@ function isJpeg(filePath: string): boolean {
 
 describe("bundled reference catalog", () => {
   const catalog = readCatalog();
+  it("records a source digest distinct from the bundle version", () => {
+    expect(catalog.sourceDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(catalog.sourceDigest).not.toBe(catalog.version);
+  });
+
+  it("keeps every director identity in the committed id map", () => {
+    const map = JSON.parse(
+      fs.readFileSync(path.join(REFERENCES_DIR, "director-ids.json"), "utf8"),
+    ) as { entries: Array<{ key: string; id: string }> };
+    const ids = new Set(map.entries.map((entry) => entry.id));
+    expect(map.entries).toHaveLength(catalog.entries.length);
+    expect(new Set(map.entries.map((entry) => entry.key)).size).toBe(map.entries.length);
+    for (const entry of catalog.entries) expect(ids.has(entry.directorId)).toBe(true);
+  });
 
   it("carries one entry per bundled color card", () => {
     expect(catalog.entries).toHaveLength(EXPECTED_ENTRY_COUNT);

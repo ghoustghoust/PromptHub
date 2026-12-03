@@ -27,5 +27,7 @@ export interface BuiltinReferenceCatalogEntry {
 export interface BuiltinReferenceCatalog {
   /** Content hash of the entries and their thumbnail bytes. */
   version: string;
+  /** Content hash of the editable source cards, for drift checks. */
+  sourceDigest: string;
   entries: BuiltinReferenceCatalogEntry[];
 }

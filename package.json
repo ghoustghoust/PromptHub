@@ -63,7 +63,8 @@
     "typecheck:tests": "pnpm --filter @prompthub/desktop typecheck:tests",
     "builtin:prepare": "node scripts/prepare-builtin-resources.mjs",
     "builtin:references": "pnpm --filter @prompthub/desktop exec tsx ../../scripts/prepare-builtin-references.ts",
-    "builtin:check": "node scripts/prepare-builtin-resources.mjs --check"
+    "builtin:check": "node scripts/prepare-builtin-resources.mjs --check",
+    "builtin:references:check": "pnpm --filter @prompthub/desktop exec tsx ../../scripts/prepare-builtin-references.ts --check"
   },
   "devDependencies": {
     "@types/react": "18.3.27",

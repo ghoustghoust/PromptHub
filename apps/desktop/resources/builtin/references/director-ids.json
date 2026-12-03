@@ -1,0 +1,805 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "key": "AbbasKiarostami|东方美学与留白意境|伊朗",
+      "id": "194"
+    },
+    {
+      "key": "Abel Ferrara|黑色悬疑与冷调惊悚|美国",
+      "id": "013"
+    },
+    {
+      "key": "AkiKaurismaki|极简冷构与静观长镜|芬兰",
+      "id": "067"
+    },
+    {
+      "key": "AkiraKurosawa|动作史诗与高饱和色彩|日本",
+      "id": "124"
+    },
+    {
+      "key": "Alejandro G. Iñárritu|大地暖调与自然光诗意|墨西哥",
+      "id": "042"
+    },
+    {
+      "key": "AlejandroJodorowsky|超现实梦幻与心理畸变|智利",
+      "id": "105"
+    },
+    {
+      "key": "Alex Garland|霓虹黑色与赛博未来|英国",
+      "id": "030"
+    },
+    {
+      "key": "Alex Proyas|霓虹黑色与赛博未来|澳大利亚",
+      "id": "036"
+    },
+    {
+      "key": "Alfonso Cuarón|大地暖调与自然光诗意|墨西哥",
+      "id": "043"
+    },
+    {
+      "key": "Alfred Hitchcock|黑色悬疑与冷调惊悚|British / American",
+      "id": "001"
+    },
+    {
+      "key": "Andrea Arnold|大地暖调与自然光诗意|英国",
+      "id": "048"
+    },
+    {
+      "key": "AndreiTarkovsky|极简冷构与静观长镜|俄罗斯",
+      "id": "061"
+    },
+    {
+      "key": "AndrewStanton|动画奇幻与异想视觉|美国",
+      "id": "153"
+    },
+    {
+      "key": "Ang Lee|大地暖调与自然光诗意|中国台湾 / 美国",
+      "id": "045"
+    },
+    {
+      "key": "AnnHui|东方美学与留白意境|中国香港",
+      "id": "187"
+    },
+    {
+      "key": "Anthony Minghella|大地暖调与自然光诗意|英国",
+      "id": "060"
+    },
+    {
+      "key": "AntoineFuqua|动作史诗与高饱和色彩|美国",
+      "id": "132"
+    },
+    {
+      "key": "ApichatpongWeerasethakul|东方美学与留白意境|泰国",
+      "id": "190"
+    },
+    {
+      "key": "AriAster|超现实梦幻与心理畸变|美国",
+      "id": "108"
+    },
+    {
+      "key": "AsgharFarhadi|东方美学与留白意境|伊朗",
+      "id": "195"
+    },
+    {
+      "key": "BahmanGhobadi|东方美学与留白意境|伊朗/库尔德",
+      "id": "197"
+    },
+    {
+      "key": "Barry Jenkins|大地暖调与自然光诗意|美国",
+      "id": "046"
+    },
+    {
+      "key": "BazLuhrmann|巴洛克华丽与浓墨重彩|澳大利亚",
+      "id": "087"
+    },
+    {
+      "key": "BelaTarr|极简冷构与静观长镜|匈牙利",
+      "id": "064"
+    },
+    {
+      "key": "BernardoBertolucci|巴洛克华丽与浓墨重彩|意大利",
+      "id": "084"
+    },
+    {
+      "key": "BiGan|超现实梦幻与心理畸变|中国",
+      "id": "117"
+    },
+    {
+      "key": "BobPersichetti|动画奇幻与异想视觉|美国",
+      "id": "156"
+    },
+    {
+      "key": "BongJoon-ho|动作史诗与高饱和色彩|韩国",
+      "id": "139"
+    },
+    {
+      "key": "BradBird|动画奇幻与异想视觉|美国",
+      "id": "154"
+    },
+    {
+      "key": "BrandonCronenberg|超现实梦幻与心理畸变|加拿大",
+      "id": "116"
+    },
+    {
+      "key": "Brian De Palma|黑色悬疑与冷调惊悚|美国",
+      "id": "004"
+    },
+    {
+      "key": "BrillanteMendoza|东方美学与留白意境|菲律宾",
+      "id": "192"
+    },
+    {
+      "key": "BrunoDumont|极简冷构与静观长镜|法国",
+      "id": "068"
+    },
+    {
+      "key": "CarlosReygadas|极简冷构与静观长镜|墨西哥",
+      "id": "079"
+    },
+    {
+      "key": "Cary Fukunaga|大地暖调与自然光诗意|美国",
+      "id": "057"
+    },
+    {
+      "key": "CelineSciamma|浪漫柔光与复古色调|法国",
+      "id": "175"
+    },
+    {
+      "key": "ChadStahelski|动作史诗与高饱和色彩|美国",
+      "id": "130"
+    },
+    {
+      "key": "CharlieKaufman|超现实梦幻与心理畸变|美国",
+      "id": "109"
+    },
+    {
+      "key": "ChenKaige|巴洛克华丽与浓墨重彩|中国",
+      "id": "096"
+    },
+    {
+      "key": "Chloé Zhao|大地暖调与自然光诗意|中国/美国",
+      "id": "049"
+    },
+    {
+      "key": "Christopher Nolan|霓虹黑色与赛博未来|英/美",
+      "id": "038"
+    },
+    {
+      "key": "ClaireDenis|东方美学与留白意境|法国",
+      "id": "200"
+    },
+    {
+      "key": "Claude Chabrol|黑色悬疑与冷调惊悚|法国",
+      "id": "010"
+    },
+    {
+      "key": "Curtis Hanson|黑色悬疑与冷调惊悚|美国",
+      "id": "012"
+    },
+    {
+      "key": "Danny Boyle|霓虹黑色与赛博未来|英国",
+      "id": "039"
+    },
+    {
+      "key": "DardenneBrothers|极简冷构与静观长镜|比利时",
+      "id": "074"
+    },
+    {
+      "key": "Darren Aronofsky|黑色悬疑与冷调惊悚|美国",
+      "id": "016"
+    },
+    {
+      "key": "David Cronenberg|黑色悬疑与冷调惊悚|加拿大",
+      "id": "008"
+    },
+    {
+      "key": "David Fincher|黑色悬疑与冷调惊悚|美国",
+      "id": "002"
+    },
+    {
+      "key": "David Lynch|黑色悬疑与冷调惊悚|美国",
+      "id": "015"
+    },
+    {
+      "key": "DavidLeitch|动作史诗与高饱和色彩|美国",
+      "id": "131"
+    },
+    {
+      "key": "DavidLowery|浪漫柔光与复古色调|美国",
+      "id": "167"
+    },
+    {
+      "key": "Denis Villeneuve|黑色悬疑与冷调惊悚|加拿大",
+      "id": "005"
+    },
+    {
+      "key": "DerekJarman|巴洛克华丽与浓墨重彩|英国",
+      "id": "092"
+    },
+    {
+      "key": "DomeeShi|动画奇幻与异想视觉|加拿大/中国",
+      "id": "155"
+    },
+    {
+      "key": "DonBluth|动画奇幻与异想视觉|美国",
+      "id": "157"
+    },
+    {
+      "key": "Duncan Jones|霓虹黑色与赛博未来|英国",
+      "id": "035"
+    },
+    {
+      "key": "EdgarWright|浪漫柔光与复古色调|英国",
+      "id": "169"
+    },
+    {
+      "key": "EdwardYang|东方美学与留白意境|中国台湾",
+      "id": "186"
+    },
+    {
+      "key": "EmirKusturica|超现实梦幻与心理畸变|塞尔维亚",
+      "id": "111"
+    },
+    {
+      "key": "Emmanuel Lubezki|大地暖调与自然光诗意|墨西哥",
+      "id": "059"
+    },
+    {
+      "key": "EricRohmer|浪漫柔光与复古色调|法国",
+      "id": "161"
+    },
+    {
+      "key": "FedericoFellini|巴洛克华丽与浓墨重彩|意大利",
+      "id": "082"
+    },
+    {
+      "key": "FrancisFordCoppola|巴洛克华丽与浓墨重彩|美国",
+      "id": "085"
+    },
+    {
+      "key": "FrancoisTruffaut|浪漫柔光与复古色调|法国",
+      "id": "162"
+    },
+    {
+      "key": "GarethEvans|动作史诗与高饱和色彩|威尔士/印尼",
+      "id": "134"
+    },
+    {
+      "key": "Gaspar Noé|霓虹黑色与赛博未来|法国/阿根廷",
+      "id": "023"
+    },
+    {
+      "key": "GenndyTartakovsky|动画奇幻与异想视觉|俄罗斯/美国",
+      "id": "150"
+    },
+    {
+      "key": "George Lucas|大地暖调与自然光诗意|美国",
+      "id": "054"
+    },
+    {
+      "key": "George Miller|霓虹黑色与赛博未来|澳大利亚",
+      "id": "032"
+    },
+    {
+      "key": "Guillermo del Toro|大地暖调与自然光诗意|墨西哥",
+      "id": "044"
+    },
+    {
+      "key": "GusVanSant|极简冷构与静观长镜|美国",
+      "id": "080"
+    },
+    {
+      "key": "HarmonyKorine|超现实梦幻与心理畸变|美国",
+      "id": "119"
+    },
+    {
+      "key": "HayaoMiyazaki|动作史诗与高饱和色彩|日本",
+      "id": "126"
+    },
+    {
+      "key": "Henri-Georges Clouzot|黑色悬疑与冷调惊悚|法国",
+      "id": "011"
+    },
+    {
+      "key": "HenrySelick|动画奇幻与异想视觉|美国",
+      "id": "146"
+    },
+    {
+      "key": "HirokazuKoreeda|浪漫柔光与复古色调|日本",
+      "id": "177"
+    },
+    {
+      "key": "HiromasaYonebayashi|动画奇幻与异想视觉|日本",
+      "id": "159"
+    },
+    {
+      "key": "HongSang-soo|东方美学与留白意境|韩国",
+      "id": "189"
+    },
+    {
+      "key": "HouHsiao-hsien|巴洛克华丽与浓墨重彩|中国台湾",
+      "id": "099"
+    },
+    {
+      "key": "IsaoTakahata|动画奇幻与异想视觉|日本",
+      "id": "143"
+    },
+    {
+      "key": "JacquesDemy|浪漫柔光与复古色调|法国",
+      "id": "176"
+    },
+    {
+      "key": "James Cameron|霓虹黑色与赛博未来|加拿大",
+      "id": "031"
+    },
+    {
+      "key": "JanSvankmajer|超现实梦幻与心理畸变|捷克",
+      "id": "110"
+    },
+    {
+      "key": "Jean-LucGodard|浪漫柔光与复古色调|法国/瑞士",
+      "id": "163"
+    },
+    {
+      "key": "Jean-PierreJeunet|超现实梦幻与心理畸变|法国",
+      "id": "103"
+    },
+    {
+      "key": "JiaZhangke|极简冷构与静观长镜|中国",
+      "id": "073"
+    },
+    {
+      "key": "JiangWen|动作史诗与高饱和色彩|中国",
+      "id": "123"
+    },
+    {
+      "key": "JiriTrnka|动画奇幻与异想视觉|捷克",
+      "id": "158"
+    },
+    {
+      "key": "JoachimTrier|浪漫柔光与复古色调|挪威",
+      "id": "179"
+    },
+    {
+      "key": "JoannaHogg|浪漫柔光与复古色调|英国",
+      "id": "172"
+    },
+    {
+      "key": "Joe Wright|大地暖调与自然光诗意|英国",
+      "id": "056"
+    },
+    {
+      "key": "John Carpenter|黑色悬疑与冷调惊悚|美国",
+      "id": "007"
+    },
+    {
+      "key": "John McTiernan|霓虹黑色与赛博未来|美国",
+      "id": "040"
+    },
+    {
+      "key": "JohnBoorman|动作史诗与高饱和色彩|英国",
+      "id": "125"
+    },
+    {
+      "key": "JohnWoo|动作史诗与高饱和色彩|中国香港/美国",
+      "id": "122"
+    },
+    {
+      "key": "Jonathan Glazer|黑色悬疑与冷调惊悚|英国",
+      "id": "014"
+    },
+    {
+      "key": "Kathryn Bigelow|霓虹黑色与赛博未来|美国",
+      "id": "024"
+    },
+    {
+      "key": "Katsuhiro Otomo|霓虹黑色与赛博未来|日本",
+      "id": "029"
+    },
+    {
+      "key": "KellyReichardt|极简冷构与静观长镜|美国",
+      "id": "070"
+    },
+    {
+      "key": "Ken Loach|大地暖调与自然光诗意|英国",
+      "id": "051"
+    },
+    {
+      "key": "KenjiMizoguchi|东方美学与留白意境|日本",
+      "id": "182"
+    },
+    {
+      "key": "KennethAnger|超现实梦幻与心理畸变|美国",
+      "id": "112"
+    },
+    {
+      "key": "KimKi-duk|东方美学与留白意境|韩国",
+      "id": "188"
+    },
+    {
+      "key": "KiyoshiKurosawa|东方美学与留白意境|日本",
+      "id": "183"
+    },
+    {
+      "key": "LarsvonTrier|极简冷构与静观长镜|丹麦",
+      "id": "075"
+    },
+    {
+      "key": "LavDiaz|极简冷构与静观长镜|菲律宾",
+      "id": "071"
+    },
+    {
+      "key": "LeeChang-dong|动作史诗与高饱和色彩|韩国",
+      "id": "140"
+    },
+    {
+      "key": "LenWiseman|动作史诗与高饱和色彩|美国",
+      "id": "129"
+    },
+    {
+      "key": "LeniRiefenstahl|超现实梦幻与心理畸变|德国",
+      "id": "120"
+    },
+    {
+      "key": "Luc Besson|霓虹黑色与赛博未来|法国",
+      "id": "027"
+    },
+    {
+      "key": "LuchinoVisconti|巴洛克华丽与浓墨重彩|意大利",
+      "id": "083"
+    },
+    {
+      "key": "LucreciaMartel|巴洛克华丽与浓墨重彩|阿根廷",
+      "id": "094"
+    },
+    {
+      "key": "LynneRamsay|浪漫柔光与复古色调|苏格兰",
+      "id": "180"
+    },
+    {
+      "key": "MakotoShinkai|动画奇幻与异想视觉|日本",
+      "id": "144"
+    },
+    {
+      "key": "Mamoru Oshii|霓虹黑色与赛博未来|日本",
+      "id": "028"
+    },
+    {
+      "key": "MamoruHosoda|动画奇幻与异想视觉|日本",
+      "id": "160"
+    },
+    {
+      "key": "MasaakiYuasa|动画奇幻与异想视觉|日本",
+      "id": "145"
+    },
+    {
+      "key": "MatthewBarney|超现实梦幻与心理畸变|美国",
+      "id": "114"
+    },
+    {
+      "key": "MatthewVaughn|动作史诗与高饱和色彩|英国",
+      "id": "136"
+    },
+    {
+      "key": "MayaDeren|超现实梦幻与心理畸变|美国",
+      "id": "113"
+    },
+    {
+      "key": "MiaHansen-Love|浪漫柔光与复古色调|法国",
+      "id": "173"
+    },
+    {
+      "key": "Michael Haneke|黑色悬疑与冷调惊悚|奥地利",
+      "id": "003"
+    },
+    {
+      "key": "Michael Mann|霓虹黑色与赛博未来|美国",
+      "id": "026"
+    },
+    {
+      "key": "MichaelBay|动作史诗与高饱和色彩|美国",
+      "id": "133"
+    },
+    {
+      "key": "MichelGondry|超现实梦幻与心理畸变|法国",
+      "id": "104"
+    },
+    {
+      "key": "MichelOcelot|动画奇幻与异想视觉|法国",
+      "id": "149"
+    },
+    {
+      "key": "MichelangeloAntonioni|极简冷构与静观长镜|意大利",
+      "id": "066"
+    },
+    {
+      "key": "MohsenMakhmalbaf|东方美学与留白意境|伊朗",
+      "id": "196"
+    },
+    {
+      "key": "MrinalSen|东方美学与留白意境|印度",
+      "id": "198"
+    },
+    {
+      "key": "NagisaOshima|超现实梦幻与心理畸变|日本",
+      "id": "118"
+    },
+    {
+      "key": "NaomiKawase|东方美学与留白意境|日本",
+      "id": "185"
+    },
+    {
+      "key": "Neill Blomkamp|霓虹黑色与赛博未来|南非/加拿大",
+      "id": "037"
+    },
+    {
+      "key": "Nicolas Winding Refn|黑色悬疑与冷调惊悚|丹麦",
+      "id": "006"
+    },
+    {
+      "key": "NoahBaumbach|浪漫柔光与复古色调|美国",
+      "id": "170"
+    },
+    {
+      "key": "PanosCosmatos|超现实梦幻与心理畸变|希腊",
+      "id": "107"
+    },
+    {
+      "key": "Park Chan-wook|黑色悬疑与冷调惊悚|韩国",
+      "id": "017"
+    },
+    {
+      "key": "Paul Schrader|黑色悬疑与冷调惊悚|美国",
+      "id": "018"
+    },
+    {
+      "key": "PaulThomasAnderson|巴洛克华丽与浓墨重彩|美国",
+      "id": "090"
+    },
+    {
+      "key": "PaulVerhoeven|巴洛克华丽与浓墨重彩|荷兰",
+      "id": "091"
+    },
+    {
+      "key": "PedroAlmodovar|巴洛克华丽与浓墨重彩|西班牙",
+      "id": "088"
+    },
+    {
+      "key": "PeteDocter|动画奇幻与异想视觉|美国",
+      "id": "152"
+    },
+    {
+      "key": "PeterGreenaway|巴洛克华丽与浓墨重彩|英国",
+      "id": "081"
+    },
+    {
+      "key": "PeterJackson|动作史诗与高饱和色彩|新西兰",
+      "id": "127"
+    },
+    {
+      "key": "PhilippeGarrel|极简冷构与静观长镜|法国",
+      "id": "069"
+    },
+    {
+      "key": "RianJohnson|动作史诗与高饱和色彩|美国",
+      "id": "135"
+    },
+    {
+      "key": "Ridley Scott|霓虹黑色与赛博未来|英国",
+      "id": "021"
+    },
+    {
+      "key": "RithyPanh|东方美学与留白意境|柬埔寨/法国",
+      "id": "199"
+    },
+    {
+      "key": "Robert Rodriguez|霓虹黑色与赛博未来|美国",
+      "id": "033"
+    },
+    {
+      "key": "RobertBresson|极简冷构与静观长镜|法国",
+      "id": "062"
+    },
+    {
+      "key": "RobertZemeckis|动作史诗与高饱和色彩|美国",
+      "id": "128"
+    },
+    {
+      "key": "Roger Deakins|大地暖调与自然光诗意|英国",
+      "id": "058"
+    },
+    {
+      "key": "RolandEmmerich|动作史诗与高饱和色彩|德国/美国",
+      "id": "121"
+    },
+    {
+      "key": "Roman Polanski|黑色悬疑与冷调惊悚|波兰/法国",
+      "id": "009"
+    },
+    {
+      "key": "RoyAndersson|极简冷构与静观长镜|瑞典",
+      "id": "077"
+    },
+    {
+      "key": "RubenOstlund|浪漫柔光与复古色调|瑞典",
+      "id": "171"
+    },
+    {
+      "key": "RyusukeHamaguchi|浪漫柔光与复古色调|日本",
+      "id": "178"
+    },
+    {
+      "key": "SamMendes|巴洛克华丽与浓墨重彩|英国",
+      "id": "100"
+    },
+    {
+      "key": "SamRaimi|动作史诗与高饱和色彩|美国",
+      "id": "138"
+    },
+    {
+      "key": "SatoshiKon|动画奇幻与异想视觉|日本",
+      "id": "141"
+    },
+    {
+      "key": "SatyajitRay|东方美学与留白意境|印度",
+      "id": "193"
+    },
+    {
+      "key": "Scott Derrickson|黑色悬疑与冷调惊悚|美国",
+      "id": "019"
+    },
+    {
+      "key": "Sean Baker|大地暖调与自然光诗意|美国",
+      "id": "050"
+    },
+    {
+      "key": "SergioLeone|巴洛克华丽与浓墨重彩|意大利",
+      "id": "098"
+    },
+    {
+      "key": "SharunasBartas|极简冷构与静观长镜|立陶宛",
+      "id": "072"
+    },
+    {
+      "key": "ShunjiIwai|浪漫柔光与复古色调|日本",
+      "id": "164"
+    },
+    {
+      "key": "SofiaCoppola|浪漫柔光与复古色调|美国",
+      "id": "174"
+    },
+    {
+      "key": "StanleyKubrick|超现实梦幻与心理畸变|美国/英国",
+      "id": "101"
+    },
+    {
+      "key": "StanleyKwan|浪漫柔光与复古色调|中国香港",
+      "id": "165"
+    },
+    {
+      "key": "Stefano Sollima|黑色悬疑与冷调惊悚|意大利",
+      "id": "020"
+    },
+    {
+      "key": "Steve McQueen|大地暖调与自然光诗意|英国",
+      "id": "047"
+    },
+    {
+      "key": "Steven Spielberg|大地暖调与自然光诗意|美国",
+      "id": "053"
+    },
+    {
+      "key": "SylvainChomet|动画奇幻与异想视觉|法国",
+      "id": "147"
+    },
+    {
+      "key": "TaikaWaititi|浪漫柔光与复古色调|新西兰",
+      "id": "168"
+    },
+    {
+      "key": "TakeshiKitano|东方美学与留白意境|日本",
+      "id": "184"
+    },
+    {
+      "key": "TarsemSingh|动作史诗与高饱和色彩|印度/美国",
+      "id": "137"
+    },
+    {
+      "key": "TerenceDavies|巴洛克华丽与浓墨重彩|英国",
+      "id": "093"
+    },
+    {
+      "key": "Terrence Malick|大地暖调与自然光诗意|美国",
+      "id": "041"
+    },
+    {
+      "key": "TerryGilliam|超现实梦幻与心理畸变|美国/英国",
+      "id": "102"
+    },
+    {
+      "key": "TheoAngelopoulos|极简冷构与静观长镜|希腊",
+      "id": "063"
+    },
+    {
+      "key": "ThomasVinterberg|极简冷构与静观长镜|丹麦",
+      "id": "076"
+    },
+    {
+      "key": "TimBurton|超现实梦幻与心理畸变|美国",
+      "id": "115"
+    },
+    {
+      "key": "ToddHaynes|浪漫柔光与复古色调|美国",
+      "id": "166"
+    },
+    {
+      "key": "TomHooper|巴洛克华丽与浓墨重彩|英国",
+      "id": "095"
+    },
+    {
+      "key": "TommMoore|动画奇幻与异想视觉|爱尔兰",
+      "id": "148"
+    },
+    {
+      "key": "Tony Scott|霓虹黑色与赛博未来|英国",
+      "id": "025"
+    },
+    {
+      "key": "TranAnhHung|东方美学与留白意境|越南/法国",
+      "id": "191"
+    },
+    {
+      "key": "TravisKnight|动画奇幻与异想视觉|美国",
+      "id": "151"
+    },
+    {
+      "key": "TsaiMing-liang|极简冷构与静观长镜|马来西亚/中国台湾",
+      "id": "065"
+    },
+    {
+      "key": "Tsui Hark|大地暖调与自然光诗意|中国香港",
+      "id": "055"
+    },
+    {
+      "key": "Walter Salles|大地暖调与自然光诗意|巴西",
+      "id": "052"
+    },
+    {
+      "key": "WangBing|极简冷构与静观长镜|中国",
+      "id": "078"
+    },
+    {
+      "key": "WesAnderson|动画奇幻与异想视觉|美国",
+      "id": "142"
+    },
+    {
+      "key": "Wong Kar-wai|霓虹黑色与赛博未来|中国香港",
+      "id": "022"
+    },
+    {
+      "key": "YasujiroOzu|东方美学与留白意境|日本",
+      "id": "181"
+    },
+    {
+      "key": "Yonfan|超现实梦幻与心理畸变|中国香港",
+      "id": "106"
+    },
+    {
+      "key": "YorgosLanthimos|巴洛克华丽与浓墨重彩|希腊",
+      "id": "089"
+    },
+    {
+      "key": "Zack Snyder|霓虹黑色与赛博未来|美国",
+      "id": "034"
+    },
+    {
+      "key": "ZhangShuping|巴洛克华丽与浓墨重彩|中国香港",
+      "id": "097"
+    },
+    {
+      "key": "ZhangYimou|巴洛克华丽与浓墨重彩|中国",
+      "id": "086"
+    }
+  ]
+}

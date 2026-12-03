@@ -178,6 +178,12 @@ function parseCatalog(value: unknown): BuiltinReferenceCatalog {
   if (!CONTENT_VERSION.test(version)) {
     throw new Error(`Built-in reference catalog version must be a sha256 content hash: ${version}`);
   }
+  const sourceDigest = readText(value.sourceDigest, "sourceDigest");
+  if (!CONTENT_VERSION.test(sourceDigest)) {
+    throw new Error(
+      `Built-in reference catalog sourceDigest must be a sha256 content hash: ${sourceDigest}`,
+    );
+  }
   if (!Array.isArray(value.entries) || value.entries.length === 0) {
     throw new Error("Built-in reference catalog entries must be a non-empty array");
   }
@@ -190,7 +196,7 @@ function parseCatalog(value: unknown): BuiltinReferenceCatalog {
     seen.add(parsed.id);
     return parsed;
   });
-  return { version, entries };
+  return { version, sourceDigest, entries };
 }
 
 function readCatalog(resourcesPath: string): BuiltinReferenceCatalog {

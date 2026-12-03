@@ -25,6 +25,8 @@ export function useLocalLlamaEngine() {
   const refreshing = useRef(false);
   /** Polling during start/stop only adds IPC churn while the engine is loading. */
   const busyRef = useRef(false);
+  /** The start/stop progress poller; cleared when this hook unmounts. */
+  const progressStopRef = useRef<(() => void) | null>(null);
 
   const loadConfig = useCallback(async () => {
     if (!window.api.localLlama) return null;
@@ -79,12 +81,25 @@ export function useLocalLlamaEngine() {
         .then((next) => setStatus(next))
         .catch(() => undefined);
     }, 400);
-    return () => {
+    const clear = (): void => {
       window.clearInterval(timer);
       setProgressStartedAt(null);
+    };
+    progressStopRef.current = clear;
+    return () => {
+      clear();
       void refresh();
+      if (progressStopRef.current === clear) progressStopRef.current = null;
     };
   }, [refresh]);
+
+  useEffect(
+    () => () => {
+      progressStopRef.current?.();
+      progressStopRef.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     void refresh();

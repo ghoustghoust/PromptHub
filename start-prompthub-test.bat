@@ -25,7 +25,7 @@ if errorlevel 1 (
 rem Rebuilding while the app is running replaces the hashed renderer chunks
 rem behind its back; the running window then fails lazy imports. Refuse to
 rem rebuild/relaunch until the existing instance is closed.
-powershell -NoProfile -Command "try { $p = Get-Process electron -ErrorAction Stop | Where-Object { $_.MainWindowTitle -eq 'PromptHub' } } catch { $p = $null }; if ($p) { exit 1 } else { exit 0 }"
+powershell -NoProfile -Command "$p = @(Get-Process -Name PromptHub -ErrorAction SilentlyContinue) + @(Get-Process -Name electron -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*apps\desktop*' -or $_.MainWindowTitle -eq 'PromptHub' }); if ($p.Count -gt 0) { exit 1 } else { exit 0 }"
 if errorlevel 1 (
   echo [PromptHub] PromptHub is already running.
   echo [PromptHub] Close it ^(including the tray icon^) before launching again;

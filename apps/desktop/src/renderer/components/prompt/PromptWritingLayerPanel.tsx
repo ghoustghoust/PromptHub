@@ -24,6 +24,13 @@ const CONTEXT_OPTIONS = [
   { value: "65536", label: "64K" },
 ];
 
+const BAR_WIDTH_CLASSES = [
+  "w-0", "w-[5%]", "w-[10%]", "w-[15%]", "w-[20%]", "w-[25%]",
+  "w-[30%]", "w-[35%]", "w-[40%]", "w-[45%]", "w-[50%]", "w-[55%]",
+  "w-[60%]", "w-[65%]", "w-[70%]", "w-[75%]", "w-[80%]", "w-[85%]",
+  "w-[90%]", "w-[95%]", "w-full",
+] as const;
+
 interface Props {
   selection: WritingLayerSelection;
   text: string;
@@ -207,6 +214,7 @@ export function PromptWritingLayerPanel({
   const percent = budgetTokens && budgetTokens > 0
     ? Math.min(100, Math.round((usedTokens / budgetTokens) * 100))
     : 0;
+  const widthClass = BAR_WIDTH_CLASSES[Math.min(20, Math.floor(percent / 5))];
 
   const activePreset = selection.presetId
     ? summaries.find((item) => item.id === selection.presetId) ?? null
@@ -260,8 +268,7 @@ export function PromptWritingLayerPanel({
         aria-valuemax={budgetTokens ?? undefined}
       >
         <div
-          className={`h-full transition-all ${overBudget ? "bg-destructive" : percent > 85 ? "bg-amber-500" : "bg-primary"}`}
-          style={{ width: `${percent}%` }}
+          className={`h-full transition-all ${widthClass} ${overBudget ? "bg-destructive" : percent > 85 ? "bg-amber-500" : "bg-primary"}`}
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">

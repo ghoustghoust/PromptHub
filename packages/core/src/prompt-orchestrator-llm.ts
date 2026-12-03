@@ -493,10 +493,17 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
     allowTruncated = false,
   ): Promise<string> {
     const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      this.config.timeoutMs ?? AI_REQUEST_TIMEOUT_MS,
-    );
+    const idleMs = this.config.timeoutMs ?? AI_REQUEST_TIMEOUT_MS;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let timedOut = false;
+    const armIdleTimeout = (): void => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, idleMs);
+    };
+    armIdleTimeout();
     const signal = this.config.signal
       ? AbortSignal.any([controller.signal, this.config.signal])
       : controller.signal;
@@ -526,6 +533,7 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
       if (!response.body) {
         throw new Error("Prompt LLM returned no stream body");
       }
+      armIdleTimeout();
       stream.onMode?.("stream");
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -572,20 +580,31 @@ export class OpenAiCompatiblePromptLlm implements PromptOrchestratorLlm {
         stream.onDelta?.(delta);
       };
 
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-        let boundary = buffer.indexOf("\n\n");
-        while (boundary >= 0) {
-          const event = buffer.slice(0, boundary);
-          buffer = buffer.slice(boundary + 2);
-          for (const line of event.split("\n")) {
-            if (!line.startsWith("data:")) continue;
-            handleData(line.slice(5).trim());
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          armIdleTimeout();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+          let boundary = buffer.indexOf("\n\n");
+          while (boundary >= 0) {
+            const event = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            for (const line of event.split("\n")) {
+              if (!line.startsWith("data:")) continue;
+              handleData(line.slice(5).trim());
+            }
+            boundary = buffer.indexOf("\n\n");
           }
-          boundary = buffer.indexOf("\n\n");
         }
+      } catch (error) {
+        // An idle stall is not a cancellation: keep the text already generated
+        // and report it as truncated instead of discarding it.
+        if (!content.trim() || this.config.signal?.aborted || !timedOut) throw error;
+        truncated = true;
+        truncatedExcerpt = `stream stalled for ${idleMs}ms`;
+      } finally {
+        await reader.cancel().catch(() => undefined);
       }
       if (!content.trim()) {
         throw truncated

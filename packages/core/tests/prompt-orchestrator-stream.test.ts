@@ -114,6 +114,36 @@ describe("streaming completions", () => {
     expect(stats.at(-1)?.truncated).toBe(true);
   });
 
+  it("keeps partial text when the stream stalls after the first delta", async () => {
+    const endpoint = await listen((request, response) => {
+      request.on("data", () => undefined);
+      request.on("end", () => {
+        response.writeHead(200, { "content-type": "text/event-stream" });
+        response.write(
+          `data: ${JSON.stringify({
+            choices: [{ index: 0, delta: { content: "partial storyboard" } }],
+          })}\n\n`,
+        );
+      });
+    });
+
+    const llm = new OpenAiCompatiblePromptLlm({ endpoint, model: "local", timeoutMs: 120 });
+    const stats: PromptLlmStreamStats[] = [];
+    const content = await llm.complete({
+      messages: { system: "system", user: "user" },
+      mode: "professional",
+      plainText: true,
+      allowTruncated: true,
+      stream: {
+        onDelta: () => undefined,
+        onStats: (value) => stats.push(value),
+      },
+    });
+
+    expect(content).toBe("partial storyboard");
+    expect(stats.at(-1)?.truncated).toBe(true);
+  });
+
   it("falls back to a buffered request when the endpoint rejects streaming", async () => {
     let calls = 0;
     const endpoint = await listen((request, response) => {
@@ -226,9 +256,7 @@ describe("stream structure tracking", () => {
     callbacks?.onDelta?.('"completePrompt":"b",');
     callbacks?.onDelta?.('"fields":[]}');
     const structure = events.filter((event) => event.type === "structure");
-    expect(structure.map((event) => (event.type === "structure" ? event.percent : 0))).toEqual([
-      20, 40, 60,
-    ]);
+    expect(structure[0]).not.toHaveProperty("percent");
     expect(
       structure.at(-1)?.type === "structure" ? structure.at(-1)?.fields : [],
     ).toEqual(["initialPrompt", "completePrompt", "fields"]);

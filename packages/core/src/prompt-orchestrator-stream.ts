@@ -33,7 +33,6 @@ export function createStreamCallbacks(
         emit({
           type: "structure",
           fields: [...seen],
-          percent: Math.round((seen.length / STRUCTURE_KEYS.length) * 100),
         });
       }
     },

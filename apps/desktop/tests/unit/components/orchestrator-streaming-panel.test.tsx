@@ -11,7 +11,6 @@ function baseStreaming(overrides: Partial<OrchestratorStreamingState> = {}): Orc
     round: 2,
     text: '{"initialPrompt":"a","completePrompt":"a portrait","fields":[]}',
     fields: ["initialPrompt", "completePrompt", "fields"],
-    percent: 60,
     mode: "stream",
     firstTokenMs: 120,
     completionTokens: 9,
@@ -51,7 +50,7 @@ describe("orchestrator streaming panel", () => {
     renderPanel(baseStreaming());
     expect(await screen.findByTestId("orchestrator-streaming")).toBeTruthy();
     expect(screen.getByText("Composing the prompt")).toBeTruthy();
-    expect(screen.getByText("Structure seen").parentElement?.textContent).toContain("60%");
+    expect(screen.getByText("Structure seen").parentElement?.textContent).not.toContain("%");
     expect(screen.getByText(/initialPrompt · completePrompt · fields/)).toBeTruthy();
     expect(screen.getByTestId("orchestrator-streaming-text").textContent).toContain(
       '"completePrompt":"a portrait"',
@@ -87,7 +86,6 @@ describe("orchestrator streaming panel", () => {
         stopped: true,
         text: '{"initialPrompt":"a work in progress',
         fields: ["initialPrompt"],
-        percent: 20,
       }),
     );
     expect(await screen.findByTestId("orchestrator-stopped-note")).toBeTruthy();

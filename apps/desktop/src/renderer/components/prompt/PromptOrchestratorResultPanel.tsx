@@ -143,13 +143,9 @@ function StreamingRunCard({
       )}
       {streaming.fields.length > 0 && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{t("orchestrator.streaming.structure")}</span>
-            <span>{streaming.percent}%</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full bg-primary transition-all" style={{ width: `${streaming.percent}%` }} />
-          </div>
+          <span className="text-[11px] text-muted-foreground">
+            {t("orchestrator.streaming.structure")}
+          </span>
           <p className="text-[11px] text-muted-foreground">{streaming.fields.join(" · ")}</p>
         </div>
       )}

@@ -568,7 +568,7 @@ export type PromptOrchestratorStreamEvent =
       detail?: string;
     }
   | { type: "delta"; text: string }
-  | { type: "structure"; fields: string[]; percent: number }
+  | { type: "structure"; fields: string[] }
   | {
       type: "stats";
       mode: "stream" | "buffered";

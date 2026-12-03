@@ -65,7 +65,6 @@ export interface OrchestratorStreamingState {
   round: number;
   text: string;
   fields: string[];
-  percent: number;
   mode: "pending" | "stream" | "buffered";
   /** True after the user stopped this run; the partial text is kept for copying. */
   stopped?: boolean;
@@ -846,7 +845,6 @@ export function usePromptOrchestratorWorkbench() {
       round: 0,
       text: "",
       fields: [],
-      percent: 0,
       mode: "pending",
     });
     const applyEvent = (event: PromptOrchestratorStreamEvent): void => {
@@ -862,7 +860,7 @@ export function usePromptOrchestratorWorkbench() {
               text: `${current.text}${event.text}`.slice(-MAX_STREAM_PREVIEW),
             };
           case "structure":
-            return { ...current, fields: event.fields, percent: event.percent };
+            return { ...current, fields: event.fields };
           case "stats":
             setLastRunStats((previous) => ({ ...previous, ...event }));
             return {

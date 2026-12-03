@@ -1,12 +1,9 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import type {
   LocalLlamaEngineConfig,
-  LocalLlamaEngineStatus,
   PromptFlow,
-  PromptSessionSkill,
   PromptSessionSummary,
 } from "@prompthub/shared/types";
 import {
@@ -15,6 +12,20 @@ import {
   launchPromptHub,
   setAppSettings,
 } from "./helpers/electron";
+import {
+  LOCAL_MODEL_ID,
+  createIsolatedProfile,
+  installSkill,
+  openStoredSession,
+  profileSource,
+  railStatus,
+  readFlow,
+  readHistory,
+  runStep,
+  sendPreparingChat,
+  startEngine,
+  stopEngine,
+} from "./helpers/session-flow-live";
 import { buildFlowUpstream } from "../../src/renderer/components/prompt/session-flow-step-run";
 
 /**
@@ -37,7 +48,6 @@ const REPO_ROOT = path.resolve(__dirname, "../../../..");
 const SKILL_DIR = path.resolve(__dirname, "../fixtures/session-flow-skill");
 /** Pack name comes from the SKILL.md frontmatter; skill names stay slug-shaped. */
 const SKILL_PACK_NAME = "session-flow-demo";
-const LOCAL_MODEL_ID = "model_local_llama_cpp";
 const STAMP = new Date().toISOString().replace(/[:.]/g, "-");
 const OUTPUT_DIR = path.join(REPO_ROOT, "outputs", `session-dual-mode-${STAMP}`);
 const STEP_TIMEOUT_MS = 20 * 60 * 1000;
@@ -46,19 +56,10 @@ const STEP_TIMEOUT_MS = 20 * 60 * 1000;
 const BRIEF =
   "场景：清晨的旧码头，薄雾未散，一艘空货轮正在靠岸。约束：30 秒；4 个镜头；不出现人物正脸；不出现字幕与品牌；只写可见动作与环境声。请列出这一段的制作要点。";
 
-/**
- * The live profile may sit in the checkout or in the enclosing repository when
- * this spec runs from a worktree, so both layouts are probed before skipping.
- */
-function profileSource(relativePath: string): string {
-  const candidates = [
-    path.join(REPO_ROOT, ".userdata", relativePath),
-    path.join(path.resolve(REPO_ROOT, "../.."), ".userdata", relativePath),
-  ];
-  return candidates.find((candidate) => fs.existsSync(candidate)) ?? candidates[0];
-}
-
-const SOURCE_CONFIG = profileSource("profile-ninfer/config/local-llama.json");
+const SOURCE_CONFIG = profileSource(
+  REPO_ROOT,
+  "profile-ninfer/config/local-llama.json",
+);
 
 interface StepRecord {
   version: number;
@@ -106,194 +107,6 @@ function writeReport(report: LiveReport): void {
   );
 }
 
-async function stubOpenDialog(
-  app: ElectronApplication,
-  directory: string,
-): Promise<void> {
-  await app.evaluate(({ dialog }, selected) => {
-    Reflect.set(dialog, "showOpenDialog", async () => ({
-      canceled: false,
-      filePaths: [selected],
-    }));
-  }, directory);
-}
-
-async function readSkills(page: Page): Promise<PromptSessionSkill[]> {
-  return page.evaluate(async () => {
-    const reply = await window.api.promptSession.listSkills();
-    if (reply.ok !== true) throw new Error(reply.error.message);
-    return reply.data;
-  });
-}
-
-async function readHistory(page: Page): Promise<PromptSessionSummary[]> {
-  return page.evaluate(async () => {
-    const reply = await window.api.promptSession.listHistory();
-    if (reply.ok !== true) throw new Error(reply.error.message);
-    return reply.data;
-  });
-}
-
-async function readFlow(page: Page, sessionId: string): Promise<PromptFlow | null> {
-  return page.evaluate(async (id) => {
-    const reply = await window.api.promptSession.getFlow(id);
-    if (reply.ok !== true) throw new Error(reply.error.message);
-    return reply.data;
-  }, sessionId);
-}
-
-/** Rail status of one step, as the workspace shows it. */
-async function railStatus(page: Page, stepId: string): Promise<string> {
-  const status = await page
-    .getByTestId(`session-flow-step-${stepId}`)
-    .getAttribute("data-status")
-    .catch(() => null);
-  return status ?? "unknown";
-}
-
-/** Opens the stored conversation from the history drawer. */
-async function openStoredSession(page: Page, sessionId: string): Promise<void> {
-  // The app restores the last module, so Session may already be on screen and
-  // its rail entry is not rendered.
-  if (!(await page.getByTestId("session-mode-chat").isVisible().catch(() => false))) {
-    await page.getByRole("button", { name: "Session", exact: true }).click();
-    await expect(page.getByTestId("session-mode-chat")).toBeVisible({
-      timeout: 60_000,
-    });
-  }
-  await page.getByTestId("session-history-open").click();
-  await expect(page.getByTestId("session-history")).toBeVisible({ timeout: 60_000 });
-  const row = page
-    .getByTestId(`session-rename-${sessionId}`)
-    .locator("xpath=ancestor::li");
-  await expect(row).toBeVisible({ timeout: 60_000 });
-  await row.getByRole("button").first().click();
-  await expect(page.getByTestId("session-history")).toBeHidden({ timeout: 60_000 });
-}
-
-/** The visible step error, empty when the card reports none. */
-async function stepError(page: Page): Promise<string> {
-  const locator = page.getByTestId("session-flow-step-error");
-  if ((await locator.count()) === 0) return "";
-  return (await locator.innerText().catch(() => "")).trim();
-}
-
-/** Waits for the stored flow to hold `count` versions of one step. */
-async function waitForVersions(
-  page: Page,
-  sessionId: string,
-  stepId: string,
-  count: number,
-  timeoutMs: number,
-): Promise<PromptFlow> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const error = await stepError(page);
-    if (error) throw new Error(`the ${stepId} step reported: ${error}`);
-    const flow = await readFlow(page, sessionId);
-    if ((flow?.versions[stepId]?.length ?? 0) >= count) return flow;
-    if (Date.now() > deadline) {
-      throw new Error(
-        `the ${stepId} step did not store version ${count}; status ${await railStatus(page, stepId)}`,
-      );
-    }
-    await page.waitForTimeout(1_000);
-  }
-}
-
-/**
- * Starts the engine through its IPC. The header button is re-rendered by the
- * three-second status poll and detaches while the click is being retried, so the
- * shared start call is what the spec drives. The stored model settings already
- * name the endpoint the engine reports.
- */
-async function startEngine(
-  page: Page,
-): Promise<{ status: LocalLlamaEngineStatus; startMs: number }> {
-  const startedAt = Date.now();
-  const status = await page.evaluate(async () => window.api.localLlama.start());
-  if (status.phase !== "running") {
-    throw new Error(
-      `local engine did not reach running: ${status.phase} ${status.message}`,
-    );
-  }
-  expect(status.models.length).toBeGreaterThan(0);
-  return { status, startMs: Date.now() - startedAt };
-}
-
-/**
- * Stops the engine through the renderer bridge. The stop call lives on
- * `window.api`, so it runs in the page, not in the main process.
- */
-async function stopEngine(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await window.api.localLlama.stop().catch(() => undefined);
-  });
-}
-
-/** One chat turn that gives the flow a saved session owner. */
-async function sendPreparingChat(page: Page): Promise<{ chars: number; ms: number }> {
-  const beforeIds = new Set((await readHistory(page)).map((entry) => entry.id));
-  await page.getByTestId("session-composer").fill(
-    "Reply with one short line: the stage is ready.",
-  );
-  const send = page.getByTestId("session-send");
-  await expect(send).toBeEnabled({ timeout: 60_000 });
-  const startedAt = Date.now();
-  await send.click();
-  const assistant = page.getByTestId("session-message-assistant").last();
-  const errorLine = page.getByTestId("session-error");
-  await expect(assistant.or(errorLine)).toBeVisible({ timeout: 600_000 });
-  await expect(page.getByTestId("session-thinking")).toHaveCount(0, {
-    timeout: 600_000,
-  });
-  await expect(page.getByTestId("session-stop")).toHaveCount(0, {
-    timeout: 600_000,
-  });
-  const errorText = (await errorLine.innerText().catch(() => "")).trim();
-  if (errorText) throw new Error(`the preparing chat failed: ${errorText.slice(0, 200)}`);
-  const chars = await assistant.evaluate((node) => {
-    const text = node.querySelector('[data-testid="session-message-text"]');
-    return ((text ?? node).textContent ?? "").trim().length;
-  });
-  await expect
-    .poll(
-      async () => (await readHistory(page)).filter((entry) => !beforeIds.has(entry.id)).length,
-      { timeout: 60_000, intervals: [500] },
-    )
-    .toBeGreaterThan(0);
-  return { chars, ms: Date.now() - startedAt };
-}
-
-/** Runs the step the editor shows and waits for its stored version. */
-async function runStep(
-  page: Page,
-  sessionId: string,
-  stepId: string,
-  timeoutMs: number,
-): Promise<{ flow: PromptFlow; elapsedMs: number }> {
-  await page.getByTestId(`session-flow-step-${stepId}`).click();
-  await expect(page.getByTestId("session-flow-step-card")).toBeVisible();
-  const blockers = page.getByTestId("session-flow-step-blockers");
-  await expect(blockers).toHaveCount(0);
-  const run = page.getByTestId("session-flow-step-run");
-  await expect(run).toBeEnabled({ timeout: 60_000 });
-  const startedAt = Date.now();
-  await run.click();
-  // A fast reply may finish before "Stop" is sampled; the stored version below
-  // is what proves the run finished.
-  await expect
-    .poll(
-      async () =>
-        (await run.innerText().catch(() => "")).includes("Stop") ||
-        (await railStatus(page, stepId)) === "done",
-      { timeout: 60_000, intervals: [500] },
-    )
-    .toBe(true);
-  const flow = await waitForVersions(page, sessionId, stepId, 1, timeoutMs);
-  return { flow, elapsedMs: Date.now() - startedAt };
-}
-
 test.describe("live N-step flow", () => {
   test.skip(
     process.env.PROMPTHUB_SESSION_FLOW_LIVE !== "1",
@@ -309,13 +122,9 @@ test.describe("live N-step flow", () => {
     const source = JSON.parse(
       fs.readFileSync(SOURCE_CONFIG, "utf8"),
     ) as LocalLlamaEngineConfig;
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "prompthub-flow-live-"));
-    const profile = path.join(root, "profile");
-    fs.mkdirSync(path.join(profile, "config"), { recursive: true });
-    fs.writeFileSync(
-      path.join(profile, "config", "local-llama.json"),
-      JSON.stringify(source, null, 2),
-      "utf8",
+    const { root, profile } = createIsolatedProfile(
+      "prompthub-flow-live-",
+      SOURCE_CONFIG,
     );
 
     const report: LiveReport = {
@@ -377,19 +186,7 @@ test.describe("live N-step flow", () => {
       };
       writeReport(report);
 
-      await stubOpenDialog(app, SKILL_DIR);
-      await page.getByTestId("session-install-skill").click();
-      await expect
-        .poll(
-          async () =>
-            (await readSkills(page)).some((skill) => skill.name === SKILL_PACK_NAME),
-          { timeout: 120_000, intervals: [1_000] },
-        )
-        .toBe(true);
-      await expect(page.getByRole("button", { name: "Skill", exact: true })).toContainText(
-        SKILL_PACK_NAME,
-        { timeout: 60_000 },
-      );
+      await installSkill(app, page, SKILL_DIR, SKILL_PACK_NAME);
       report.skill.imported = true;
       await expect(page.getByTestId("session-mode-flow")).toBeVisible({
         timeout: 60_000,

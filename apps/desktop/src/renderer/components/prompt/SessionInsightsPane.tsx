@@ -42,6 +42,11 @@ export function SessionInsightsPane({
     ? session.streamStats.tokensPerSecond.toFixed(1)
     : "—";
   const streamOutput = session.streamStats?.completionTokens ?? "—";
+  const budgetBarClass = session.overBudget
+    ? "[&::-webkit-progress-value]:bg-destructive [&::-moz-progress-bar]:bg-destructive"
+    : budgetPct > 85
+      ? "[&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500"
+      : "[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary";
 
   return (
     <aside className="shrink-0 space-y-3 overflow-y-auto border-t border-border bg-muted/5 p-3 lg:w-[340px] lg:border-l lg:border-t-0">
@@ -74,21 +79,18 @@ export function SessionInsightsPane({
             {budgetUsed}
           </span>
           <span className="text-[11px] text-muted-foreground">
-            / {session.budget.contextTokens} tokens
+            {t("session.budgetOf", {
+              context: session.budget.contextTokens,
+            })}
           </span>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-          <div
-            className={`h-full ${
-              session.overBudget
-                ? "bg-destructive"
-                : budgetPct > 85
-                  ? "bg-amber-500"
-                  : "bg-primary"
-            }`}
-            style={{ width: `${budgetPct}%` }}
-          />
-        </div>
+        <progress
+          aria-label={t("session.budgetTitle")}
+          aria-valuenow={budgetPct}
+          max={100}
+          value={budgetPct}
+          className={`mt-2 block h-2 w-full overflow-hidden rounded-full bg-muted [&::-webkit-progress-bar]:bg-muted ${budgetBarClass}`}
+        />
         <dl className="mt-3 grid grid-cols-3 gap-1.5 text-[11px]">
           <div className="rounded-lg bg-muted/30 px-2 py-1.5">
             <dt className="text-[10px] text-muted-foreground">

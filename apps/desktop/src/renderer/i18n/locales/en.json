@@ -5062,7 +5062,8 @@
         "outOfOrder": "An earlier stage is still empty. Finish the stages in order.",
         "missingDependency": "The previous stage is missing. Generate it first.",
         "duration": "Unit length must be a whole number from 1 to 15 seconds.",
-        "runSnapshot": "The run record is invalid. Generate the stage again."
+        "runSnapshot": "The run record is invalid. Generate the stage again.",
+        "ownerConflict": "This flow already belongs to another Skill. It was not moved or rebound."
       },
       "unit": {
         "shotCount": "Shots",
@@ -5137,6 +5138,7 @@
     "blockerBudget": "The skill and conversation exceed the context window.",
     "budgetTitle": "Context budget",
     "budgetLine": "Skill {{skill}} + chat {{chat}} / {{context}} tokens",
+    "budgetOf": "/ {{context}} tokens",
     "budgetOver": "Over the context window. Use a smaller skill, start a new session, or switch to a larger/cloud model.",
     "routeTitle": "Skill route",
     "routeFile": "{{file}} · {{tokens}} tokens",

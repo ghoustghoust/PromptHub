@@ -4902,7 +4902,8 @@
         "outOfOrder": "Una etapa anterior sigue vacía. Completa las etapas en orden.",
         "missingDependency": "Falta la etapa anterior. Genérala primero.",
         "duration": "La duración de la unidad debe ser un número entero de 1 a 15 segundos.",
-        "runSnapshot": "El registro de ejecución no es válido. Vuelve a generar esta etapa."
+        "runSnapshot": "El registro de ejecución no es válido. Vuelve a generar esta etapa.",
+        "ownerConflict": "Este flujo ya pertenece a otra Skill; no se movió ni se volvió a vincular."
       },
       "unit": {
         "shotCount": "Planos",
@@ -4977,6 +4978,7 @@
     "blockerBudget": "El skill y la conversación superan la ventana de contexto.",
     "budgetTitle": "Presupuesto de contexto",
     "budgetLine": "Skill {{skill}} + conversación {{chat}} / {{context}} tokens",
+    "budgetOf": "/ {{context}} tokens",
     "budgetOver": "Ventana de contexto superada. Usa un skill más pequeño, una sesión nueva o un modelo más grande/en la nube.",
     "routeTitle": "Ruta del skill",
     "routeFile": "{{file}} · {{tokens}} tokens",

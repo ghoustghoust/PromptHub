@@ -4902,7 +4902,8 @@
         "outOfOrder": "Eine frühere Stufe ist noch leer. Schließe die Stufen der Reihe nach ab.",
         "missingDependency": "Die vorherige Stufe fehlt. Generiere sie zuerst.",
         "duration": "Die Unit-Länge muss eine ganze Zahl von 1 bis 15 Sekunden sein.",
-        "runSnapshot": "Der Ausführungsdatensatz ist ungültig. Generiere die Stufe erneut."
+        "runSnapshot": "Der Ausführungsdatensatz ist ungültig. Generiere die Stufe erneut.",
+        "ownerConflict": "Dieser Ablauf gehört bereits zu einem anderen Skill. Er wurde weder verschoben noch neu gebunden."
       },
       "unit": {
         "shotCount": "Shots",
@@ -4977,6 +4978,7 @@
     "blockerBudget": "Skill und Unterhaltung überschreiten das Kontextfenster.",
     "budgetTitle": "Kontextbudget",
     "budgetLine": "Skill {{skill}} + Unterhaltung {{chat}} / {{context}} Tokens",
+    "budgetOf": "/ {{context}} Tokens",
     "budgetOver": "Kontextfenster überschritten. Kleineren Skill, neue Sitzung oder ein größeres/Cloud-Modell verwenden.",
     "routeTitle": "Skill-Route",
     "routeFile": "{{file}} · {{tokens}} Tokens",

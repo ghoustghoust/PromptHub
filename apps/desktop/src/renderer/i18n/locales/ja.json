@@ -4902,7 +4902,8 @@
         "outOfOrder": "前のステージがまだ空です。順番にステージを完了してください。",
         "missingDependency": "前のステージがありません。先に生成してください。",
         "duration": "ユニットの長さは 1〜15 の整数秒にしてください。",
-        "runSnapshot": "実行記録が無効です。このステージを再生成してください。"
+        "runSnapshot": "実行記録が無効です。このステージを再生成してください。",
+        "ownerConflict": "このフローは別の Skill に属しているため、移動も再バインドも行われませんでした。"
       },
       "unit": {
         "shotCount": "ショット数",
@@ -4977,6 +4978,7 @@
     "blockerBudget": "skill と会話がコンテキストウィンドウを超えています。",
     "budgetTitle": "コンテキスト予算",
     "budgetLine": "Skill {{skill}} + 会話 {{chat}} / {{context}} tokens",
+    "budgetOf": "/ {{context}} tokens",
     "budgetOver": "コンテキストウィンドウを超えています。小さい skill、新しいセッション、または大きい/クラウドモデルを使ってください。",
     "routeTitle": "Skill ルート",
     "routeFile": "{{file}} · {{tokens}} tokens",

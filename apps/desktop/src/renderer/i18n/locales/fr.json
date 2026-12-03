@@ -4903,7 +4903,8 @@
         "outOfOrder": "Une étape précédente est encore vide. Terminez les étapes dans l'ordre.",
         "missingDependency": "L'étape précédente est absente. Générez-la d'abord.",
         "duration": "La durée de l'unité doit être un nombre entier de 1 à 15 secondes.",
-        "runSnapshot": "L'enregistrement de l'exécution est invalide. Régénérez cette étape."
+        "runSnapshot": "L'enregistrement de l'exécution est invalide. Régénérez cette étape.",
+        "ownerConflict": "Ce flux appartient déjà à une autre Skill ; ni déplacement ni nouveau rattachement n'ont été effectués."
       },
       "unit": {
         "shotCount": "Plans",
@@ -4978,6 +4979,7 @@
     "blockerBudget": "Le skill et la conversation dépassent la fenêtre de contexte.",
     "budgetTitle": "Budget de contexte",
     "budgetLine": "Skill {{skill}} + conversation {{chat}} / {{context}} tokens",
+    "budgetOf": "/ {{context}} tokens",
     "budgetOver": "Fenêtre de contexte dépassée. Utilisez un skill plus petit, une nouvelle session, ou un modèle plus grand/cloud.",
     "routeTitle": "Route du skill",
     "routeFile": "{{file}} · {{tokens}} tokens",

@@ -4902,7 +4902,8 @@
         "outOfOrder": "前面的階段還是空的，請依序完成各階段。",
         "missingDependency": "缺少上一階段內容，請先生成。",
         "duration": "單元時長需為 1–15 的整數秒。",
-        "runSnapshot": "執行記錄無效，請重新生成此階段。"
+        "runSnapshot": "執行記錄無效，請重新生成此階段。",
+        "ownerConflict": "此流程已屬於另一個 Skill，未執行移動或重新綁定。"
       },
       "unit": {
         "shotCount": "鏡頭數",
@@ -4977,6 +4978,7 @@
     "blockerBudget": "skill 和對話超出上下文視窗。",
     "budgetTitle": "上下文預算",
     "budgetLine": "Skill {{skill}} + 對話 {{chat}} / {{context}} tokens",
+    "budgetOf": "/ {{context}} tokens",
     "budgetOver": "超出上下文視窗。請換更小的 skill、開啟新工作階段，或使用更大視窗/雲端模型。",
     "routeTitle": "Skill 路由",
     "routeFile": "{{file}} · {{tokens}} tokens",

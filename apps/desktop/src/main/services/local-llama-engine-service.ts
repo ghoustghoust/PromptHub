@@ -228,10 +228,21 @@ export class LocalLlamaEngineService {
   /** Measured VRAM delta while this process owns the engine; null when unreadable. */
   private engineVramMb: number | null = null;
   private stopPromise: Promise<LocalLlamaEngineStatus> | null = null;
+  /** Start/stop run one at a time so a stop cannot clear a newer child. */
+  private lifecycle: Promise<void> = Promise.resolve();
   private idleTimer: NodeJS.Timeout | null = null;
   private lastActivityAt = Date.now();
 
   constructor(private readonly rootPath?: string) {}
+
+  private runExclusive<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.lifecycle.then(task, task);
+    this.lifecycle = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
 
   private root(): string {
     return this.rootPath ?? getUserDataPath();
@@ -478,8 +489,10 @@ export class LocalLlamaEngineService {
 
   async start(): Promise<LocalLlamaEngineStatus> {
     if (this.startPromise) return this.startPromise;
-    this.startPromise = this.startInternal()
-      .catch(async (firstError: unknown) => {
+    this.startPromise = this.runExclusive(async () => {
+      try {
+        return await this.startInternal();
+      } catch (firstError) {
         const message = errorMessage(firstError);
         // The GPU driver can be busy with other desktop apps even when the
         // preflight estimate passed. NInfer reports the shortfall precisely;
@@ -501,10 +514,10 @@ export class LocalLlamaEngineService {
           }
         }
         throw error;
-      })
-      .finally(() => {
-        this.startPromise = null;
-      });
+      }
+    }).finally(() => {
+      this.startPromise = null;
+    });
     return this.startPromise;
   }
 
@@ -527,8 +540,9 @@ export class LocalLlamaEngineService {
     } else if (this.phase === "running") {
       return this.getStatus();
     } else if (this.child) {
-      await this.terminate(this.child);
-      this.child = null;
+      const previous = this.child;
+      await this.terminate(previous);
+      if (this.child === previous) this.child = null;
     }
 
     // Test-only fault injection for the context-switch rollback path. It is
@@ -665,7 +679,7 @@ export class LocalLlamaEngineService {
 
   async stop(): Promise<LocalLlamaEngineStatus> {
     if (this.stopPromise) return this.stopPromise;
-    this.stopPromise = this.stopInternal().finally(() => {
+    this.stopPromise = this.runExclusive(() => this.stopInternal()).finally(() => {
       this.stopPromise = null;
     });
     return this.stopPromise;
@@ -686,6 +700,9 @@ export class LocalLlamaEngineService {
     this.phase = "stopping";
     this.message = "Stopping the managed engine";
     await this.terminate(child);
+    // A queued or concurrent start may already own a newer child. Only the
+    // process this stop actually ended may clear the engine state.
+    if (this.child !== child) return this.snapshot(config);
     this.child = null;
     this.phase = "stopped";
     this.stage = "idle";

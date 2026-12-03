@@ -21,6 +21,40 @@ describe("local engine start stages", () => {
     expect(internals.stage).toBe("health-check");
   });
 
+  it("does not clear a replacement child spawned while stopping", async () => {
+    const service = new LocalLlamaEngineService(process.cwd());
+    const internals = service as unknown as {
+      child: unknown;
+      phase: string;
+      stopIdleMonitor: () => void;
+      stopEventLoopMonitor: () => void;
+      closeLogStream: () => void;
+      readConfig: () => Promise<unknown>;
+      snapshot: (config: unknown) => unknown;
+      terminate: (child: unknown) => Promise<void>;
+      stopInternal: () => Promise<unknown>;
+    };
+    const original = {};
+    const replacement = {};
+    internals.child = original;
+    internals.phase = "running";
+    internals.stopIdleMonitor = vi.fn();
+    internals.stopEventLoopMonitor = vi.fn();
+    internals.closeLogStream = vi.fn();
+    internals.readConfig = vi.fn().mockResolvedValue({});
+    internals.snapshot = vi.fn(() => ({ phase: internals.phase }));
+    internals.terminate = vi.fn(async () => {
+      // A new start installed its child while the old process was terminating.
+      internals.child = replacement;
+      internals.phase = "starting";
+    });
+
+    await internals.stopInternal();
+
+    expect(internals.child).toBe(replacement);
+    expect(internals.phase).toBe("starting");
+  });
+
   it("records event-loop percentiles for the last start", () => {
     const service = new LocalLlamaEngineService(process.cwd());
     const internals = service as unknown as {

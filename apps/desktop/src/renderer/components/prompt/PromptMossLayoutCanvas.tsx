@@ -130,6 +130,11 @@ export function PromptMossLayoutCanvas({
     setAlignShiftPx(null);
     setAlignCenterOffset(false);
   }, [numericWidth, numericHeight]);
+  /** A lint/preview result describes the previous boxes, so an edit invalidates it. */
+  useEffect(() => {
+    setDiagnostics(null);
+    setLayoutPreview(null);
+  }, [editor.boxes]);
   /** Fit the stage to the visible area instead of a fixed max width. */
   const [stageSize, setStageSize] = useState<{ width: number; height: number } | null>(null);
   useEffect(() => {

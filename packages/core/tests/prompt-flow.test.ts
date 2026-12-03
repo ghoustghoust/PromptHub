@@ -230,6 +230,47 @@ describe("prompt flow start gate", () => {
   });
 });
 
+describe("stored flow round trip", () => {
+  it("keeps Skill-declared step params through save and read", () => {
+    const paramsTemplate = parsePromptFlowTemplate({
+      id: "param-flow",
+      title: "参数流程",
+      version: 1,
+      steps: [
+        { id: "outline", title: "提纲", kind: "text", dependsOn: [] },
+        {
+          id: "unit",
+          title: "单元",
+          kind: "unit",
+          dependsOn: ["outline"],
+          params: {
+            durationSeconds: 12,
+            shotCount: 5,
+            dialogue: "required",
+            imageMode: "first-frame",
+            aspectRatio: "16:9",
+            resolution: "1920x1080",
+          },
+        },
+      ],
+    });
+    const stored = JSON.parse(
+      JSON.stringify(createPromptFlow(paramsTemplate, "skill-a")),
+    ) as unknown;
+
+    const restored = migrateLegacyScriptFlow(stored);
+
+    expect(restored?.template.steps.find((step) => step.id === "unit")?.params).toEqual({
+      durationSeconds: 12,
+      shotCount: 5,
+      dialogue: "required",
+      imageMode: "first-frame",
+      aspectRatio: "16:9",
+      resolution: "1920x1080",
+    });
+  });
+});
+
 describe("legacy flow migration", () => {
   it("migrates the legacy four-stage flow without losing versions", () => {
     const migrated = migrateLegacyScriptFlow({

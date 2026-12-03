@@ -43,7 +43,7 @@ function readDependsOn(value: unknown, stepId: string): string[] {
  * Parses one step and enforces linearity: a dependency may only name an
  * earlier step, so the template order is the execution order.
  */
-function readParams(
+export function parsePromptFlowStepParams(
   value: unknown,
   stepId: string,
 ): PromptFlowStepParams | undefined {
@@ -159,7 +159,7 @@ function parseStep(
       );
     }
   }
-  const params = readParams(value.params, id);
+  const params = parsePromptFlowStepParams(value.params, id);
   return {
     id,
     title: title.trim(),

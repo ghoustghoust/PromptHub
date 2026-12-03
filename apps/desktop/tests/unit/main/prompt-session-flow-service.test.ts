@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createPromptFlow } from "@prompthub/core";
+import { createPromptFlow, parsePromptFlowTemplate } from "@prompthub/core";
 import { SCHEMA_TABLES } from "@prompthub/db";
 import type { PromptFlowTemplate } from "@prompthub/shared/types";
 import DatabaseAdapter from "../../../src/main/database/sqlite";
@@ -44,6 +44,22 @@ const template: PromptFlowTemplate = {
   steps: [{ id: "a", title: "A", kind: "text", dependsOn: [] }],
 };
 
+const paramTemplate = parsePromptFlowTemplate({
+  id: "film-params",
+  title: "影视参数",
+  version: 1,
+  steps: [
+    { id: "a", title: "A", kind: "text", dependsOn: [] },
+    {
+      id: "unit",
+      title: "单元",
+      kind: "unit",
+      dependsOn: ["a"],
+      params: { dialogue: "required", imageMode: "first-frame", shotCount: 3 },
+    },
+  ],
+});
+
 function flowIds(): string[] {
   const rows = db.all("SELECT id FROM prompt_script_flow ORDER BY id") as Array<{
     id: string;
@@ -74,6 +90,18 @@ describe("session flow service", () => {
     saveSessionFlow(db, null, v2);
     expect(getSessionFlow(db, null)).toMatchObject({ schemaVersion: 2 });
     expect(flowIds()).toEqual([SESSION_FLOW_DRAFT_ID]);
+  });
+
+  it("keeps Skill-declared step params through save and read", () => {
+    saveSessionFlow(db, null, createPromptFlow(paramTemplate, "skill-a"));
+
+    const stored = getSessionFlow(db, null);
+
+    expect(stored?.template.steps.find((step) => step.id === "unit")?.params).toEqual({
+      dialogue: "required",
+      imageMode: "first-frame",
+      shotCount: 3,
+    });
   });
 
   it("migrates a legacy four-stage row on read", () => {

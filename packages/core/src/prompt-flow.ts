@@ -24,6 +24,7 @@ import {
   PROMPT_FLOW_SCHEMA_VERSION,
   type PromptFlow,
   type PromptFlowStep,
+  type PromptFlowStepParams,
   type PromptFlowStepSettings,
   type PromptFlowTemplate,
   type PromptFlowVersion,
@@ -34,6 +35,7 @@ import {
   type PromptUnitMaterialSlot,
 } from "@prompthub/shared/types";
 import { resolveStageContract } from "./prompt-stage-contract";
+import { parsePromptFlowStepParams } from "./prompt-flow-template";
 import { DEFAULT_SCRIPT_SHOT_COUNT } from "./prompt-script-flow";
 
 /** Steps the legacy scene settings belong to. */
@@ -605,6 +607,12 @@ function readFlowStep(value: unknown, index: number): PromptFlowStep {
     value.guidance,
     `template step ${id} guidance`,
   );
+  let params: PromptFlowStepParams | undefined;
+  try {
+    params = parsePromptFlowStepParams(value.params, id);
+  } catch (cause) {
+    invalidStoredFlow(cause instanceof Error ? cause.message : String(cause));
+  }
   return {
     id: id.trim(),
     title: title.trim(),
@@ -612,6 +620,7 @@ function readFlowStep(value: unknown, index: number): PromptFlowStep {
     ...(optional === true ? { optional: true } : {}),
     dependsOn: readStringArray(dependsOn, `template step ${id} dependsOn`),
     ...(guidance === undefined ? {} : { guidance }),
+    ...(params === undefined ? {} : { params }),
   };
 }
 

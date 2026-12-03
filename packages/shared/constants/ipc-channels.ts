@@ -70,6 +70,7 @@ export const IPC_CHANNELS = {
   PROMPT_SESSION_FLOW_GET: "prompt:session:flow:get",
   PROMPT_SESSION_FLOW_SAVE: "prompt:session:flow:save",
   PROMPT_SESSION_FLOW_ATTACH: "prompt:session:flow:attach",
+  PROMPT_SESSION_FLOW_BIND: "prompt:session:flow:bind",
   PROMPT_SESSION_FLOW_DELETE: "prompt:session:flow:delete",
   PROMPT_SESSION_FLOW_TEMPLATE: "prompt:session:flow:template",
   PROMPT_REFERENCE_LIST: "prompt:reference:list",

@@ -94,9 +94,25 @@ export const promptSessionApi = {
     ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_SAVE, { flow, id: id ?? null }) as Promise<
       PromptSessionIPCReply<PromptFlow>
     >,
-  attachFlow: (id: string) =>
-    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH, id) as Promise<
-      PromptSessionIPCReply<PromptFlow | null>
+  /**
+   * Attaches the unsaved-session flow to a saved session. `ownerSkillId` is the
+   * Skill the caller believes owns the flow: a flow owned by another Skill is
+   * refused, and an ownerless draft is bound to it before the move.
+   */
+  attachFlow: (id: string, ownerSkillId?: string) => {
+    const owner = ownerSkillId?.trim();
+    return ipcRenderer.invoke(
+      IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH,
+      owner ? { id, ownerSkillId: owner } : id,
+    ) as Promise<PromptSessionIPCReply<PromptFlow | null>>;
+  },
+  /**
+   * Records the Skill an unowned flow runs under. `id` is null for the
+   * unsaved-session draft; a flow already owned by another Skill is refused.
+   */
+  bindFlowOwner: (id: string | null, skillId: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_BIND, { id, skillId }) as Promise<
+      PromptSessionIPCReply<PromptFlow>
     >,
   /**
    * Removes one stored flow on explicit user request. This is the only call

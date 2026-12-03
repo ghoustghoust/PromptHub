@@ -20,6 +20,15 @@ vi.mock("@prompthub/core", () => ({
     }
     return value.schemaVersion === 2 ? value : null;
   },
+  // Ownership rules are covered by the core and service tests; these stubs keep
+  // only the wire behavior the handlers and storage exercise.
+  bindPromptFlowOwner: (flow: Record<string, unknown>, skillId: string) => ({
+    ...flow,
+    ownerSkillId: skillId.trim(),
+  }),
+  flowNeedsOwnerBinding: (flow: { template?: { id?: string }; ownerSkillId?: string }) =>
+    flow.template?.id !== "legacy-four-stage" &&
+    (flow.ownerSkillId === undefined || flow.ownerSkillId.trim().length === 0),
 }));
 
 type Handler = (event: unknown, input: unknown) => Promise<unknown>;
@@ -143,6 +152,97 @@ describe("session flow IPC", () => {
       error: { message: /already has a flow/ },
     });
     expect(flowIds()).toEqual(["session-9", "session-draft"]);
+  });
+
+  it("keeps the owner through attach when it matches the expected skill", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: { ...v2, ownerSkillId: "skill-a" } });
+
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, {
+        id: "session-9",
+        ownerSkillId: "skill-a",
+      }),
+    ).toMatchObject({ ok: true, data: { ownerSkillId: "skill-a" } });
+    expect(flowIds()).toEqual(["session-9"]);
+  });
+
+  it("refuses to attach a draft owned by another skill", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: { ...v2, ownerSkillId: "skill-a" } });
+
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, {
+        id: "session-9",
+        ownerSkillId: "skill-b",
+      }),
+    ).toMatchObject({ ok: false, error: { message: /skill-a/ } });
+    expect(flowIds()).toEqual(["session-draft"]);
+  });
+
+  it("binds an ownerless draft to the expected skill while attaching", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2 });
+
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, {
+        id: "session-9",
+        ownerSkillId: "skill-a",
+      }),
+    ).toMatchObject({ ok: true, data: { ownerSkillId: "skill-a" } });
+    expect(flowIds()).toEqual(["session-9"]);
+  });
+
+  it("rejects a malformed attach owner", async () => {
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, { id: "session-9", ownerSkillId: 7 }),
+    ).toMatchObject({ ok: false, error: { message: /ownerSkillId/ } });
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, { id: "session-9", ownerSkillId: "  " }),
+    ).toMatchObject({ ok: false, error: { message: /ownerSkillId/ } });
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, { ownerSkillId: "skill-a" }),
+    ).toMatchObject({ ok: false, error: { message: /session id/ } });
+    expect(flowIds()).toEqual([]);
+  });
+
+  it("binds an ownerless stored flow through the bind channel", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2, id: "session-9" });
+
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_BIND, { id: "session-9", skillId: " skill-a " }),
+    ).toMatchObject({ ok: true, data: { ownerSkillId: "skill-a" } });
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_GET, "session-9")).toMatchObject({
+      ok: true,
+      data: { ownerSkillId: "skill-a" },
+    });
+    expect(flowIds()).toEqual(["session-9"]);
+  });
+
+  it("binds the unsaved draft when the bind id is null", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: v2 });
+
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_BIND, { id: null, skillId: "skill-a" }),
+    ).toMatchObject({ ok: true, data: { ownerSkillId: "skill-a" } });
+    expect(flowIds()).toEqual(["session-draft"]);
+  });
+
+  it("rejects malformed bind requests", async () => {
+    expect(await invoke(channels.PROMPT_SESSION_FLOW_BIND, {})).toMatchObject({
+      ok: false,
+      error: { message: /skillId/ },
+    });
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_BIND, { id: "session-9", skillId: "  " }),
+    ).toMatchObject({ ok: false, error: { message: /skillId/ } });
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_BIND, { id: "session-9", skillId: 7 }),
+    ).toMatchObject({ ok: false, error: { message: /skillId/ } });
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_BIND, { id: "bad id!", skillId: "skill-a" }),
+    ).toMatchObject({ ok: false, error: { message: /invalid/ } });
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_BIND, { id: "session-9", skillId: "skill-a" }),
+    ).toMatchObject({ ok: false, error: { message: /not found/i } });
+    expect(flowIds()).toEqual([]);
   });
 
   it("deletes one stored flow through the reset channel", async () => {

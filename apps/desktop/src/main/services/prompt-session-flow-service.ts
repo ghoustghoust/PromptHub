@@ -1,6 +1,10 @@
 import { PromptScriptFlowDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
-import { migrateLegacyScriptFlow } from "@prompthub/core";
+import {
+  bindPromptFlowOwner,
+  flowNeedsOwnerBinding,
+  migrateLegacyScriptFlow,
+} from "@prompthub/core";
 import {
   RESERVED_FLOW_OWNER_IDS,
   SCRIPT_FLOW_ID_PATTERN,
@@ -61,7 +65,8 @@ export function getSessionFlow(
 /**
  * Stores a validated v2 flow. The existing row is read first: a row this build
  * cannot read back is never overwritten, so unsupported or unparseable history
- * is not destroyed by the next save.
+ * is not destroyed by the next save. The flow owner travels with the flow; an
+ * unowned flow omits the field instead of storing `null`.
  */
 export function saveSessionFlow(
   db: Database.Database,
@@ -82,18 +87,72 @@ export function saveSessionFlow(
  * draft row moved and false when there was no draft. A target that already owns
  * a flow is a conflict: renaming into it is refused by storage, and leaving the
  * draft behind would silently orphan it, so this throws instead.
+ *
+ * `expectedOwnerSkillId` is the Skill the caller believes owns the draft. A
+ * draft owned by another Skill is never handed over, so one Skill's flow cannot
+ * become another Skill's session. A draft without an owner is bound to the
+ * expected Skill before it moves, because an owned session must know which
+ * Skill its flow came from. A legacy four-stage flow stays unbound: it does not
+ * belong to one Skill's method. The draft is read before the move, so a row
+ * this build cannot parse is refused and stays where it was.
  */
 export function moveSessionFlow(
   db: Database.Database,
   sessionId: string,
+  expectedOwnerSkillId?: string,
 ): boolean {
   const target = storageId(sessionId);
   const store = new PromptScriptFlowDB(db);
-  if (store.move(SESSION_FLOW_DRAFT_ID, target)) return true;
-  if (store.readStored(SESSION_FLOW_DRAFT_ID).state !== "absent") {
-    throw new Error(`Session ${target} already has a flow; refusing to overwrite it`);
-  }
-  return false;
+  return db.transaction(() => {
+    const draft = readStoredFlow(store, SESSION_FLOW_DRAFT_ID);
+    if (!draft) return false;
+    if (store.readStored(target).state !== "absent") {
+      throw new Error(`Session ${target} already has a flow; refusing to overwrite it`);
+    }
+    const expectedOwner = expectedOwnerSkillId?.trim() ?? "";
+    const owner = draft.ownerSkillId?.trim() ?? "";
+    if (expectedOwner && owner && owner !== expectedOwner) {
+      throw new Error(
+        `Session flow belongs to Skill ${owner}; refusing to attach it to ${expectedOwner}`,
+      );
+    }
+    if (expectedOwner && flowNeedsOwnerBinding(draft)) {
+      store.save(bindPromptFlowOwner(draft, expectedOwner), SESSION_FLOW_DRAFT_ID);
+    }
+    return store.move(SESSION_FLOW_DRAFT_ID, target);
+  })();
+}
+
+/**
+ * Records which Skill an unowned stored flow runs under. The binding is only
+ * filled in, never transferred: a flow already owned by another Skill is a
+ * conflict, and rebinding to the same owner changes nothing. A missing flow or
+ * an unreadable row is an error, so no binding is written to a flow the app
+ * cannot read back.
+ */
+export function bindSessionFlowOwner(
+  db: Database.Database,
+  sessionId: string | null,
+  skillId: string,
+): PromptFlow {
+  const owner = skillId.trim();
+  if (!owner) throw new Error("A non-empty Skill id is required to bind a flow");
+  const id = storageId(sessionId);
+  const store = new PromptScriptFlowDB(db);
+  return db.transaction(() => {
+    const stored = readStoredFlow(store, id);
+    if (!stored) throw new Error(`Session flow was not found: ${id}`);
+    const existing = stored.ownerSkillId?.trim() ?? "";
+    if (existing === owner) return stored;
+    if (existing) {
+      throw new Error(
+        `Session flow already belongs to Skill ${existing}; refusing to rebind it to ${owner}`,
+      );
+    }
+    const bound = bindPromptFlowOwner(stored, owner);
+    store.save(bound, id);
+    return bound;
+  })();
 }
 
 /**

@@ -36,6 +36,7 @@ import {
   sendSessionChat,
 } from "../services/prompt-session-service";
 import {
+  bindSessionFlowOwner,
   deleteSessionFlow,
   getSessionFlow,
   moveSessionFlow,
@@ -146,6 +147,36 @@ function sessionFlowSaveOf(input: unknown): { id: string | null; flow: unknown }
   const value = input as { id?: unknown; flow?: unknown };
   if (value.flow === undefined) throw new Error("A session flow payload is required");
   return { id: sessionFlowIdOf(value.id), flow: value.flow };
+}
+
+/**
+ * A bare id is the attach form without an owner expectation. The object form
+ * carries the Skill the caller believes owns the draft, so the move can refuse
+ * a cross-Skill handover; a blank owner is a caller mistake, not "unknown".
+ */
+function sessionFlowAttachOf(input: unknown): { id: string; ownerSkillId?: string } {
+  if (typeof input === "string") return { id: sessionIdOf(input) };
+  if (!input || typeof input !== "object") {
+    throw new Error("A session flow attach request is required");
+  }
+  const value = input as { id?: unknown; ownerSkillId?: unknown };
+  const id = sessionIdOf(value.id);
+  if (value.ownerSkillId === undefined || value.ownerSkillId === null) return { id };
+  if (typeof value.ownerSkillId !== "string" || !value.ownerSkillId.trim()) {
+    throw new Error("ownerSkillId must be a non-empty string");
+  }
+  return { id, ownerSkillId: value.ownerSkillId.trim() };
+}
+
+function sessionFlowBindOf(input: unknown): { id: string | null; skillId: string } {
+  if (!input || typeof input !== "object") {
+    throw new Error("A session flow bind request is required");
+  }
+  const value = input as { id?: unknown; skillId?: unknown };
+  if (typeof value.skillId !== "string" || !value.skillId.trim()) {
+    throw new Error("skillId is required");
+  }
+  return { id: sessionFlowIdOf(value.id), skillId: value.skillId.trim() };
 }
 
 /** Cancel targets a chat run, so the run id is the whole payload. */
@@ -333,9 +364,15 @@ export function registerPromptSessionIPC(db: Database.Database): void {
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH, (_, input: unknown) =>
     reply<PromptFlow | null>(() => {
-      const id = sessionIdOf(input);
-      moveSessionFlow(db, id);
-      return getSessionFlow(db, id);
+      const request = sessionFlowAttachOf(input);
+      moveSessionFlow(db, request.id, request.ownerSkillId);
+      return getSessionFlow(db, request.id);
+    }),
+  );
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_FLOW_BIND, (_, input: unknown) =>
+    reply<PromptFlow>(() => {
+      const request = sessionFlowBindOf(input);
+      return bindSessionFlowOwner(db, request.id, request.skillId);
     }),
   );
   // The explicit reset is the only path that may remove a row this build cannot

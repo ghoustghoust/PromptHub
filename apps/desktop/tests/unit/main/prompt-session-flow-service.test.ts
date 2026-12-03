@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createPromptFlow } from "@prompthub/core";
 import { SCHEMA_TABLES } from "@prompthub/db";
+import type { PromptFlowTemplate } from "@prompthub/shared/types";
 import DatabaseAdapter from "../../../src/main/database/sqlite";
 import {
   SESSION_FLOW_DRAFT_ID,
+  bindSessionFlowOwner,
   deleteSessionFlow,
   getSessionFlow,
   moveSessionFlow,
@@ -31,6 +34,13 @@ const v2WithText = (text: string) => ({
   ...v2,
   versions: { a: [{ version: 1, text, createdAt: "2026-12-02T00:00:00.000Z" }] },
 });
+
+const template: PromptFlowTemplate = {
+  id: "film",
+  title: "影视",
+  version: 1,
+  steps: [{ id: "a", title: "A", kind: "text", dependsOn: [] }],
+};
 
 function flowIds(): string[] {
   const rows = db.all("SELECT id FROM prompt_script_flow ORDER BY id") as Array<{
@@ -185,5 +195,130 @@ describe("session flow service", () => {
 
     expect(deleteSessionFlow(db, null)).toBe(true);
     expect(flowIds()).toEqual(["draft"]);
+  });
+});
+
+describe("session flow ownership", () => {
+  it("preserves the flow owner through save and read", () => {
+    saveSessionFlow(db, null, createPromptFlow(template, "skill-a"));
+
+    expect(getSessionFlow(db, null)?.ownerSkillId).toBe("skill-a");
+    expect(storedJson(SESSION_FLOW_DRAFT_ID)).toMatchObject({ ownerSkillId: "skill-a" });
+  });
+
+  it("never stores a null owner and omits an absent one", () => {
+    expect(() => saveSessionFlow(db, null, { ...v2, ownerSkillId: null })).toThrow(
+      /ownerSkillId/,
+    );
+    expect(flowIds()).toEqual([]);
+
+    saveSessionFlow(db, null, createPromptFlow(template));
+    expect(storedJson(SESSION_FLOW_DRAFT_ID)).not.toHaveProperty("ownerSkillId");
+  });
+
+  it("refuses to move a draft owned by another skill", () => {
+    saveSessionFlow(db, null, createPromptFlow(template, "skill-a"));
+
+    expect(() => moveSessionFlow(db, "s1", "skill-b")).toThrow(/skill-a/);
+
+    // Neither row moves or changes: the draft stays owned by the other Skill.
+    expect(getSessionFlow(db, "s1")).toBeNull();
+    expect(getSessionFlow(db, null)?.ownerSkillId).toBe("skill-a");
+    expect(flowIds()).toEqual([SESSION_FLOW_DRAFT_ID]);
+  });
+
+  it("moves a draft owned by the expected skill", () => {
+    saveSessionFlow(db, null, createPromptFlow(template, "skill-a"));
+
+    expect(moveSessionFlow(db, "s1", "skill-a")).toBe(true);
+
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
+    expect(getSessionFlow(db, null)).toBeNull();
+  });
+
+  it("binds a legacy ownerless draft before attach", () => {
+    saveSessionFlow(db, null, createPromptFlow(template));
+
+    expect(moveSessionFlow(db, "s1", "skill-a")).toBe(true);
+
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
+    expect(storedJson("s1")).toMatchObject({ ownerSkillId: "skill-a" });
+  });
+
+  it("leaves a legacy four-stage draft unbound when it moves", () => {
+    saveSessionFlow(db, null, { versions: {} });
+    expect(getSessionFlow(db, null)?.template.id).toBe("legacy-four-stage");
+
+    expect(moveSessionFlow(db, "s1", "skill-a")).toBe(true);
+
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBeUndefined();
+  });
+
+  it("refuses to bind or move when the target already owns a flow", () => {
+    saveSessionFlow(db, "s1", v2WithText("saved"));
+    saveSessionFlow(db, null, createPromptFlow(template));
+
+    expect(() => moveSessionFlow(db, "s1", "skill-a")).toThrow(/already has a flow/);
+
+    // The failed attach must not leave a partial binding behind on the draft.
+    expect(getSessionFlow(db, null)?.ownerSkillId).toBeUndefined();
+    expect(getSessionFlow(db, "s1")).toMatchObject({ versions: { a: [{ text: "saved" }] } });
+  });
+
+  it("refuses to attach a draft it cannot read as a flow", () => {
+    insertRaw(SESSION_FLOW_DRAFT_ID, "{not json");
+
+    expect(() => moveSessionFlow(db, "s1", "skill-a")).toThrow(/valid JSON/);
+    expect(storedRaw(SESSION_FLOW_DRAFT_ID)).toBe("{not json");
+    expect(getSessionFlow(db, "s1")).toBeNull();
+  });
+});
+
+describe("session flow owner binding", () => {
+  it("binds an ownerless flow to the chosen skill", () => {
+    saveSessionFlow(db, "s1", createPromptFlow(template));
+
+    const bound = bindSessionFlowOwner(db, "s1", " skill-a ");
+
+    expect(bound.ownerSkillId).toBe("skill-a");
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
+    expect(storedJson("s1")).toMatchObject({ ownerSkillId: "skill-a" });
+    expect(flowIds()).toEqual(["s1"]);
+  });
+
+  it("binds the unsaved-session draft when the id is null", () => {
+    saveSessionFlow(db, null, createPromptFlow(template));
+
+    expect(bindSessionFlowOwner(db, null, "skill-a").ownerSkillId).toBe("skill-a");
+    expect(getSessionFlow(db, null)?.ownerSkillId).toBe("skill-a");
+  });
+
+  it("accepts rebinding to the same owner", () => {
+    saveSessionFlow(db, "s1", createPromptFlow(template, "skill-a"));
+
+    expect(bindSessionFlowOwner(db, "s1", "skill-a").ownerSkillId).toBe("skill-a");
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
+  });
+
+  it("refuses to rebind a flow owned by another skill", () => {
+    saveSessionFlow(db, "s1", createPromptFlow(template, "skill-a"));
+
+    expect(() => bindSessionFlowOwner(db, "s1", "skill-b")).toThrow(/skill-a/);
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
+  });
+
+  it("rejects a blank skill id and a missing flow", () => {
+    expect(() => bindSessionFlowOwner(db, "missing", "skill-a")).toThrow(/not found/i);
+
+    saveSessionFlow(db, "s1", createPromptFlow(template));
+    expect(() => bindSessionFlowOwner(db, "s1", "   ")).toThrow(/Skill id/);
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBeUndefined();
+  });
+
+  it("refuses to bind a flow it cannot read", () => {
+    insertRaw("s1", "{not json");
+
+    expect(() => bindSessionFlowOwner(db, "s1", "skill-a")).toThrow(/valid JSON/);
+    expect(storedRaw("s1")).toBe("{not json");
   });
 });

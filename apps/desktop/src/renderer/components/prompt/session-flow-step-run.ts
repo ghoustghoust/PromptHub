@@ -82,6 +82,8 @@ export interface ResolvedFlowUnitSettings {
   durationSeconds: number;
   materials: PromptUnitMaterials;
   dialogue: PromptUnitDialogue;
+  aspectRatio: string;
+  resolution: string;
 }
 
 /**
@@ -110,8 +112,11 @@ export function resolveFlowUnitSettings(
       settings.durationSeconds ??
       params?.durationSeconds ??
       DEFAULT_UNIT_DURATION_SECONDS,
-    materials: settings.materials ?? createUnitMaterials("text"),
+    materials:
+      settings.materials ?? createUnitMaterials(params?.imageMode ?? "text"),
     dialogue: settings.dialogue ?? params?.dialogue ?? "optional",
+    aspectRatio: settings.aspectRatio ?? params?.aspectRatio ?? "",
+    resolution: settings.resolution ?? params?.resolution ?? "",
   };
 }
 
@@ -144,6 +149,8 @@ export function buildFlowStepSystem(input: SessionFlowStepRunInput): string {
           ? { unitMaterials: settings.materials }
           : {}),
         dialogueRequirement: settings.dialogue,
+        ...(settings.aspectRatio ? { unitAspectRatio: settings.aspectRatio } : {}),
+        ...(settings.resolution ? { unitResolution: settings.resolution } : {}),
       },
       { plainText: true },
     );
@@ -274,6 +281,20 @@ export function withUnitDialogue(
   dialogue: PromptUnitDialogue,
 ): PromptFlowStepSettings {
   return { ...settings, dialogue };
+}
+
+export function withUnitAspectRatio(
+  settings: PromptFlowStepSettings,
+  aspectRatio: string,
+): PromptFlowStepSettings {
+  return { ...settings, aspectRatio: aspectRatio.trim() || undefined };
+}
+
+export function withUnitResolution(
+  settings: PromptFlowStepSettings,
+  resolution: string,
+): PromptFlowStepSettings {
+  return { ...settings, resolution: resolution.trim() || undefined };
 }
 
 /**

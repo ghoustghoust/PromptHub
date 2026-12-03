@@ -42,10 +42,14 @@ interface SessionUnitMaterialsProps {
   durationSeconds: number;
   materials: PromptUnitMaterials;
   dialogue: PromptUnitDialogue;
+  aspectRatio: string;
+  resolution: string;
   disabled?: boolean;
   onDurationChange: (seconds: number) => void;
   onMaterialMode: (mode: PromptUnitMaterialMode) => void;
   onDialogueChange: (dialogue: PromptUnitDialogue) => void;
+  onAspectRatioChange: (value: string) => void;
+  onResolutionChange: (value: string) => void;
   onFillSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
   onDescribeSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
   describingSlot: string | null;
@@ -61,10 +65,14 @@ export function SessionUnitMaterials({
   durationSeconds,
   materials,
   dialogue,
+  aspectRatio,
+  resolution,
   disabled = false,
   onDurationChange,
   onMaterialMode,
   onDialogueChange,
+  onAspectRatioChange,
+  onResolutionChange,
   onFillSlot,
   onDescribeSlot,
   describingSlot,
@@ -163,6 +171,37 @@ export function SessionUnitMaterials({
             );
           })}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+        <label className="flex items-center gap-1">
+          <span>{t("session.flow.unit.aspectRatio")}</span>
+          <select
+            value={aspectRatio}
+            disabled={disabled}
+            onChange={(event) => onAspectRatioChange(event.target.value)}
+            aria-label={t("session.flow.unit.aspectRatio")}
+            data-testid="session-unit-aspect-ratio"
+            className="h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground"
+          >
+            <option value="">—</option>
+            {["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-1">
+          <span>{t("session.flow.unit.resolution")}</span>
+          <input
+            value={resolution}
+            disabled={disabled}
+            placeholder="1920x1080"
+            onChange={(event) => onResolutionChange(event.target.value)}
+            aria-label={t("session.flow.unit.resolution")}
+            data-testid="session-unit-resolution"
+            className="h-7 w-28 rounded-md border border-border bg-background px-2 text-xs"
+          />
+        </label>
       </div>
 
       {materials.slots.length > 0 && (

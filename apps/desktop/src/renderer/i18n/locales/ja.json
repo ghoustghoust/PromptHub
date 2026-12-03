@@ -2417,6 +2417,8 @@
     "temperatureDesc": "出力のランダム性を制御、値が高いほどランダム (0-2)",
     "maxTokens": "最大トークン",
     "maxTokensDesc": "出力の最大トークン数を制限",
+    "modelContextWindow": "コンテキストウィンドウ",
+    "modelContextWindowHint": "プロバイダーのコンテキストウィンドウ（トークン）。空欄ならローカルエンジンのウィンドウを使用します。",
     "topP": "Top P",
     "topPDesc": "核サンプリングパラメータ、出力の多様性を制御 (0-1)",
     "topK": "Top K",
@@ -4943,6 +4945,8 @@
           "references": "参照画像"
         },
         "dialogueLabel": "セリフ",
+      "aspectRatio": "アスペクト比",
+      "resolution": "解像度",
         "dialogue": {
           "options": {
             "required": "必須",
@@ -5025,6 +5029,12 @@
       "empty": "用語も参照カードも未選択です。スキルはメッセージだけで動作します。",
       "termsTab": "用語",
       "referencesTab": "参照",
+      "knowledgeTab": "ナレッジ",
+      "knowledgeHint": "インポートした方法論モジュールです。選択した内容は Skill の後に追加され、コンテキスト予算に含まれます。",
+      "knowledgeSelected": "{{count}} 件選択",
+      "knowledgeClear": "ナレッジをクリア",
+      "knowledgeEmpty": "ナレッジパックはまだインポートされていません。",
+      "knowledgeLimit": "最大 {{max}} 件のモジュールを選択できます。",
       "summaryCount": "用語 {{terms}} · カード {{cards}} / {{max}}",
       "summary": "素材は約 {{tokens}} プロンプトトークンを使用します。",
       "done": "完了",

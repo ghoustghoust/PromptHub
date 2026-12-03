@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FolderPlusIcon, LoaderCircleIcon } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
+import { SessionKnowledgePicker } from "./SessionKnowledgePicker";
 import { PromptReferencePicker } from "./PromptReferencePicker";
 import { PromptTermPicker } from "./PromptTermPicker";
 import type { useSessionMaterials } from "./useSessionMaterials";
@@ -16,8 +17,8 @@ export interface SessionMaterialsModalProps {
 }
 
 /**
- * The full materials picker: terms on one tab, reference cards on the other.
- * Both write the same materials state the sidebar summarizes.
+ * The full materials picker: terms, reference cards, and imported knowledge
+ * modules. All three write the same materials state the sidebar summarizes.
  */
 export function SessionMaterialsModal({
   isOpen,
@@ -25,7 +26,7 @@ export function SessionMaterialsModal({
   materials,
 }: SessionMaterialsModalProps): ReactElement {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<"terms" | "references">("terms");
+  const [tab, setTab] = useState<"terms" | "references" | "knowledge">("terms");
 
   return (
     <Modal
@@ -61,6 +62,7 @@ export function SessionMaterialsModal({
             [
               ["terms", "session.materials.termsTab"],
               ["references", "session.materials.referencesTab"],
+              ["knowledge", "session.materials.knowledgeTab"],
             ] as const
           ).map(([value, labelKey]) => {
             const active = tab === value;
@@ -82,7 +84,9 @@ export function SessionMaterialsModal({
                 <span className="ml-1.5 tabular-nums opacity-70">
                   {value === "terms"
                     ? materials.usableTermCount
-                    : materials.referenceIds.length}
+                    : value === "references"
+                      ? materials.referenceIds.length
+                      : materials.knowledgeModuleIds.length}
                 </span>
               </button>
             );
@@ -105,7 +109,7 @@ export function SessionMaterialsModal({
               onStateChange={materials.setTermState}
               onClear={materials.clearTerms}
             />
-          ) : (
+          ) : tab === "references" ? (
             <div className="h-full space-y-2 overflow-y-auto">
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -143,6 +147,15 @@ export function SessionMaterialsModal({
                 onToggle={materials.toggleReference}
               />
             </div>
+          ) : (
+            <SessionKnowledgePicker
+              packs={materials.knowledgePacks}
+              modules={materials.knowledgeModules}
+              selectedIds={materials.knowledgeModuleIds}
+              loading={materials.loadingKnowledge}
+              onToggle={materials.toggleKnowledgeModule}
+              onClear={materials.clearKnowledge}
+            />
           )}
         </div>
       </div>

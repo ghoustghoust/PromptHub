@@ -145,14 +145,24 @@ export function toAIConfig(
   };
 }
 
+function isLoopbackUrl(value: string): boolean {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host === "127.0.0.1" || host === "localhost" || host === "::1";
+  } catch {
+    return false;
+  }
+}
+
 export function isConfiguredModel(
   model: AIModelConfig | null | undefined,
 ): model is AIModelConfig {
+  const apiUrl = model?.apiUrl?.trim() ?? "";
   return Boolean(
     model &&
     model.provider?.trim() &&
-    model.apiKey?.trim() &&
-    model.apiUrl?.trim() &&
+    (model.apiKey?.trim() || isLoopbackUrl(apiUrl)) &&
+    apiUrl &&
     model.model?.trim(),
   );
 }

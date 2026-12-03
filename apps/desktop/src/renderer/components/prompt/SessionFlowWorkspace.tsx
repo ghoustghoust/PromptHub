@@ -34,8 +34,10 @@ import {
   resolveFlowStepBlockers,
   resolveFlowUnitSettings,
   unitDialogueSatisfied,
+  withUnitAspectRatio,
   withUnitDialogue,
   withUnitDuration,
+  withUnitResolution,
   withUnitMaterialSlot,
   withUnitMode,
   withUnitShotCount,
@@ -347,6 +349,8 @@ export function SessionFlowWorkspace({
           shotCount: unitSettings.shotCount,
           materials: unitSettings.materials,
           dialogue: unitSettings.dialogue,
+          aspectRatio: unitSettings.aspectRatio,
+          resolution: unitSettings.resolution,
           disabled: stepRun.running || loadFailed || isSkipped,
           onDurationChange: (seconds: number) =>
             onSettingsChange(withUnitDuration(settings, seconds)),
@@ -358,6 +362,10 @@ export function SessionFlowWorkspace({
             setDialogueError("");
             onSettingsChange(withUnitDialogue(settings, dialogue));
           },
+          onAspectRatioChange: (value: string) =>
+            onSettingsChange(withUnitAspectRatio(settings, value)),
+          onResolutionChange: (value: string) =>
+            onSettingsChange(withUnitResolution(settings, value)),
           onFillSlot: (kind: PromptUnitMaterialKind, index?: number) =>
             void fillSlot(kind, index),
           onDescribeSlot: (kind: PromptUnitMaterialKind, index?: number) =>

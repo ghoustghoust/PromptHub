@@ -139,11 +139,15 @@ function unitText(
   shotCount: number,
   materials?: PromptUnitMaterials,
   dialogue?: PromptUnitDialogue,
+  aspectRatio?: string,
+  resolution?: string,
 ): string {
   const count = shotCount > 0 ? shotCount : 4;
   return [
     `This stage produces a shot-ready prompt for ${durationSeconds} seconds, split into ${count} timed shots.`,
     "Give each shot an explicit time range, framing and action, then add the soundscape; keep the people, places and event order of the storyboard.",
+    ...(aspectRatio ? [`The output aspect ratio is ${aspectRatio}.`] : []),
+    ...(resolution ? [`The output resolution is ${resolution}.`] : []),
     ...unitMaterialText(materials),
     ...unitMaterialDescriptionText(materials),
     ...unitDialogueText(dialogue),
@@ -249,6 +253,8 @@ export function resolveStageContract(
       shotCount,
       input.unitMaterials,
       input.dialogueRequirement,
+      input.unitAspectRatio,
+      input.unitResolution,
     ),
   };
 }

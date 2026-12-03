@@ -84,12 +84,23 @@ function materialsSnapshot(value: string): PromptSessionMaterialsSnapshot {
   try {
     const parsed: unknown = JSON.parse(value);
     if (!parsed || typeof parsed !== "object") return { terms: [], referenceIds: [] };
-    const record = parsed as { terms?: unknown; referenceIds?: unknown };
+    const record = parsed as {
+      terms?: unknown;
+      referenceIds?: unknown;
+      knowledgeModuleIds?: unknown;
+    };
     return {
       terms: Array.isArray(record.terms) ? record.terms as PromptSessionMaterialsSnapshot["terms"] : [],
       referenceIds: Array.isArray(record.referenceIds)
         ? record.referenceIds.filter((id): id is string => typeof id === "string")
         : [],
+      ...(Array.isArray(record.knowledgeModuleIds)
+        ? {
+            knowledgeModuleIds: record.knowledgeModuleIds.filter(
+              (id): id is string => typeof id === "string",
+            ),
+          }
+        : {}),
     };
   } catch {
     return { terms: [], referenceIds: [] };

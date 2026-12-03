@@ -103,6 +103,20 @@ export function sessionAttachmentRoleLabel(
  * Text-only models receive roles and labels, never pixels. The list stays out
  * of the prompt body so the renderer can display the delivery separately.
  */
+export function composeHistoricalAttachmentNote(
+  attachments: PromptSessionAttachment[],
+): string {
+  const described = attachments.filter((attachment) => attachment.description);
+  if (described.length === 0) return "";
+  return [
+    "Earlier reference images in this conversation have text descriptions available. Pixels are still unavailable; use these descriptions as facts and do not invent beyond them.",
+    ...described.map(
+      (attachment, index) =>
+        `${index + 1}. ${sessionAttachmentRoleLabel(attachment.role)} ${attachment.label}: ${attachment.description}`,
+    ),
+  ].join("\n");
+}
+
 export function composeSessionAttachmentNote(
   attachments: PromptSessionAttachment[],
 ): string {

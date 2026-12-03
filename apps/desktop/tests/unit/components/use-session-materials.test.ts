@@ -1,5 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type {
+  PromptKnowledgeModule,
+  PromptKnowledgePack,
   PromptReferenceItem,
   PromptVocabularySearchItem,
 } from "@prompthub/shared/types";
@@ -34,6 +36,32 @@ const references = [
   reference("r4", "Fourth"),
 ];
 
+const knowledgePack: PromptKnowledgePack = {
+  id: "pack-1",
+  name: "Film method",
+  kind: "knowledge",
+  sourceHash: "pack-hash",
+  status: "ready",
+  createdAt: 1,
+  updatedAt: 1,
+};
+const knowledgeModule: PromptKnowledgeModule = {
+  id: "km1",
+  packId: "pack-1",
+  moduleKey: "scene-rhythm",
+  title: "Scene rhythm",
+  role: "knowledge",
+  contractGroups: [],
+  layer: "S",
+  triggers: [],
+  dependsOn: [],
+  content: "Each scene ends on a concrete, shootable action.",
+  contentHash: "module-hash",
+  tokens: 20,
+  ord: 1,
+};
+const listKnowledgePacks = vi.fn(async () => ({ ok: true as const, data: [knowledgePack] }));
+const listKnowledgeModules = vi.fn(async () => ({ ok: true as const, data: [knowledgeModule] }));
 const listReferences = vi.fn(async () => ({ ok: true as const, data: references }));
 const previewReferences = vi.fn(async () => ({
   ok: true as const,
@@ -75,6 +103,10 @@ beforeEach(() => {
   Object.defineProperty(window, "api", {
     configurable: true,
     value: {
+      promptKnowledge: {
+        listPacks: listKnowledgePacks,
+        listModules: listKnowledgeModules,
+      },
       promptReference: {
         list: listReferences,
         preview: previewReferences,
@@ -143,6 +175,21 @@ describe("useSessionMaterials", () => {
 
     expect(listReferences).toHaveBeenCalledTimes(2);
     expect(result.current.referenceItems.map((item) => item.id)).toEqual(["r1", "r2", "r3", "r4"]);
+  });
+
+  it("loads and selects knowledge modules, then restores them with the snapshot", async () => {
+    const { result } = renderHook(() => useSessionMaterials());
+    await waitFor(() => expect(result.current.knowledgeModules).toHaveLength(1));
+
+    act(() => result.current.toggleKnowledgeModule("km1"));
+    expect(result.current.knowledgeModuleIds).toEqual(["km1"]);
+    expect(result.current.materialsText).toContain("Each scene ends on a concrete");
+    expect(result.current.snapshot.knowledgeModuleIds).toEqual(["km1"]);
+
+    act(() => result.current.clearKnowledge());
+    expect(result.current.knowledgeModuleIds).toEqual([]);
+    act(() => result.current.restore({ terms: [], referenceIds: [], knowledgeModuleIds: ["km1"] }));
+    expect(result.current.knowledgeModuleIds).toEqual(["km1"]);
   });
 
   it("imports a reference library and refreshes the picker", async () => {

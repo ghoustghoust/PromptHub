@@ -32,11 +32,15 @@ export interface SessionFlowUnitControls {
   shotCount: number;
   materials: PromptUnitMaterials;
   dialogue: PromptUnitDialogue;
+  aspectRatio: string;
+  resolution: string;
   disabled: boolean;
   onDurationChange: (seconds: number) => void;
   onShotCountChange: (count: number) => void;
   onMaterialMode: (mode: PromptUnitMaterialMode) => void;
   onDialogueChange: (dialogue: PromptUnitDialogue) => void;
+  onAspectRatioChange: (value: string) => void;
+  onResolutionChange: (value: string) => void;
   onFillSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
   onDescribeSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
   describingSlot: string | null;
@@ -348,10 +352,14 @@ export function SessionFlowStepCard({
             durationSeconds={unit.durationSeconds}
             materials={unit.materials}
             dialogue={unit.dialogue}
+            aspectRatio={unit.aspectRatio}
+            resolution={unit.resolution}
             disabled={unit.disabled}
             onDurationChange={unit.onDurationChange}
             onMaterialMode={unit.onMaterialMode}
             onDialogueChange={unit.onDialogueChange}
+            onAspectRatioChange={unit.onAspectRatioChange}
+            onResolutionChange={unit.onResolutionChange}
             onFillSlot={unit.onFillSlot}
             onDescribeSlot={unit.onDescribeSlot}
             describingSlot={unit.describingSlot}

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
+  PromptKnowledgeModule,
+  PromptKnowledgePack,
   PromptReferenceItem,
   PromptSessionMaterialsSnapshot,
   PromptVocabularySearchItem,
 } from "@prompthub/shared/types";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
 import {
+  MAX_SESSION_KNOWLEDGE_MODULES,
   MAX_SESSION_REFERENCES,
   buildSessionMaterialsText,
   buildSessionReferenceText,
@@ -25,6 +28,11 @@ export function useSessionMaterials() {
   const { t } = useTranslation();
   const [referenceItems, setReferenceItems] = useState<PromptReferenceItem[]>([]);
   const [referenceIds, setReferenceIds] = useState<string[]>([]);
+  const [knowledgePacks, setKnowledgePacks] = useState<PromptKnowledgePack[]>([]);
+  const [knowledgeModules, setKnowledgeModules] = useState<PromptKnowledgeModule[]>([]);
+  const [knowledgeModuleIds, setKnowledgeModuleIds] = useState<string[]>([]);
+  const knowledgeIdsRef = useRef<string[]>([]);
+  const [loadingKnowledge, setLoadingKnowledge] = useState(false);
   // Toggles can land in one React batch; the ref keeps the cap check on the
   // latest selection instead of a render-time closure.
   const referenceIdsRef = useRef<string[]>([]);
@@ -42,21 +50,50 @@ export function useSessionMaterials() {
     return reply.data;
   }, []);
 
+  const loadKnowledge = useCallback(async (): Promise<void> => {
+    setLoadingKnowledge(true);
+    try {
+      const packsReply = await window.api.promptKnowledge.listPacks();
+      if (packsReply.ok !== true) throw new Error(packsReply.error.message);
+      const packs = packsReply.data.filter(
+        (pack) => pack.kind !== "skill" && pack.status !== "disabled",
+      );
+      const moduleReplies = await Promise.all(
+        packs.map(async (pack) => {
+          const reply = await window.api.promptKnowledge.listModules(pack.id);
+          if (reply.ok !== true) throw new Error(reply.error.message);
+          return reply.data;
+        }),
+      );
+      setKnowledgePacks(packs);
+      setKnowledgeModules(moduleReplies.flat());
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setLoadingKnowledge(false);
+    }
+  }, []);
+
+  const refreshKnowledge = useCallback(async (): Promise<void> => {
+    await loadKnowledge();
+  }, [loadKnowledge]);
+
   const refreshReferences = useCallback(async (): Promise<void> => {
     try {
       await loadReferences();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     }
-  }, [loadReferences]);
+  }, [loadKnowledge, loadReferences]);
 
   useEffect(() => {
     let active = true;
     void Promise.all([
       loadReferences(),
+      loadKnowledge(),
       window.api.promptOrchestrator.listSeries(),
     ])
-      .then(([, seriesReply]) => {
+      .then(([, , seriesReply]) => {
         if (!active) return;
         if (seriesReply.ok === true) setSeriesOptions(seriesReply.data);
         else setError(seriesReply.error.message);
@@ -67,11 +104,14 @@ export function useSessionMaterials() {
     return () => {
       active = false;
     };
-  }, [loadReferences]);
+  }, [loadKnowledge, loadReferences]);
 
   useEffect(() => {
     referenceIdsRef.current = referenceIds;
   }, [referenceIds]);
+  useEffect(() => {
+    knowledgeIdsRef.current = knowledgeModuleIds;
+  }, [knowledgeModuleIds]);
 
   const toggleReference = useCallback(
     (id: string) => {
@@ -86,6 +126,32 @@ export function useSessionMaterials() {
     },
     [t],
   );
+
+  const toggleKnowledgeModule = useCallback((id: string) => {
+    const current = knowledgeIdsRef.current;
+    if (current.includes(id)) {
+      const next = current.filter((entry) => entry !== id);
+      knowledgeIdsRef.current = next;
+      setKnowledgeModuleIds(next);
+      setError("");
+      return;
+    }
+    if (current.length >= MAX_SESSION_KNOWLEDGE_MODULES) {
+      setError(t("session.materials.knowledgeLimit", {
+        max: MAX_SESSION_KNOWLEDGE_MODULES,
+      }));
+      return;
+    }
+    const next = [...current, id];
+    knowledgeIdsRef.current = next;
+    setKnowledgeModuleIds(next);
+    setError("");
+  }, [t]);
+
+  const clearKnowledge = useCallback(() => {
+    knowledgeIdsRef.current = [];
+    setKnowledgeModuleIds([]);
+  }, []);
 
   const addTerm = useCallback((term: PromptVocabularySearchItem) => {
     setError("");
@@ -122,6 +188,12 @@ export function useSessionMaterials() {
     const ids = snapshot.referenceIds.slice(0, MAX_SESSION_REFERENCES);
     referenceIdsRef.current = ids;
     setReferenceIds(ids);
+    const knowledgeIds = (snapshot.knowledgeModuleIds ?? []).slice(
+      0,
+      MAX_SESSION_KNOWLEDGE_MODULES,
+    );
+    knowledgeIdsRef.current = knowledgeIds;
+    setKnowledgeModuleIds(knowledgeIds);
     setError("");
   }, []);
 
@@ -155,9 +227,13 @@ export function useSessionMaterials() {
     () => estimatePromptTokens(buildSessionReferenceText(selectedReferences)),
     [selectedReferences],
   );
+  const selectedKnowledgeModules = useMemo(
+    () => knowledgeModules.filter((module) => knowledgeModuleIds.includes(module.id)),
+    [knowledgeModuleIds, knowledgeModules],
+  );
   const materialsText = useMemo(
-    () => buildSessionMaterialsText(selectedReferences, terms),
-    [selectedReferences, terms],
+    () => buildSessionMaterialsText(selectedReferences, terms, selectedKnowledgeModules),
+    [selectedKnowledgeModules, selectedReferences, terms],
   );
   const materialTokens = useMemo(
     () => estimatePromptTokens(materialsText),
@@ -165,8 +241,8 @@ export function useSessionMaterials() {
   );
   const usableTermCount = terms.filter((term) => term.state !== "excluded").length;
   const snapshot = useMemo<PromptSessionMaterialsSnapshot>(
-    () => ({ terms, referenceIds }),
-    [terms, referenceIds],
+    () => ({ terms, referenceIds, knowledgeModuleIds }),
+    [knowledgeModuleIds, terms, referenceIds],
   );
 
   return {
@@ -176,6 +252,14 @@ export function useSessionMaterials() {
     referenceTokens,
     toggleReference,
     refreshReferences,
+    knowledgePacks,
+    knowledgeModules,
+    knowledgeModuleIds,
+    selectedKnowledgeModules,
+    toggleKnowledgeModule,
+    clearKnowledge,
+    refreshKnowledge,
+    loadingKnowledge,
     snapshot,
     restore,
     importingReferences,

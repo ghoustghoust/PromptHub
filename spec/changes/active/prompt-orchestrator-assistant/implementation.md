@@ -2080,6 +2080,26 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   上下文元数据；未增加比例/分辨率字段；聊天后续轮次只把当前轮附件描述写入系统提示，不回放历史
   附件描述。未跑全量 unit、release harness 与真实模型 live 流程。
 
+#### 5.81 第一批补口：知识包入口、模型窗口、unit 参数与真实视觉（2026-12-03）
+
+- **知识包入口**：Session Materials 增加 Knowledge 页，读取已导入的非 Skill 知识包与模块；选择内容作为
+  独立方法块追加在 Skill 之后，最多 8 个模块，计入上下文预算。选择写入
+  `PromptSessionMaterialsSnapshot.knowledgeModuleIds`，随会话保存/恢复；色卡继续使用现有 References 页。
+- **逐模型上下文**：`AIModelConfig` 增加可选 `contextWindow`，模型编辑页可填写并清空；Session 取
+  “模型声明窗口”和本地引擎窗口的较小值生成档位，模型切换会重新校验并回到可用档位。
+- **unit 参数与图片能力**：`flow.json` 的 unit `params` 增加 `aspectRatio`、`resolution` 和 `imageMode`；
+  卡片显示比例/分辨率并保存到设置与版本。`imageMode` 只作为 Skill 默认图片分支，用户仍可切换。
+- **历史附件描述**：后续聊天轮次会把历史附件中已有的文字描述重新注入 system，去重且不重复当前轮；
+  仍不发送图片像素。
+- **真实视觉修复与验收**：本地 NInfer 逆推暴露三个真实兼容问题并修复：loopback 模型允许空 API Key；
+  图片 detail 从 `high` 改为 `auto`；视觉请求 `topK` 限制为 20。真实 live 使用本地 27B 视觉引擎，
+  130.2 秒返回 1,028 字描述，保存为可复跑的 env-gated spec；未记录图片正文或对话内容。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`、桌面生产构建通过；知识/附件/上下文/模型/流程定向
+  单测通过；真实窗口 6 例 e2e 通过（1.9 分钟，含 Knowledge 页、比例/分辨率与版本记录）；本地视觉
+  live 1 例通过（2.3 分钟）。
+- **未做**：历史重复色卡/旧角色/旧 contract 的数据迁移仍在备份报告之后；Skill 单选互斥与统一任务
+  合同、内置 Skill 补齐、流程 owner 转移/自动修复/孤儿清扫尚未开始。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

@@ -90,6 +90,43 @@ function readParams(
     }
     params.dialogue = value.dialogue;
   }
+  if (value.imageMode !== undefined) {
+    if (
+      value.imageMode !== "text" &&
+      value.imageMode !== "first-frame" &&
+      value.imageMode !== "first-last" &&
+      value.imageMode !== "references"
+    ) {
+      throw new PromptFlowTemplateError(
+        `Flow step ${stepId} imageMode must be text, first-frame, first-last, or references`,
+      );
+    }
+    params.imageMode = value.imageMode;
+  }
+  if (value.aspectRatio !== undefined) {
+    if (
+      typeof value.aspectRatio !== "string" ||
+      !value.aspectRatio.trim() ||
+      value.aspectRatio.length > 32
+    ) {
+      throw new PromptFlowTemplateError(
+        `Flow step ${stepId} aspectRatio must be a short non-empty string`,
+      );
+    }
+    params.aspectRatio = value.aspectRatio.trim();
+  }
+  if (value.resolution !== undefined) {
+    if (
+      typeof value.resolution !== "string" ||
+      !value.resolution.trim() ||
+      value.resolution.length > 32
+    ) {
+      throw new PromptFlowTemplateError(
+        `Flow step ${stepId} resolution must be a short non-empty string`,
+      );
+    }
+    params.resolution = value.resolution.trim();
+  }
   return Object.keys(params).length > 0 ? params : undefined;
 }
 

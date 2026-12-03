@@ -2417,6 +2417,8 @@
     "temperatureDesc": "控制輸出隨機性，值越高越隨機 (0-2)",
     "maxTokens": "最大 Token",
     "maxTokensDesc": "限制輸出的最大 token 數量",
+    "modelContextWindow": "上下文視窗",
+    "modelContextWindowHint": "模型提供的上下文視窗 token 數；留空則使用本機引擎視窗。",
     "topP": "Top P",
     "topPDesc": "核採樣參數，控制輸出多樣性 (0-1)",
     "topK": "Top K",
@@ -4943,6 +4945,8 @@
           "references": "參考圖"
         },
         "dialogueLabel": "對白",
+      "aspectRatio": "畫面比例",
+      "resolution": "解析度",
         "dialogue": {
           "options": {
             "required": "必須",
@@ -5025,6 +5029,12 @@
       "empty": "還沒有選詞條或參考卡，skill 只按你的訊息工作。",
       "termsTab": "詞條",
       "referencesTab": "參考",
+      "knowledgeTab": "知識包",
+      "knowledgeHint": "已匯入的方法模組。選取內容會附加在 Skill 之後，並計入上下文預算。",
+      "knowledgeSelected": "已選 {{count}}",
+      "knowledgeClear": "清空知識",
+      "knowledgeEmpty": "還沒有匯入知識包。",
+      "knowledgeLimit": "最多選取 {{max}} 個模組。",
       "summaryCount": "詞條 {{terms}} · 卡片 {{cards}} / {{max}}",
       "summary": "素材約佔 {{tokens}} 個提示詞 token。",
       "done": "完成",

@@ -107,6 +107,8 @@ export interface AIModelConfig {
   apiKey: string;
   apiUrl: string;
   model: string;
+  /** Context window the provider documents, when it is known. */
+  contextWindow?: number;
   isDefault?: boolean;
   lastVerifiedAt?: string;
   capabilities?: AIModelCapabilities;

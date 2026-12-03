@@ -247,12 +247,40 @@ describe("usePromptSession skill chat", () => {
     expect(chatCompletion).toHaveBeenCalledOnce();
     const messageContent = chatCompletion.mock.calls[0][1][1].content;
     expect(JSON.stringify(messageContent)).toContain("data:image/png;base64,QUJD");
+    expect(JSON.stringify(messageContent)).toContain('"detail":"auto"');
+    expect(chatCompletion.mock.calls[0][2]).toMatchObject({ topK: 20 });
     expect(hook.result.current.draftAttachments[0].description).toBe(
       "A courier under an awning.",
     );
   });
 
-  it("changes the saved context tier and refuses to shrink below current use", async () => {
+  it("replays earlier attachment descriptions on a follow-up turn", async () => {
+    const { chat } = install();
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.selectedSkillId).toBe("pack-1"));
+    await waitFor(() => expect(hook.result.current.llmModelId).toBe("chat"));
+    const attachment = {
+      id: "a1",
+      role: "reference" as const,
+      fileName: "saved-ref.png",
+      label: "参考",
+      description: "A courier under a wet awning.",
+    };
+
+    await act(async () => {
+      await hook.result.current.sendMessage("按参考图写开场", [attachment]);
+    });
+    await act(async () => {
+      await hook.result.current.sendMessage("继续写第二场");
+    });
+
+    expect(chat.mock.calls[1][0].system).toContain("Earlier reference images");
+    expect(chat.mock.calls[1][0].system).toContain(
+      "A courier under a wet awning.",
+    );
+  });
+
+it("changes the saved context tier and refuses to shrink below current use", async () => {
     install();
     const hook = renderHook(() =>
       usePromptSession(32768, 11264, "Visual references", 12000),
@@ -275,7 +303,20 @@ describe("usePromptSession skill chat", () => {
     expect(hook.result.current.budget.contextTokens).toBe(16384);
   });
 
-  it("clamps the selected tier when the engine window shrinks", async () => {
+  it("caps the session tier at the selected model context window", async () => {
+    install();
+    useSettingsStore.setState({
+      aiModels: [{ ...chatModel(), contextWindow: 8192 }],
+      modelRouteDefaults: { mainText: "chat" },
+    } as Partial<ReturnType<typeof useSettingsStore.getState>>);
+    const hook = renderHook(() => usePromptSession(32768));
+    await waitFor(() => expect(hook.result.current.llmModelId).toBe("chat"));
+    await waitFor(() => expect(hook.result.current.contextTokens).toBe(8192));
+    expect(hook.result.current.contextTiers).toEqual([8192]);
+    expect(hook.result.current.budget.contextTokens).toBe(8192);
+  });
+
+it("clamps the selected tier when the engine window shrinks", async () => {
     install();
     const hook = renderHook(
       ({ max }: { max: number }) => usePromptSession(max),

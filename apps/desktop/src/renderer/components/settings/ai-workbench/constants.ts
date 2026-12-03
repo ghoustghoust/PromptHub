@@ -199,6 +199,7 @@ export const EMPTY_FORM: ModelFormState = {
   apiKey: "",
   apiUrl: "https://api.openai.com",
   model: "",
+  contextWindow: "",
   capabilities: DEFAULT_MODEL_CAPABILITIES,
   chatParams: DEFAULT_CHAT_PARAMS,
   imageParams: DEFAULT_IMAGE_PARAMS,

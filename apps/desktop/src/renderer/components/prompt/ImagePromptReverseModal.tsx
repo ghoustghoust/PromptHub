@@ -434,7 +434,7 @@ export function ImagePromptReverseModal({
                 type: "image_url",
                 image_url: {
                   url: `data:${imageInput.mimeType};base64,${imageInput.base64}`,
-                  detail: "high",
+                  detail: "auto",
                 },
               },
             ],

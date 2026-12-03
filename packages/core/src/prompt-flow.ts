@@ -295,6 +295,12 @@ export function recordPromptFlowStep(
     ...(step.kind === "unit" && settings?.dialogue
       ? { dialogue: settings.dialogue }
       : {}),
+    ...(step.kind === "unit" && settings?.aspectRatio
+      ? { aspectRatio: settings.aspectRatio }
+      : {}),
+    ...(step.kind === "unit" && settings?.resolution
+      ? { resolution: settings.resolution }
+      : {}),
     ...(step.kind === "unit" && input.run
       ? { run: structuredClone(input.run) }
       : {}),
@@ -529,7 +535,17 @@ function readRunSnapshot(value: unknown, where: string): PromptScriptRunSnapshot
 /** One stored step version: the text a step produced and what it was based on. */
 function readVersion(value: unknown, where: string): PromptFlowVersion {
   if (!isRecord(value)) invalidStoredFlow(`${where} is not an object`);
-  const { version, text, createdAt, basedOn, materials, dialogue, run } = value;
+  const {
+    version,
+    text,
+    createdAt,
+    basedOn,
+    materials,
+    dialogue,
+    aspectRatio,
+    resolution,
+    run,
+  } = value;
   if (!isPositiveInteger(version)) {
     invalidStoredFlow(`${where} must be a positive version number`);
   }
@@ -548,6 +564,12 @@ function readVersion(value: unknown, where: string): PromptFlowVersion {
     ...(dialogue === undefined
       ? {}
       : { dialogue: readDialogue(dialogue, `${where} dialogue`) }),
+    ...(aspectRatio === undefined
+      ? {}
+      : { aspectRatio: readOptionalText(aspectRatio, `${where} aspectRatio`) }),
+    ...(resolution === undefined
+      ? {}
+      : { resolution: readOptionalText(resolution, `${where} resolution`) }),
     ...(run === undefined ? {} : { run: readRunSnapshot(run, where) }),
   };
 }
@@ -682,11 +704,15 @@ function readStepSettings(
       ? undefined
       : readUnitMaterials(value.materials, where);
   const dialogue = readDialogue(value.dialogue, `${where} dialogue`);
+  const aspectRatio = readOptionalText(value.aspectRatio, `${where} aspectRatio`);
+  const resolution = readOptionalText(value.resolution, `${where} resolution`);
   return {
     ...(shotCount === undefined ? {} : { shotCount }),
     ...(durationSeconds === undefined ? {} : { durationSeconds }),
     ...(materials === undefined ? {} : { materials }),
     ...(dialogue === undefined ? {} : { dialogue }),
+    ...(aspectRatio === undefined ? {} : { aspectRatio }),
+    ...(resolution === undefined ? {} : { resolution }),
   };
 }
 

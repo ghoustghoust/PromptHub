@@ -2418,6 +2418,8 @@
     "temperatureDesc": "Contrôle l'aléatoire, valeurs plus élevées = plus aléatoire (0-2)",
     "maxTokens": "Tokens max",
     "maxTokensDesc": "Limite le nombre maximum de tokens de sortie",
+    "modelContextWindow": "Fenêtre de contexte",
+    "modelContextWindowHint": "Fenêtre de contexte du fournisseur en tokens ; laissez vide pour utiliser celle du moteur local.",
     "topP": "Top P",
     "topPDesc": "Paramètre d'échantillonnage nucléaire, contrôle la diversité (0-1)",
     "topK": "Top K",
@@ -4944,6 +4946,8 @@
           "references": "Images de référence"
         },
         "dialogueLabel": "Dialogue",
+      "aspectRatio": "Format d’image",
+      "resolution": "Résolution",
         "dialogue": {
           "options": {
             "required": "Obligatoire",
@@ -5026,6 +5030,12 @@
       "empty": "Aucun terme ni carte de référence. Le skill travaille à partir de votre message.",
       "termsTab": "Termes",
       "referencesTab": "Références",
+      "knowledgeTab": "Connaissances",
+      "knowledgeHint": "Modules de méthode importés. Le texte sélectionné est ajouté après le Skill et compte dans le budget de contexte.",
+      "knowledgeSelected": "{{count}} sélectionnés",
+      "knowledgeClear": "Effacer les connaissances",
+      "knowledgeEmpty": "Aucun pack de connaissances importé.",
+      "knowledgeLimit": "Sélectionnez jusqu’à {{max}} modules.",
       "summaryCount": "Termes {{terms}} · cartes {{cards}} / {{max}}",
       "summary": "Les matériaux ajoutent environ {{tokens}} tokens au prompt.",
       "done": "Terminé",

@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { FileTextIcon, LayersIcon, LibraryIcon, XIcon } from "lucide-react";
+import { BookOpenIcon, FileTextIcon, LayersIcon, LibraryIcon, XIcon } from "lucide-react";
 import type { PromptSessionSkillCard } from "@prompthub/shared/types";
 import { Button } from "../ui/Button";
 import { MAX_SESSION_REFERENCES, type SessionTermState } from "./session-materials";
@@ -106,7 +106,9 @@ export function SessionSidebar({
             </p>
           </div>
         </div>
-        {activeTerms.length === 0 && materials.referenceIds.length === 0 ? (
+        {activeTerms.length === 0 &&
+        materials.referenceIds.length === 0 &&
+        materials.knowledgeModuleIds.length === 0 ? (
           <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
             {t("session.materials.empty")}
           </p>
@@ -145,6 +147,24 @@ export function SessionSidebar({
                   type="button"
                   aria-label={`${t("session.materials.removeReference")} ${item.nameZh}`}
                   onClick={() => materials.toggleReference(item.id)}
+                  className="shrink-0 opacity-70 hover:opacity-100"
+                >
+                  <XIcon className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+            {materials.selectedKnowledgeModules.map((module) => (
+              <span
+                key={module.id}
+                className="flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[11px] text-sky-700 dark:text-sky-300"
+                data-testid={`session-material-knowledge-${module.id}`}
+              >
+                <BookOpenIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{module.title}</span>
+                <button
+                  type="button"
+                  aria-label={`${t("session.materials.knowledgeClear")} ${module.title}`}
+                  onClick={() => materials.toggleKnowledgeModule(module.id)}
                   className="shrink-0 opacity-70 hover:opacity-100"
                 >
                   <XIcon className="h-3 w-3" aria-hidden="true" />

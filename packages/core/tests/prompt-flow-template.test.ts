@@ -58,13 +58,23 @@ describe("parsePromptFlowTemplate", () => {
         title: "Unit",
         kind: "unit",
         dependsOn: [],
-        params: { durationSeconds: 6, shotCount: 4, dialogue: "required" },
+        params: {
+          durationSeconds: 6,
+          shotCount: 4,
+          dialogue: "required",
+          aspectRatio: "16:9",
+          resolution: "1920x1080",
+          imageMode: "first-frame",
+        },
       }],
     });
     expect(parsed.steps[0].params).toEqual({
       durationSeconds: 6,
       shotCount: 4,
       dialogue: "required",
+      aspectRatio: "16:9",
+      resolution: "1920x1080",
+      imageMode: "first-frame",
     });
     expect(() =>
       parsePromptFlowTemplate({

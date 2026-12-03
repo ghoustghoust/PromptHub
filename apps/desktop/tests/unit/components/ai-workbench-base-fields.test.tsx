@@ -40,6 +40,7 @@ function createModelForm(provider: string = "openai"): ModelFormState {
     apiKey: "",
     apiUrl: provider === "openai" ? "https://api.openai.com" : "",
     model: "",
+    contextWindow: "",
     capabilities: {
       chat: true,
       vision: false,

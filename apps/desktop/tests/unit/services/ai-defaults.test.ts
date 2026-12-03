@@ -2,12 +2,27 @@ import { describe, expect, it } from "vitest";
 
 import {
   getModelsByTypeAndCapability,
+  isConfiguredModel,
   resolveScenarioAIConfig,
   resolveScenarioModel,
   resolveRouteModel,
 } from "../../../src/renderer/services/ai-defaults";
 
 describe("ai-defaults", () => {
+  it("treats a loopback model with an empty key as configured", () => {
+    const model = {
+      id: "local",
+      type: "chat" as const,
+      provider: "llama",
+      apiProtocol: "openai" as const,
+      apiKey: "",
+      apiUrl: "http://127.0.0.1:8080/v1",
+      model: "j27b",
+    };
+    expect(isConfiguredModel(model)).toBe(true);
+    expect(isConfiguredModel({ ...model, apiUrl: "https://api.example.com" })).toBe(false);
+  });
+
   it("uses explicit scenario selection when available", () => {
     const model = resolveScenarioModel(
       [

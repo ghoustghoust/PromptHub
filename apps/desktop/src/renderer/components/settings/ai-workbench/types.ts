@@ -27,6 +27,7 @@ export type ModelFormState = {
   apiKey: string;
   apiUrl: string;
   model: string;
+  contextWindow: string;
   capabilities: Required<AIModelCapabilities>;
   chatParams: {
     temperature: number;

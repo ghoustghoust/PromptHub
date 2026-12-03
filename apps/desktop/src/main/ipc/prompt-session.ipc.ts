@@ -329,6 +329,13 @@ function saveRequestOf(input: unknown): PromptSessionSaveRequest {
       referenceIds: Array.isArray(materials.referenceIds)
         ? materials.referenceIds.filter((id): id is string => typeof id === "string")
         : [],
+      ...(Array.isArray(materials.knowledgeModuleIds)
+        ? {
+            knowledgeModuleIds: materials.knowledgeModuleIds.filter(
+              (id): id is string => typeof id === "string",
+            ),
+          }
+        : {}),
     },
     ...(route ? { route } : {}),
     ...(contextTokens !== undefined ? { contextTokens } : {}),

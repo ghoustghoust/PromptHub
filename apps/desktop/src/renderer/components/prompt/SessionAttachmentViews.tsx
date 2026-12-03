@@ -94,6 +94,7 @@ export function SessionDraftAttachments({
               <p
                 className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground"
                 title={attachment.description}
+                data-testid="session-attachment-description"
               >
                 {attachment.description}
               </p>

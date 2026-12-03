@@ -291,6 +291,10 @@ export interface PromptOrchestrationInput {
   unitMaterials?: PromptUnitMaterials;
   /** Dialogue requirement for a unit step; ignored by other stages. */
   dialogueRequirement?: PromptUnitDialogue;
+  /** Output aspect ratio declared by the unit step, e.g. 16:9. */
+  unitAspectRatio?: string;
+  /** Output resolution declared by the unit step, e.g. 1920x1080. */
+  unitResolution?: string;
   mode?: PromptOrchestrationMode;
   /** Image model id used for applicable_models filtering. */
   modelId?: string;

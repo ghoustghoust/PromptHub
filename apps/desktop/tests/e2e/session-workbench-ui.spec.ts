@@ -77,6 +77,8 @@ test("session window opens the skill chat shell", async () => {
     await expect(page.getByTestId("term-picker")).toBeVisible();
     await page.waitForTimeout(500);
     await captureAppPage(app, page, path.join(SCREENSHOT_DIR, "03-materials-terms-1440.png"));
+    await page.getByTestId("session-material-tab-knowledge").click();
+    await expect(page.getByTestId("session-knowledge-picker")).toBeVisible();
     await page.getByTestId("session-material-tab-references").click();
     await expect(page.getByTestId("orchestrator-reference-picker")).toBeVisible();
     await expect(page.getByTestId("session-import-references")).toBeVisible();

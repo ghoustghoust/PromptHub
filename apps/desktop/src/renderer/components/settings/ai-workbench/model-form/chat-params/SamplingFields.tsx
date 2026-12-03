@@ -62,6 +62,29 @@ export function SamplingFields({
       </div>
       <div>
         <label className="mb-1 block text-xs text-muted-foreground">
+          {t("settings.modelContextWindow")}
+        </label>
+        <input
+          type="number"
+          min="4096"
+          step="1024"
+          value={modelForm.contextWindow}
+          onChange={(event) =>
+            setModelForm((prev) => ({
+              ...prev,
+              contextWindow: event.target.value,
+            }))
+          }
+          placeholder="131072"
+          aria-label={t("settings.modelContextWindow")}
+          className="h-10 w-full rounded-lg bg-background px-3 text-sm"
+        />
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          {t("settings.modelContextWindowHint")}
+        </p>
+      </div>
+      <div>
+        <label className="mb-1 block text-xs text-muted-foreground">
           {t("settings.topP")}
         </label>
         <input

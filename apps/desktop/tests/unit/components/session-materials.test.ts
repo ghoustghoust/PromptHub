@@ -1,12 +1,32 @@
-import type { PromptReferenceItem } from "@prompthub/shared/types";
+import type {
+  PromptKnowledgeModule,
+  PromptReferenceItem,
+} from "@prompthub/shared/types";
 import {
   MAX_SESSION_REFERENCES,
+  buildSessionKnowledgeText,
   buildSessionMaterialsText,
   buildSessionReferenceText,
   buildSessionTermText,
   composeSessionSystem,
   nextReferenceIds,
 } from "../../../src/renderer/components/prompt/session-materials";
+
+const knowledgeModule: PromptKnowledgeModule = {
+  id: "km1",
+  packId: "pack-1",
+  moduleKey: "scene-rhythm",
+  title: "Scene rhythm",
+  role: "knowledge",
+  contractGroups: [],
+  layer: "S",
+  triggers: [],
+  dependsOn: [],
+  content: "Each scene ends on a concrete, shootable action.",
+  contentHash: "hash-km1",
+  tokens: 20,
+  ord: 1,
+};
 
 const reference: PromptReferenceItem = {
   id: "ref-1",
@@ -74,6 +94,20 @@ describe("session materials", () => {
     expect(text.indexOf("Visual style references")).toBeLessThan(
       text.indexOf("User-selected vocabulary"),
     );
+  });
+
+  it("appends selected knowledge modules after terms and references", () => {
+    const text = buildSessionMaterialsText(
+      [reference],
+      [{ id: "t1", category: "style", en: "cinematic lighting", state: "locked" }],
+      [knowledgeModule],
+    );
+    expect(text).toContain("Selected knowledge modules");
+    expect(text).toContain("Each scene ends on a concrete");
+    expect(text.indexOf("Visual style references")).toBeLessThan(
+      text.indexOf("Selected knowledge modules"),
+    );
+    expect(buildSessionKnowledgeText([])).toBe("");
   });
 
   it("appends materials after the skill content without changing the skill", () => {

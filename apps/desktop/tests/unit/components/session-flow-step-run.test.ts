@@ -311,12 +311,22 @@ describe("flow unit settings", () => {
       title: "Unit",
       kind: "unit",
       dependsOn: [],
-      params: { durationSeconds: 6, shotCount: 4, dialogue: "required" },
+      params: {
+        durationSeconds: 6,
+        shotCount: 4,
+        dialogue: "required",
+        aspectRatio: "16:9",
+        resolution: "1920x1080",
+        imageMode: "first-frame",
+      },
     };
     expect(resolveFlowUnitSettings({}, step)).toMatchObject({
       durationSeconds: 6,
       shotCount: 4,
       dialogue: "required",
+      aspectRatio: "16:9",
+      resolution: "1920x1080",
+      materials: expect.objectContaining({ mode: "first-frame" }),
     });
     expect(resolveFlowUnitSettings({ durationSeconds: 9 }, step)).toMatchObject({
       durationSeconds: 9,

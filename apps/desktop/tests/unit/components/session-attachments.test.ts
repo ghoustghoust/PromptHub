@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PromptSessionAttachment } from "@prompthub/shared/types";
 import {
+  composeHistoricalAttachmentNote,
   composeSessionAttachmentNote,
   MAX_SESSION_ATTACHMENTS,
   parseSessionAttachments,
@@ -53,6 +54,16 @@ describe("session attachments", () => {
     expect(() => parseSessionAttachments(many, { strict: true })).toThrow(
       /at most 9 attachments/,
     );
+  });
+
+  it("replays earlier descriptions as text without file names", () => {
+    const note = composeHistoricalAttachmentNote([
+      attachment({ description: "A courier under an awning." }),
+    ]);
+    expect(note).toContain("Earlier reference images");
+    expect(note).toContain("A courier under an awning.");
+    expect(note).not.toContain("saved-1.png");
+    expect(composeHistoricalAttachmentNote([attachment()])).toBe("");
   });
 
   it("gives the text model roles and labels but no pixels or file names", () => {

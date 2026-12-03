@@ -30,9 +30,10 @@ review-pending。主链路已实现；未完成项与未验证项统一见 [impl
 缩略图在待发送区与消息附件清单中可见；文本模型只收到角色与标签，不接收图片像素。附件清单随消息
 持久化、导出和保存为 Prompt。图片可由视觉模型逆推成文字描述；流程 unit 的素材槽保存并使用同一类
 描述，最终提示词旁显示附件清单。unit 增加 required/optional/none 对白要求，`flow.json` 可声明时长、
-镜数与对白默认值。Session 增加按会话保存的上下文档位、降档保护和引擎窗口缩小的回落提示。剩余边界
-见 [implementation.md](implementation.md) 5.80：尚未按 Skill 声明图片能力，云端模型仍复用默认窗口，
-未增加比例/分辨率字段。
+镜数与对白默认值。Session 增加按会话保存的上下文档位、降档保护和引擎窗口缩小的回落提示。2026-12-03：第一批补口已实施：Session Materials 重新加入知识包模块入口，色卡继续走 References；
+模型配置增加可选上下文窗口并在 Session 中取模型/引擎较小值；unit 增加比例/分辨率与 `flow.json`
+`imageMode` 默认图片分支；后续轮次回放历史附件描述。本地 NInfer 视觉逆推已做真实 live。
+剩余边界与下一批见 [implementation.md](implementation.md) 5.81。
 
 ## 目的与定位
 

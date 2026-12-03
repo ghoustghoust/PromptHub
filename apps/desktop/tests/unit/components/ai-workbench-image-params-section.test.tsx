@@ -14,6 +14,7 @@ function createImageModelForm(): ModelFormState {
     apiKey: "",
     apiUrl: "https://api.openai.com",
     model: "gpt-image-1",
+    contextWindow: "",
     capabilities: {
       chat: false,
       vision: false,

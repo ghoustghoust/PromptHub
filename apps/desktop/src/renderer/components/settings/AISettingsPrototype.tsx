@@ -47,6 +47,7 @@ import {
   getEndpointDisplayName,
   getProviderInfo,
   inferModelAttributes,
+  parseContextWindow,
 } from "./ai-workbench/helpers";
 import { ModelFetchModal } from "./ai-workbench/ModelFetchModal";
 import { ModelFormModal } from "./ai-workbench/ModelFormModal";
@@ -627,6 +628,7 @@ export function AISettingsPrototype() {
       apiKey: modelForm.apiKey.trim(),
       apiUrl: normalizeApiUrlInput(modelForm.apiUrl),
       model: modelForm.model.trim(),
+      contextWindow: parseContextWindow(modelForm.contextWindow),
       type: modelForm.type,
       capabilities: {
         ...cloneDefaultCapabilities(),
@@ -685,6 +687,7 @@ export function AISettingsPrototype() {
         apiKey: modelForm.apiKey.trim(),
         apiUrl: normalizeApiUrlInput(modelForm.apiUrl),
         model: modelId,
+        contextWindow: parseContextWindow(modelForm.contextWindow),
         type: attributes.type,
         capabilities: {
           ...cloneDefaultCapabilities(),

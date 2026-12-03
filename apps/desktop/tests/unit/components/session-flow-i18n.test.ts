@@ -35,6 +35,7 @@ const FLOW_FILES = [
   "src/renderer/components/prompt/SessionSidebar.tsx",
   "src/renderer/components/prompt/SessionInsightsPane.tsx",
   "src/renderer/components/prompt/SessionMaterialsModal.tsx",
+  "src/renderer/components/prompt/SessionKnowledgePicker.tsx",
   "src/renderer/components/prompt/SessionHistoryModal.tsx",
   "src/renderer/components/prompt/SessionOriginalModal.tsx",
 ];

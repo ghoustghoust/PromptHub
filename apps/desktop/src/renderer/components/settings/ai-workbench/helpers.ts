@@ -199,6 +199,11 @@ function parseCustomParams(
   }
 }
 
+export function parseContextWindow(value: string): number | undefined {
+  const parsed = Number(value.trim());
+  return Number.isInteger(parsed) && parsed >= 4096 ? parsed : undefined;
+}
+
 export function buildChatParams(form: ModelFormState): ChatModelParams | null {
   const customParams = parseCustomParams(form.chatParams.customParamsText);
   if (!customParams.success) {
@@ -490,6 +495,8 @@ export function createFormFromModel(model: AIModelConfig): ModelFormState {
     apiKey: model.apiKey,
     apiUrl: model.apiUrl,
     model: model.model,
+    contextWindow:
+      typeof model.contextWindow === "number" ? String(model.contextWindow) : "",
     capabilities: {
       chat: model.capabilities?.chat ?? (model.type ?? "chat") === "chat",
       vision: model.capabilities?.vision === true,

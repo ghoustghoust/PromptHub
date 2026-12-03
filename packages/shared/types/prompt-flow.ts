@@ -1,6 +1,7 @@
 import type {
   PromptScriptRunSnapshot,
   PromptUnitDialogue,
+  PromptUnitMaterialMode,
   PromptUnitMaterials,
 } from "./prompt-orchestrator";
 
@@ -20,6 +21,10 @@ export interface PromptFlowStepParams {
   durationSeconds?: number;
   shotCount?: number;
   dialogue?: PromptUnitDialogue;
+  aspectRatio?: string;
+  resolution?: string;
+  /** Default material branch the Skill expects this unit to use. */
+  imageMode?: PromptUnitMaterialMode;
 }
 
 export interface PromptFlowStep {
@@ -52,6 +57,8 @@ export interface PromptFlowVersion {
   materials?: PromptUnitMaterials;
   /** Unit step only: dialogue requirement this version was written against. */
   dialogue?: PromptUnitDialogue;
+  aspectRatio?: string;
+  resolution?: string;
   /** Unit step only: what produced this text, kept for audit and re-run. */
   run?: PromptScriptRunSnapshot;
 }
@@ -65,6 +72,8 @@ export interface PromptFlowStepSettings {
   materials?: PromptUnitMaterials;
   /** Spoken-dialogue requirement for a unit step. */
   dialogue?: PromptUnitDialogue;
+  aspectRatio?: string;
+  resolution?: string;
 }
 
 export interface PromptFlow {

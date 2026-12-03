@@ -9,6 +9,8 @@ export interface PromptSessionTermSnapshot extends PromptVocabularySearchItem {
 export interface PromptSessionMaterialsSnapshot {
   terms: PromptSessionTermSnapshot[];
   referenceIds: string[];
+  /** Imported knowledge modules selected for this conversation. */
+  knowledgeModuleIds?: string[];
 }
 
 export type PromptSessionAttachmentRole = "first" | "last" | "reference";

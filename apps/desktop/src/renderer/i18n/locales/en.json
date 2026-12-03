@@ -2419,6 +2419,8 @@
     "temperatureDesc": "Controls randomness, higher values = more random (0-2)",
     "maxTokens": "Max Tokens",
     "maxTokensDesc": "Maximum number of tokens to generate",
+    "modelContextWindow": "Context window",
+    "modelContextWindowHint": "Provider context window in tokens; leave blank to use the local engine window.",
     "topP": "Top P",
     "topPDesc": "Nucleus sampling parameter, controls diversity (0-1)",
     "topK": "Top K",
@@ -5103,6 +5105,8 @@
           "references": "Reference images"
         },
         "dialogueLabel": "Dialogue",
+      "aspectRatio": "Aspect ratio",
+      "resolution": "Resolution",
         "dialogue": {
           "options": {
             "required": "Required",
@@ -5185,6 +5189,12 @@
       "empty": "No terms or reference cards yet. The skill works from your message alone.",
       "termsTab": "Terms",
       "referencesTab": "References",
+      "knowledgeTab": "Knowledge",
+      "knowledgeHint": "Imported methodology modules. Selected text is appended after the Skill and counts toward the context budget.",
+      "knowledgeSelected": "{{count}} selected",
+      "knowledgeClear": "Clear knowledge",
+      "knowledgeEmpty": "No knowledge packs imported yet.",
+      "knowledgeLimit": "Select up to {{max}} modules.",
       "summaryCount": "Terms {{terms}} · cards {{cards}} / {{max}}",
       "summary": "Materials add about {{tokens}} prompt tokens.",
       "done": "Done",

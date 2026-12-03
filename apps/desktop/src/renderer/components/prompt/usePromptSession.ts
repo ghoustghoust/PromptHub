@@ -18,6 +18,7 @@ import {
   contextTiersFor,
 } from "@prompthub/shared/utils/context-tiers";
 import {
+  composeHistoricalAttachmentNote,
   composeSessionAttachmentNote,
   MAX_SESSION_ATTACHMENTS,
 } from "@prompthub/shared/utils/session-attachments";
@@ -97,28 +98,36 @@ export function usePromptSession(
   const [prepared, setPrepared] = useState<PromptSessionSkillPrepareResult | null>(null);
   const [messages, setMessages] = useState<SessionMessage[]>([]);
   const [draftAttachments, setDraftAttachments] = useState<PromptSessionAttachment[]>([]);
+
+  const [llmModelId, setLlmModelId] = useState("");
+  const selectedModelContextWindow = useMemo(
+    () => chatModels.find((model) => model.id === llmModelId)?.contextWindow,
+    [chatModels, llmModelId],
+  );
+  const effectiveMaxContextTokens = selectedModelContextWindow
+    ? Math.min(maxContextTokens, selectedModelContextWindow)
+    : maxContextTokens;
   const contextTiers = useMemo(
-    () => contextTiersFor(maxContextTokens),
-    [maxContextTokens],
+    () => contextTiersFor(effectiveMaxContextTokens),
+    [effectiveMaxContextTokens],
   );
   const [contextTokens, setContextTokensState] = useState(
-    () => clampContextTier(maxContextTokens, maxContextTokens),
+    () => clampContextTier(effectiveMaxContextTokens, effectiveMaxContextTokens),
   );
   const [contextNotice, setContextNotice] = useState("");
-  const maxContextTokensRef = useRef(maxContextTokens);
+  const maxContextTokensRef = useRef(effectiveMaxContextTokens);
   const contextTokensRef = useRef(contextTokens);
   useEffect(() => {
     contextTokensRef.current = contextTokens;
   }, [contextTokens]);
   useEffect(() => {
-    maxContextTokensRef.current = maxContextTokens;
+    maxContextTokensRef.current = effectiveMaxContextTokens;
     const current = contextTokensRef.current;
-    const next = clampContextTier(current, maxContextTokens);
+    const next = clampContextTier(current, effectiveMaxContextTokens);
     if (next === current) return;
     setContextTokensState(next);
     setContextNotice(t("session.context.clamped", { tier: contextTierLabel(next) }));
-  }, [maxContextTokens, t]);
-  const [llmModelId, setLlmModelId] = useState("");
+  }, [effectiveMaxContextTokens, t]);
   const [streamStats, setStreamStats] = useState<PromptSessionStreamStats | null>(null);
   const [firstTokenMs, setFirstTokenMs] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
@@ -430,13 +439,13 @@ export function usePromptSession(
               type: "image_url",
               image_url: {
                 url: `data:${imageMimeType(fileName)};base64,${base64}`,
-                detail: "high",
+                detail: "auto",
               },
             },
           ],
         },
       ],
-      { temperature: 0.2, maxTokens: 1200, requestId: crypto.randomUUID() },
+      { temperature: 0.2, maxTokens: 1200, topK: 20, requestId: crypto.randomUUID() },
     );
     const description = reply.content.trim().slice(0, 4000);
     if (!description) throw new Error("The vision model returned an empty description");
@@ -839,8 +848,21 @@ export function usePromptSession(
       content: message.text,
     }));
     const attachmentNote = composeSessionAttachmentNote(turnAttachments);
+    const priorAttachments = [
+      ...new Map(
+        messages
+          .flatMap((message) => message.attachments ?? [])
+          .map((attachment) => [attachment.id, attachment]),
+      ).values(),
+    ].filter(
+      (attachment) =>
+        attachment.description &&
+        !turnAttachments.some((current) => current.id === attachment.id),
+    );
+    const historyNote = composeHistoricalAttachmentNote(priorAttachments);
     const system = [
       composeSessionSystem(nextPrepared.content, materialsText),
+      historyNote,
       attachmentNote,
     ].filter(Boolean).join("\n\n");
     let promptTokens =
@@ -850,7 +872,8 @@ export function usePromptSession(
         0,
       ) +
       materialTokens +
-      estimatePromptTokens(attachmentNote);
+      estimatePromptTokens(attachmentNote) +
+      estimatePromptTokens(historyNote);
     try {
       const counted = await window.api.promptSession.countTokens({
         llmModelId,

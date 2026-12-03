@@ -28,6 +28,7 @@ function createModelForm(): ModelFormState {
     apiKey: "test-key",
     apiUrl: "https://api.example.com/v1",
     model: "gpt-4o",
+    contextWindow: "",
     capabilities: {
       chat: true,
       vision: false,

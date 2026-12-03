@@ -2417,6 +2417,8 @@
     "temperatureDesc": "Steuert Zufälligkeit, höhere Werte = zufälliger (0-2)",
     "maxTokens": "Max. Tokens",
     "maxTokensDesc": "Begrenzt die maximale Anzahl der Ausgabe-Tokens",
+    "modelContextWindow": "Kontextfenster",
+    "modelContextWindowHint": "Kontextfenster des Anbieters in Token; leer lassen, um das lokale Engine-Fenster zu verwenden.",
     "topP": "Top P",
     "topPDesc": "Nucleus-Sampling-Parameter, steuert Vielfalt (0-1)",
     "topK": "Top K",
@@ -4943,6 +4945,8 @@
           "references": "Referenzbilder"
         },
         "dialogueLabel": "Dialog",
+      "aspectRatio": "Seitenverhältnis",
+      "resolution": "Auflösung",
         "dialogue": {
           "options": {
             "required": "Erforderlich",
@@ -5025,6 +5029,12 @@
       "empty": "Noch keine Begriffe oder Referenzkarten. Der Skill arbeitet nur mit Ihrer Nachricht.",
       "termsTab": "Begriffe",
       "referencesTab": "Referenzen",
+      "knowledgeTab": "Wissen",
+      "knowledgeHint": "Importierte Methodenmodule. Der ausgewählte Text wird nach dem Skill angehängt und zählt zum Kontextbudget.",
+      "knowledgeSelected": "{{count}} ausgewählt",
+      "knowledgeClear": "Wissen löschen",
+      "knowledgeEmpty": "Noch keine Wissenspakete importiert.",
+      "knowledgeLimit": "Bis zu {{max}} Module auswählen.",
       "summaryCount": "Begriffe {{terms}} · Karten {{cards}} / {{max}}",
       "summary": "Materialien kosten etwa {{tokens}} Prompt-Tokens.",
       "done": "Fertig",

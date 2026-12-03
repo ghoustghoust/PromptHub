@@ -2419,6 +2419,8 @@
     "temperatureDesc": "控制输出随机性，值越高越随机 (0-2)",
     "maxTokens": "最大 Token",
     "maxTokensDesc": "限制输出的最大 token 数量",
+    "modelContextWindow": "上下文窗口",
+    "modelContextWindowHint": "模型提供的上下文窗口 token 数；留空则使用本地引擎窗口。",
     "topP": "Top P",
     "topPDesc": "核采样参数，控制输出多样性 (0-1)",
     "topK": "Top K",
@@ -5101,6 +5103,8 @@
           "references": "参考图"
         },
         "dialogueLabel": "对白",
+      "aspectRatio": "画面比例",
+      "resolution": "分辨率",
         "dialogue": {
           "options": {
             "required": "必须",
@@ -5183,6 +5187,12 @@
       "empty": "还没有选词条或参考卡，skill 只按你的消息工作。",
       "termsTab": "词条",
       "referencesTab": "参考",
+      "knowledgeTab": "知识包",
+      "knowledgeHint": "已导入的方法模块。选中内容会追加到 Skill 之后，并计入上下文预算。",
+      "knowledgeSelected": "已选 {{count}}",
+      "knowledgeClear": "清空知识",
+      "knowledgeEmpty": "还没有导入知识包。",
+      "knowledgeLimit": "最多选择 {{max}} 个模块。",
       "summaryCount": "词条 {{terms}} · 卡片 {{cards}} / {{max}}",
       "summary": "素材约占 {{tokens}} 个提示词 token。",
       "done": "完成",

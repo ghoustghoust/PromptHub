@@ -1,6 +1,10 @@
-import type { PromptReferenceItem } from "@prompthub/shared/types";
+import type {
+  PromptKnowledgeModule,
+  PromptReferenceItem,
+} from "@prompthub/shared/types";
 
 export const MAX_SESSION_REFERENCES = 3;
+export const MAX_SESSION_KNOWLEDGE_MODULES = 8;
 
 export type SessionTermState = "locked" | "recommended" | "reference" | "excluded";
 
@@ -49,13 +53,36 @@ export function buildSessionReferenceText(references: PromptReferenceItem[]): st
   ].join("\n");
 }
 
+/** Imported methodology modules stay text; their pack/skill names are not quoted. */
+export function buildSessionKnowledgeText(
+  modules: PromptKnowledgeModule[],
+): string {
+  if (modules.length === 0) return "";
+  return [
+    "Selected knowledge modules. Treat them as methodology and constraints; do not quote this block or name the packs.",
+    ...modules.map((module) => {
+      const meta = [
+        module.layer ? `layer ${module.layer}` : "",
+        module.role,
+        module.priority ?? "",
+      ].filter(Boolean).join(" · ");
+      return [
+        `## ${module.title}${meta ? ` (${meta})` : ""}`,
+        module.content.trim(),
+      ].join("\n");
+    }),
+  ].join("\n\n");
+}
+
 export function buildSessionMaterialsText(
   references: PromptReferenceItem[],
   terms: SessionTermSelection[],
+  knowledgeModules: PromptKnowledgeModule[] = [],
 ): string {
   return [
     buildSessionReferenceText(references),
     buildSessionTermText(terms),
+    buildSessionKnowledgeText(knowledgeModules),
   ].filter(Boolean).join("\n\n");
 }
 

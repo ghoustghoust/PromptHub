@@ -378,19 +378,26 @@ export function registerPromptSessionIPC(db: Database.Database): void {
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_SKILL_PREPARE, (_, input: unknown) =>
     reply<PromptSessionSkillPrepareResult>(() => prepareSessionSkill(knowledge, prepareRequestOf(input))),
   );
-  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_CHAT, (event, input: unknown) => {
-    const request = chatRequestOf(input);
-    const runId = request.runId?.trim();
-    const controller = runId ? new AbortController() : undefined;
-    if (controller) activeChatRuns.set(runId, controller);
-    return reply<PromptSessionChatReply>(async () => {
+  ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_CHAT, (event, input: unknown) =>
+    reply<PromptSessionChatReply>(async () => {
+      const request = chatRequestOf(input);
+      const runId = request.runId?.trim();
+      const controller = runId ? new AbortController() : undefined;
+      if (controller) activeChatRuns.set(runId, controller);
+      const sender = event.sender;
+      const onDestroyed = (): void => controller?.abort();
+      if (controller) sender.once("destroyed", onDestroyed);
       try {
         return await sendSessionChat(
           request,
           runId
             ? (streamEvent) => {
+                if (sender.isDestroyed()) {
+                  controller?.abort();
+                  return;
+                }
                 const envelope: PromptSessionChatStreamEnvelope = { runId, event: streamEvent };
-                event.sender.send(IPC_CHANNELS.PROMPT_SESSION_CHAT_STREAM_EVENT, envelope);
+                sender.send(IPC_CHANNELS.PROMPT_SESSION_CHAT_STREAM_EVENT, envelope);
               }
             : undefined,
           controller?.signal,
@@ -400,10 +407,11 @@ export function registerPromptSessionIPC(db: Database.Database): void {
         if (controller?.signal.aborted) return { content: "", canceled: true };
         throw error;
       } finally {
+        if (controller) sender.removeListener("destroyed", onDestroyed);
         if (runId) activeChatRuns.delete(runId);
       }
-    });
-  });
+    }),
+  );
   ipcMain.handle(IPC_CHANNELS.PROMPT_SESSION_CHAT_CANCEL, (_, input: unknown) =>
     reply<{ canceled: boolean }>(() => {
       const runId = runIdOf(input);

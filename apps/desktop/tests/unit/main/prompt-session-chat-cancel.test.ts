@@ -73,13 +73,26 @@ const handlers = new Map<string, Handler>();
 let rawDb: DatabaseAdapter.Database;
 let channels: typeof import("@prompthub/shared/constants/ipc-channels").IPC_CHANNELS;
 
-async function invoke<T>(channel: string, input?: unknown): Promise<T> {
+function fakeSender() {
+  return {
+    isDestroyed: () => false,
+    send: vi.fn(),
+    once: vi.fn(),
+    removeListener: vi.fn(),
+  };
+}
+
+async function invoke<T>(
+  channel: string,
+  input?: unknown,
+  event: { sender: ReturnType<typeof fakeSender> } = { sender: fakeSender() },
+): Promise<T> {
   const handler = handlers.get(channel);
   if (!handler) throw new Error(`No handler registered for ${channel}`);
   // The IPC module always resolves its reply envelope; a rejection would fail
   // this await and break the structured-error contract under test.
   // Test-only widening: the mocked handler resolves the real reply envelope.
-  return (await handler({}, input)) as T;
+  return (await handler(event, input)) as T;
 }
 
 function chat(runId?: string): Promise<unknown> {
@@ -112,6 +125,11 @@ beforeEach(async () => {
 afterEach(() => rawDb.close());
 
 describe("session chat cancel", () => {
+  it("returns a structured reply for a malformed chat payload", async () => {
+    const reply = await invoke(channels.PROMPT_SESSION_CHAT, null);
+    expect(reply).toMatchObject({ ok: false });
+  });
+
   it("aborts the requested run and resolves a canceled reply", async () => {
     const pending = chat("run-1");
     await vi.waitFor(() => expect(stubRuns).toHaveLength(1));

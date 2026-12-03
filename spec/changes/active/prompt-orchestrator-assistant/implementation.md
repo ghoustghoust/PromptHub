@@ -1931,7 +1931,7 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **Workbench 拆分**：`PromptSessionWorkbench` 拆成 `SessionHeaderBar`（模式页签、Skill、模型与引擎）、
   `SessionChatPane`（对话、素材与参考）和 `SessionFlowPane`（流程工作区映射），工作台只保留状态编排、
   生命周期与横幅；现有 `data-testid` 全部保留，行为不变。拆分后工作台 362 行（拆分前 1,452 行），
-  三个新文件都在 1,000 行以内。
+  加上本轮 attach 被拒提示后 397 行，三个新文件都在 1,000 行以内。
 - **三个模板与作者文档**：`apps/desktop/tests/fixtures/` 新增三个 Skill 包（各含 `SKILL.md` +
   `flow.json`）：`flow-novel-to-script`（`novel-to-script`：章节 → 节拍 → 场景 → 对白，四步纯文本）、
   `flow-image-prompt`（`image-prompt`：概念 → 提示词 → 变体，三步纯文本）、`flow-two-units`

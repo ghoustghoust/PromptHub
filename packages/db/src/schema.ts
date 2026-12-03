@@ -4,6 +4,9 @@ import { PROMPT_FEEDBACK_SCHEMA } from "./prompt-feedback";
 import { PROMPT_ORCHESTRATOR_STATE_SCHEMA } from "./prompt-orchestrator-state";
 import { PROMPT_SCRIPT_FLOW_SCHEMA } from "./prompt-script-flow";
 import { PROMPT_KNOWLEDGE_SCHEMA } from "./prompt-knowledge";
+import { PROMPT_ORCHESTRATION_RUNS_SCHEMA } from "./prompt-orchestration-runs";
+import { PROMPT_CORPUS_SCHEMA } from "./prompt-corpus";
+import { BUILTIN_CONTENT_SCHEMA } from "./builtin-content";
 import { PROMPT_REFERENCE_SCHEMA } from "./prompt-reference";
 import { PROMPT_SESSIONS_SCHEMA } from "./prompt-sessions";
 import { PROMPT_WRITING_PRESET_SCHEMA } from "./prompt-writing-preset";
@@ -232,6 +235,9 @@ ${PROMPT_KNOWLEDGE_SCHEMA}
 ${PROMPT_REFERENCE_SCHEMA}
 ${PROMPT_WRITING_PRESET_SCHEMA}
 ${PROMPT_VOCAB_SCHEMA}
+${PROMPT_ORCHESTRATION_RUNS_SCHEMA}
+${PROMPT_CORPUS_SCHEMA}
+${BUILTIN_CONTENT_SCHEMA}
 
 CREATE TABLE IF NOT EXISTS agent_provider_profiles (
   id TEXT PRIMARY KEY,

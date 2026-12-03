@@ -69,6 +69,30 @@ describe("stage output contract", () => {
     );
   });
 
+  it("carries image descriptions and the dialogue requirement into a unit", () => {
+    const materials = createUnitMaterials("first-frame");
+    materials.slots[0] = {
+      ...materials.slots[0],
+      fileName: "saved-first.png",
+      description: "A courier under a wet awning.",
+    };
+    const required = resolveStageContract(input({
+      stage: "unit",
+      video: { durationSeconds: 8, shotCount: 4 },
+      unitMaterials: materials,
+      dialogueRequirement: "required",
+    }), { plainText: true });
+    expect(required?.system).toContain("A courier under a wet awning.");
+    expect(required?.system).toContain("speaker: line");
+
+    const none = resolveStageContract(input({
+      stage: "unit",
+      video: { durationSeconds: 8, shotCount: 4 },
+      dialogueRequirement: "none",
+    }), { plainText: true });
+    expect(none?.system).toContain("Do not write spoken dialogue");
+  });
+
   it("splits the storyboard into the requested number of shots", () => {
     expect(
       resolveStageContract(

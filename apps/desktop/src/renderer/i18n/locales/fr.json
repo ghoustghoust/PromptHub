@@ -4943,6 +4943,15 @@
           "firstLast": "Première et dernière image",
           "references": "Images de référence"
         },
+        "dialogueLabel": "Dialogue",
+        "dialogue": {
+          "options": {
+            "required": "Obligatoire",
+            "optional": "Facultatif",
+            "none": "Sans dialogue"
+          }
+        },
+        "dialogueRequired": "Cette unité exige au moins une réplique au format « personnage : réplique ».",
         "slot": {
           "firstFrame": "Première image",
           "lastFrame": "Dernière image",

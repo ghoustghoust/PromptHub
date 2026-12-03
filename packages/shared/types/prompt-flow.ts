@@ -1,5 +1,6 @@
 import type {
   PromptScriptRunSnapshot,
+  PromptUnitDialogue,
   PromptUnitMaterials,
 } from "./prompt-orchestrator";
 
@@ -15,6 +16,12 @@ export const LEGACY_FLOW_TEMPLATE_ID = "legacy-four-stage";
 
 export type PromptFlowStepKind = "text" | "unit";
 
+export interface PromptFlowStepParams {
+  durationSeconds?: number;
+  shotCount?: number;
+  dialogue?: PromptUnitDialogue;
+}
+
 export interface PromptFlowStep {
   id: string;
   title: string;
@@ -24,6 +31,8 @@ export interface PromptFlowStep {
   /** Ids of earlier steps only; templates are linear. */
   dependsOn: string[];
   guidance?: string;
+  /** Unit defaults declared by the Skill; user settings override them. */
+  params?: PromptFlowStepParams;
 }
 
 export interface PromptFlowTemplate {
@@ -41,6 +50,8 @@ export interface PromptFlowVersion {
   basedOn?: Record<string, number>;
   /** Unit step only: the material branch this version was planned for. */
   materials?: PromptUnitMaterials;
+  /** Unit step only: dialogue requirement this version was written against. */
+  dialogue?: PromptUnitDialogue;
   /** Unit step only: what produced this text, kept for audit and re-run. */
   run?: PromptScriptRunSnapshot;
 }
@@ -52,6 +63,8 @@ export interface PromptFlowStepSettings {
   durationSeconds?: number;
   /** Material branch for a unit step, with the state of each slot. */
   materials?: PromptUnitMaterials;
+  /** Spoken-dialogue requirement for a unit step. */
+  dialogue?: PromptUnitDialogue;
 }
 
 export interface PromptFlow {

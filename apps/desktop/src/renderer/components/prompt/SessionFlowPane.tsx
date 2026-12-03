@@ -14,6 +14,7 @@ export interface SessionFlowPaneProps {
   onBindOwner: () => void;
   bindOwnerDisabled: boolean;
   onFinish: () => void;
+  describeImage: (fileName: string) => Promise<string>;
 }
 
 /**
@@ -29,6 +30,7 @@ export function SessionFlowPane({
   onBindOwner,
   bindOwnerDisabled,
   onFinish,
+  describeImage,
 }: SessionFlowPaneProps): ReactElement {
   return (
     <SessionFlowWorkspace
@@ -54,6 +56,7 @@ export function SessionFlowPane({
       materialsText={materialsText}
       contextTokens={session.budget.contextTokens}
       prepareSkill={(userMessage) => session.prepareForStage(userMessage)}
+      describeImage={describeImage}
       onSelectStep={flow.setStep}
       onDraftChange={flow.setDraft}
       onStepDraft={flow.setStepDraft}

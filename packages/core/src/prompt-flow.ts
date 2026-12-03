@@ -29,6 +29,7 @@ import {
   type PromptFlowVersion,
   type PromptScriptRunSnapshot,
   type PromptScriptStage,
+  type PromptUnitDialogue,
   type PromptUnitMaterials,
   type PromptUnitMaterialSlot,
 } from "@prompthub/shared/types";
@@ -291,6 +292,9 @@ export function recordPromptFlowStep(
     ...(step.kind === "unit" && settings?.materials
       ? { materials: copyUnitMaterials(settings.materials) }
       : {}),
+    ...(step.kind === "unit" && settings?.dialogue
+      ? { dialogue: settings.dialogue }
+      : {}),
     ...(step.kind === "unit" && input.run
       ? { run: structuredClone(input.run) }
       : {}),
@@ -468,11 +472,13 @@ function readMaterialSlot(value: unknown, where: string): PromptUnitMaterialSlot
     `${where} file name`,
   );
   const label = readOptionalText(value.label, `${where} label`);
+  const description = readOptionalText(value.description, `${where} description`);
   return {
     kind,
     ...(index === undefined ? {} : { index }),
     ...(fileName === undefined ? {} : { fileName }),
     ...(label === undefined ? {} : { label }),
+    ...(description === undefined ? {} : { description }),
   };
 }
 
@@ -523,7 +529,7 @@ function readRunSnapshot(value: unknown, where: string): PromptScriptRunSnapshot
 /** One stored step version: the text a step produced and what it was based on. */
 function readVersion(value: unknown, where: string): PromptFlowVersion {
   if (!isRecord(value)) invalidStoredFlow(`${where} is not an object`);
-  const { version, text, createdAt, basedOn, materials, run } = value;
+  const { version, text, createdAt, basedOn, materials, dialogue, run } = value;
   if (!isPositiveInteger(version)) {
     invalidStoredFlow(`${where} must be a positive version number`);
   }
@@ -539,6 +545,9 @@ function readVersion(value: unknown, where: string): PromptFlowVersion {
     ...(materials === undefined
       ? {}
       : { materials: readUnitMaterials(materials, where) }),
+    ...(dialogue === undefined
+      ? {}
+      : { dialogue: readDialogue(dialogue, `${where} dialogue`) }),
     ...(run === undefined ? {} : { run: readRunSnapshot(run, where) }),
   };
 }
@@ -644,6 +653,17 @@ function readVersionChains(
   return chains;
 }
 
+function readDialogue(
+  value: unknown,
+  where: string,
+): PromptUnitDialogue | undefined {
+  if (value === undefined) return undefined;
+  if (value !== "required" && value !== "optional" && value !== "none") {
+    invalidStoredFlow(`${where} dialogue must be required, optional, or none`);
+  }
+  return value;
+}
+
 function readStepSettings(
   value: unknown,
   where: string,
@@ -661,10 +681,12 @@ function readStepSettings(
     value.materials === undefined
       ? undefined
       : readUnitMaterials(value.materials, where);
+  const dialogue = readDialogue(value.dialogue, `${where} dialogue`);
   return {
     ...(shotCount === undefined ? {} : { shotCount }),
     ...(durationSeconds === undefined ? {} : { durationSeconds }),
     ...(materials === undefined ? {} : { materials }),
+    ...(dialogue === undefined ? {} : { dialogue }),
   };
 }
 

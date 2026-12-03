@@ -5102,6 +5102,15 @@
           "firstLast": "First and last frame",
           "references": "Reference images"
         },
+        "dialogueLabel": "Dialogue",
+        "dialogue": {
+          "options": {
+            "required": "Required",
+            "optional": "Optional",
+            "none": "No dialogue"
+          }
+        },
+        "dialogueRequired": "This unit requires at least one spoken line written as “speaker: line”.",
         "slot": {
           "firstFrame": "First frame",
           "lastFrame": "Last frame",

@@ -1,8 +1,10 @@
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { LoaderCircleIcon, SparklesIcon } from "lucide-react";
 import {
   MAX_UNIT_DURATION_SECONDS,
   MIN_UNIT_DURATION_SECONDS,
+  type PromptUnitDialogue,
   type PromptUnitMaterialKind,
   type PromptUnitMaterialMode,
   type PromptUnitMaterials,
@@ -15,6 +17,8 @@ const MATERIAL_MODES: PromptUnitMaterialMode[] = [
   "first-last",
   "references",
 ];
+
+const DIALOGUE_MODES: PromptUnitDialogue[] = ["required", "optional", "none"];
 
 type UnitModeKey = "text" | "firstFrame" | "firstLast" | "references";
 type UnitKindKey = "firstFrame" | "lastFrame" | "reference";
@@ -37,10 +41,14 @@ export function unitKindKey(kind: PromptUnitMaterialKind): UnitKindKey {
 interface SessionUnitMaterialsProps {
   durationSeconds: number;
   materials: PromptUnitMaterials;
+  dialogue: PromptUnitDialogue;
   disabled?: boolean;
   onDurationChange: (seconds: number) => void;
   onMaterialMode: (mode: PromptUnitMaterialMode) => void;
+  onDialogueChange: (dialogue: PromptUnitDialogue) => void;
   onFillSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
+  onDescribeSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
+  describingSlot: string | null;
   onClearSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
 }
 
@@ -52,10 +60,14 @@ interface SessionUnitMaterialsProps {
 export function SessionUnitMaterials({
   durationSeconds,
   materials,
+  dialogue,
   disabled = false,
   onDurationChange,
   onMaterialMode,
+  onDialogueChange,
   onFillSlot,
+  onDescribeSlot,
+  describingSlot,
   onClearSlot,
 }: SessionUnitMaterialsProps): ReactElement {
   const { t } = useTranslation();
@@ -118,6 +130,41 @@ export function SessionUnitMaterials({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-[11px] text-muted-foreground">
+          {t("session.flow.unit.dialogueLabel")}
+        </span>
+        <div
+          role="listbox"
+          aria-label={t("session.flow.unit.dialogueLabel")}
+          data-testid="session-unit-dialogue"
+          className="flex flex-wrap gap-1"
+        >
+          {DIALOGUE_MODES.map((mode) => {
+            const active = dialogue === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="option"
+                aria-selected={active}
+                data-testid={`session-unit-dialogue-${mode}`}
+                data-active={active}
+                disabled={disabled}
+                onClick={() => onDialogueChange(mode)}
+                className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                  active
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {t(`session.flow.unit.dialogue.options.${mode}`)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {materials.slots.length > 0 && (
         <ul className="space-y-1">
           {materials.slots.map((slot) => {
@@ -164,12 +211,40 @@ export function SessionUnitMaterials({
                 {slot.fileName && (
                   <button
                     type="button"
+                    className="inline-flex shrink-0 items-center gap-1 text-primary underline-offset-2 hover:underline disabled:opacity-50"
+                    disabled={disabled || describingSlot !== null}
+                    onClick={() => onDescribeSlot(slot.kind, slot.index)}
+                    data-testid={`session-unit-slot-describe-${key}`}
+                  >
+                    {describingSlot === key ? (
+                      <LoaderCircleIcon className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <SparklesIcon className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {describingSlot === key
+                      ? t("session.attachment.describing")
+                      : slot.description
+                        ? t("session.attachment.describeAgain")
+                        : t("session.attachment.describe")}
+                  </button>
+                )}
+                {slot.fileName && (
+                  <button
+                    type="button"
                     className="shrink-0 underline-offset-2 hover:underline disabled:opacity-50"
                     disabled={disabled}
                     onClick={() => onClearSlot(slot.kind, slot.index)}
                   >
                     {t("session.flow.unit.clear")}
                   </button>
+                )}
+                {slot.description && (
+                  <p
+                    className="basis-full pl-10 text-[10px] leading-snug text-muted-foreground"
+                    title={slot.description}
+                  >
+                    {slot.description}
+                  </p>
                 )}
               </li>
             );

@@ -4942,6 +4942,15 @@
           "firstLast": "Erstes und letztes Bild",
           "references": "Referenzbilder"
         },
+        "dialogueLabel": "Dialog",
+        "dialogue": {
+          "options": {
+            "required": "Erforderlich",
+            "optional": "Optional",
+            "none": "Kein Dialog"
+          }
+        },
+        "dialogueRequired": "Diese Einheit benötigt mindestens eine gesprochene Zeile im Format „Sprecher: Text“.",
         "slot": {
           "firstFrame": "Erstes Bild",
           "lastFrame": "Letztes Bild",

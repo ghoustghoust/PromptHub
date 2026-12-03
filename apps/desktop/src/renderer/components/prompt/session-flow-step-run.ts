@@ -9,6 +9,7 @@ import {
   createUnitMaterials,
   isValidUnitDuration,
   missingUnitMaterialSlots,
+  type PromptUnitDialogue,
   type PromptUnitMaterialKind,
   type PromptUnitMaterialMode,
   type PromptUnitMaterials,
@@ -80,6 +81,7 @@ export interface ResolvedFlowUnitSettings {
   shotCount: number;
   durationSeconds: number;
   materials: PromptUnitMaterials;
+  dialogue: PromptUnitDialogue;
 }
 
 /**
@@ -99,11 +101,17 @@ export function dependencyIsReady(
 /** The stored settings a unit step reads, with the defaults both surfaces share. */
 export function resolveFlowUnitSettings(
   settings: PromptFlowStepSettings,
+  step?: PromptFlowStep,
 ): ResolvedFlowUnitSettings {
+  const params = step?.kind === "unit" ? step.params : undefined;
   return {
-    shotCount: settings.shotCount ?? DEFAULT_SCRIPT_SHOT_COUNT,
-    durationSeconds: settings.durationSeconds ?? DEFAULT_UNIT_DURATION_SECONDS,
+    shotCount: settings.shotCount ?? params?.shotCount ?? DEFAULT_SCRIPT_SHOT_COUNT,
+    durationSeconds:
+      settings.durationSeconds ??
+      params?.durationSeconds ??
+      DEFAULT_UNIT_DURATION_SECONDS,
     materials: settings.materials ?? createUnitMaterials("text"),
+    dialogue: settings.dialogue ?? params?.dialogue ?? "optional",
   };
 }
 
@@ -118,7 +126,7 @@ export function buildFlowStepSystem(input: SessionFlowStepRunInput): string {
   const finalText =
     "Write only the final text for this step. Return no commentary and no markdown fences.";
   if (step.kind === "unit") {
-    const settings = resolveFlowUnitSettings(input.settings);
+    const settings = resolveFlowUnitSettings(input.settings, step);
     const contract = resolveStageContract(
       {
         prompt: input.draft.trim() || input.upstream.trim() || step.title,
@@ -135,6 +143,7 @@ export function buildFlowStepSystem(input: SessionFlowStepRunInput): string {
         ...(settings.materials.mode !== "text"
           ? { unitMaterials: settings.materials }
           : {}),
+        dialogueRequirement: settings.dialogue,
       },
       { plainText: true },
     );
@@ -180,7 +189,7 @@ export function resolveFlowStepBlockers(
     blockers.push("skillOwnerMissing");
   if (!dependencyIsReady(input.flow, input.step)) blockers.push("dependency");
   if (input.step.kind === "unit") {
-    const settings = resolveFlowUnitSettings(input.settings);
+    const settings = resolveFlowUnitSettings(input.settings, input.step);
     if (!isValidUnitDuration(settings.durationSeconds))
       blockers.push("duration");
     if (missingUnitMaterialSlots(settings.materials).length > 0)
@@ -259,6 +268,27 @@ export function withUnitShotCount(
   return { ...settings, shotCount };
 }
 
+/** Writes the spoken-dialogue requirement without touching other settings. */
+export function withUnitDialogue(
+  settings: PromptFlowStepSettings,
+  dialogue: PromptUnitDialogue,
+): PromptFlowStepSettings {
+  return { ...settings, dialogue };
+}
+
+/**
+ * A required unit must contain at least one speaker line. A time range or a
+ * camera field is not dialogue, so the line must start with a non-numeric label
+ * and a colon.
+ */
+export function unitDialogueSatisfied(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    if (/^(镜头|分镜|shot|scene)\b/i.test(trimmed)) return false;
+    return /^[^\d|:：\s][^|:：]{0,31}[:：]\s*\S+/.test(trimmed);
+  });
+}
 /**
  * Rebuilds the material slots of another mode. Reference images that still have
  * a slot keep their file, so switching modes and back does not drop them.
@@ -291,7 +321,7 @@ export function withUnitMaterialSlot(
   settings: PromptFlowStepSettings,
   kind: PromptUnitMaterialKind,
   index: number | undefined,
-  patch: { fileName?: string; label?: string },
+  patch: { fileName?: string; label?: string; description?: string },
 ): PromptFlowStepSettings {
   const current = resolveFlowUnitSettings(settings);
   return {

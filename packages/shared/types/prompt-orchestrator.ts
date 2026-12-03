@@ -198,6 +198,9 @@ export type PromptUnitMaterialMode = "text" | "first-frame" | "first-last" | "re
 
 export type PromptUnitMaterialKind = "first-frame" | "last-frame" | "reference";
 
+/** Whether a unit must, may, or must not contain spoken dialogue. */
+export type PromptUnitDialogue = "required" | "optional" | "none";
+
 export interface PromptUnitMaterialSlot {
   kind: PromptUnitMaterialKind;
   /** 1-based position for reference slots; absent for frame slots. */
@@ -209,6 +212,8 @@ export interface PromptUnitMaterialSlot {
   fileName?: string;
   /** Original file name, kept for display. */
   label?: string;
+  /** Text derived from the image, safe to send to a text model. */
+  description?: string;
 }
 
 export interface PromptUnitMaterials {
@@ -284,6 +289,8 @@ export interface PromptOrchestrationInput {
   shotCount?: number;
   /** Material branch the unit stage is planned for; ignored by other stages. */
   unitMaterials?: PromptUnitMaterials;
+  /** Dialogue requirement for a unit step; ignored by other stages. */
+  dialogueRequirement?: PromptUnitDialogue;
   mode?: PromptOrchestrationMode;
   /** Image model id used for applicable_models filtering. */
   modelId?: string;

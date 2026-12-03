@@ -59,6 +59,7 @@ function workspaceProps(
     materialsText: "",
     contextTokens: 32768,
     prepareSkill: async () => null,
+    describeImage: async () => "",
     onSelectStep: () => undefined,
     onDraftChange: () => undefined,
     onStepDraft: () => undefined,
@@ -513,6 +514,51 @@ describe("session flow workspace", () => {
       materials: createUnitMaterials("first-frame"),
     });
     expect(screen.getByTestId("session-unit-shot-count")).toBeTruthy();
+  });
+
+  it("blocks a required-dialogue unit until a speaker line exists", async () => {
+    const onSave = vi.fn();
+    const { i18n } = await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: createPromptFlow(unitTemplate),
+          template: unitTemplate,
+          step: unitTemplate.steps[0] ?? null,
+          stepId: "unit",
+          settings: { dialogue: "required" },
+          draft: "0-3s: rain over the market.",
+          onSave,
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("session-flow-step-save"));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByTestId("session-flow-step-error").textContent).toContain(
+      i18n.t("session.flow.unit.dialogueRequired"),
+    );
+  });
+
+  it("saves the same unit once a speaker line exists", async () => {
+    const onSave = vi.fn();
+    await renderWithI18n(
+      <SessionFlowWorkspace
+        {...workspaceProps({
+          flow: createPromptFlow(unitTemplate),
+          template: unitTemplate,
+          step: unitTemplate.steps[0] ?? null,
+          stepId: "unit",
+          settings: { dialogue: "required" },
+          draft: "信使：把信封塞进门缝。",
+          onSave,
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("session-flow-step-save"));
+    expect(onSave).toHaveBeenCalledWith(
+      "unit",
+      "信使：把信封塞进门缝。",
+      undefined,
+    );
   });
 
   it("offers the finish action once every step is done and returns to chat", async () => {

@@ -125,9 +125,9 @@ describe("prompt flow rules", () => {
   });
 
   it("copies unit materials and the run snapshot into a unit version only", () => {
-    const withMaterials = {
+    const withMaterials: PromptFlow = {
       ...createPromptFlow(template),
-      settings: { unit: { materials } },
+      settings: { unit: { materials, dialogue: "required" } },
     };
     const outline = recordPromptFlowStep(withMaterials, {
       stepId: "outline",
@@ -135,6 +135,7 @@ describe("prompt flow rules", () => {
       run,
     });
     expect(outline.version.materials).toBeUndefined();
+    expect(outline.version.dialogue).toBeUndefined();
     expect(outline.version.run).toBeUndefined();
     const draft = recordPromptFlowStep(outline.flow, {
       stepId: "draft",
@@ -146,6 +147,7 @@ describe("prompt flow rules", () => {
       run,
     });
     expect(unit.version.materials).toEqual(materials);
+    expect(unit.version.dialogue).toBe("required");
     expect(unit.version.run).toEqual(run);
   });
 

@@ -1,6 +1,7 @@
 import type {
   PromptOrchestrationInput,
   PromptScriptStage,
+  PromptUnitDialogue,
   PromptUnitMaterials,
 } from "@prompthub/shared/types";
 import {
@@ -137,13 +138,53 @@ function unitText(
   durationSeconds: number,
   shotCount: number,
   materials?: PromptUnitMaterials,
+  dialogue?: PromptUnitDialogue,
 ): string {
   const count = shotCount > 0 ? shotCount : 4;
   return [
     `This stage produces a shot-ready prompt for ${durationSeconds} seconds, split into ${count} timed shots.`,
     "Give each shot an explicit time range, framing and action, then add the soundscape; keep the people, places and event order of the storyboard.",
     ...unitMaterialText(materials),
+    ...unitMaterialDescriptionText(materials),
+    ...unitDialogueText(dialogue),
   ].join(" ");
+}
+
+function slotLabel(slot: PromptUnitMaterials["slots"][number]): string {
+  if (slot.kind === "first-frame") return "first frame";
+  if (slot.kind === "last-frame") return "last frame";
+  return `reference ${slot.index ?? 1}`;
+}
+
+function unitMaterialDescriptionText(
+  materials: PromptUnitMaterials | undefined,
+): string[] {
+  if (!materials) return [];
+  const described = materials.slots.filter((slot) => slot.description);
+  if (described.length === 0) return [];
+  return [
+    "The user supplied these image descriptions; use them as facts and do not invent details beyond them:",
+    ...described.map((slot) => `${slotLabel(slot)}: ${slot.description}`),
+  ];
+}
+
+function unitDialogueText(dialogue: PromptUnitDialogue | undefined): string[] {
+  if (dialogue === "required") {
+    return [
+      "At least one shot must contain a spoken line written as `speaker: line`. A unit without spoken dialogue does not satisfy this requirement.",
+    ];
+  }
+  if (dialogue === "none") {
+    return [
+      "Do not write spoken dialogue; use ambience, music and physical sound only.",
+    ];
+  }
+  if (dialogue === "optional") {
+    return [
+      "Include spoken dialogue only when a character is actually speaking; otherwise omit it.",
+    ];
+  }
+  return [];
 }
 
 /** The material branch a unit is planned for changes what the prompt owes. */
@@ -203,6 +244,11 @@ export function resolveStageContract(
   const shotCount = input.video?.shotCount ?? 0;
   return {
     stage,
-    system: unitText(durationSeconds, shotCount, input.unitMaterials),
+    system: unitText(
+      durationSeconds,
+      shotCount,
+      input.unitMaterials,
+      input.dialogueRequirement,
+    ),
   };
 }

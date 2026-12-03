@@ -52,6 +52,7 @@ Each entry in `steps` carries its own fields:
 | `dependsOn` | no       | Ids of earlier steps this step builds on; absent means `[]`.        |
 | `optional`  | no       | `true` lets the user skip the step; later steps then run without it.|
 | `guidance`  | no       | Per-step instruction appended to the Skill text for that step.      |
+| `params`    | no       | Unit defaults: `durationSeconds` (1-15), `shotCount` (1-60), and `dialogue` (`required`, `optional`, or `none`). |
 
 Step rules:
 
@@ -75,6 +76,15 @@ clip duration (1-15 seconds, re-checked before the unit runs), and a material
 branch (`text`, `first-frame`, `first-last`, or `references`). The material
 branch stores each slot's state, so a unit can be planned before its images
 exist.
+
+A unit also carries a dialogue requirement: `required` needs at least one
+speaker line written as `speaker: line`, `optional` includes dialogue only when
+a character speaks, and `none` forbids spoken dialogue. The card defaults to the
+step's `params` and stores the user's override per step. Each filled material
+slot can carry a text description produced by the vision route; the run and
+saved version keep that description, while the image pixels are not sent to the
+text model. The slot list with its thumbnails and descriptions is the attachment
+list delivered with the unit prompt.
 
 ## Template snapshot
 

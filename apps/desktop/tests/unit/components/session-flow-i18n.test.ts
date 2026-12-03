@@ -30,6 +30,7 @@ const FLOW_FILES = [
   "src/renderer/components/prompt/PromptSessionWorkbench.tsx",
   "src/renderer/components/prompt/SessionHeaderBar.tsx",
   "src/renderer/components/prompt/SessionChatPane.tsx",
+  "src/renderer/components/prompt/SessionAttachmentViews.tsx",
   "src/renderer/components/prompt/SessionFlowPane.tsx",
   "src/renderer/components/prompt/SessionSidebar.tsx",
   "src/renderer/components/prompt/SessionInsightsPane.tsx",
@@ -55,6 +56,8 @@ const TEMPLATE_VALUES: Record<string, readonly string[]> = {
   ],
   "session.flow.unit.mode.": ["text", "firstFrame", "firstLast", "references"],
   "session.flow.unit.slot.": ["firstFrame", "lastFrame", "reference"],
+  "session.flow.unit.dialogue.options.": ["required", "optional", "none"],
+  "session.attachment.roles.": ["first", "last", "reference"],
 };
 
 function readComponent(relativePath: string): string {

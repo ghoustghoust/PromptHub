@@ -26,6 +26,7 @@ import {
   withUnitMaterialSlot,
   withUnitMode,
   type SessionFlowStepRunInput,
+  unitDialogueSatisfied,
 } from "../../../src/renderer/components/prompt/session-flow-step-run";
 
 const template = parsePromptFlowTemplate({
@@ -301,6 +302,26 @@ describe("flow unit settings", () => {
     expect(resolved.shotCount).toBe(DEFAULT_SCRIPT_SHOT_COUNT);
     expect(resolved.durationSeconds).toBe(DEFAULT_UNIT_DURATION_SECONDS);
     expect(resolved.materials).toEqual(createUnitMaterials("text"));
+    expect(resolved.dialogue).toBe("optional");
+  });
+
+  it("uses unit params as defaults until the user overrides them", () => {
+    const step: PromptFlowStep = {
+      id: "unit",
+      title: "Unit",
+      kind: "unit",
+      dependsOn: [],
+      params: { durationSeconds: 6, shotCount: 4, dialogue: "required" },
+    };
+    expect(resolveFlowUnitSettings({}, step)).toMatchObject({
+      durationSeconds: 6,
+      shotCount: 4,
+      dialogue: "required",
+    });
+    expect(resolveFlowUnitSettings({ durationSeconds: 9 }, step)).toMatchObject({
+      durationSeconds: 9,
+      dialogue: "required",
+    });
   });
 
   it("keeps a stored duration as written so an invalid one stays visible", () => {
@@ -349,5 +370,12 @@ describe("flow unit settings", () => {
       label: undefined,
     });
     expect(cleared.materials?.slots[0]?.fileName).toBeUndefined();
+  });
+
+  it("recognizes speaker lines but not time ranges", () => {
+    expect(unitDialogueSatisfied("0-3s: 雨夜市场街，信使走入。")).toBe(false);
+    expect(unitDialogueSatisfied("信使：把信封塞进门缝。")).toBe(true);
+    expect(unitDialogueSatisfied("Dialogue: courier asks for the address.")).toBe(true);
+    expect(unitDialogueSatisfied("分镜1 | 特写 | 平视 | 固定 | 信封 | 2s")).toBe(false);
   });
 });

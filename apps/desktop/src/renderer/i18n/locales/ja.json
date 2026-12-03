@@ -4942,6 +4942,15 @@
           "firstLast": "最初と最後のフレーム",
           "references": "参照画像"
         },
+        "dialogueLabel": "セリフ",
+        "dialogue": {
+          "options": {
+            "required": "必須",
+            "optional": "任意",
+            "none": "セリフなし"
+          }
+        },
+        "dialogueRequired": "このユニットには「話者: セリフ」形式のセリフが少なくとも 1 つ必要です。",
         "slot": {
           "firstFrame": "最初のフレーム",
           "lastFrame": "最後のフレーム",

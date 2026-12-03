@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { PlayIcon, RotateCcwIcon } from "lucide-react";
 import {
@@ -14,13 +14,18 @@ import type {
   PromptFlowTemplate,
   PromptFlowVersion,
   PromptScriptRunSnapshot,
+  PromptUnitDialogue,
   PromptUnitMaterialKind,
   PromptUnitMaterialMode,
 } from "@prompthub/shared/types";
 import { SessionFlowStepCard } from "./SessionFlowStepCard";
 import { SessionFlowStepRail } from "./SessionFlowStepRail";
 import { Button } from "../ui/Button";
-import { SESSION_UNIT_IMAGE_FAILED } from "./session-flow-error";
+import {
+  SESSION_UNIT_DESCRIBE_FAILED,
+  SESSION_UNIT_DIALOGUE_REQUIRED,
+  SESSION_UNIT_IMAGE_FAILED,
+} from "./session-flow-error";
 import {
   buildFlowStepUserMessage,
   buildFlowUpstream,
@@ -28,6 +33,8 @@ import {
   planFlowStepCompletion,
   resolveFlowStepBlockers,
   resolveFlowUnitSettings,
+  unitDialogueSatisfied,
+  withUnitDialogue,
   withUnitDuration,
   withUnitMaterialSlot,
   withUnitMode,
@@ -79,6 +86,8 @@ export interface SessionFlowWorkspaceProps {
   contextTokens: number;
   /** Prepares the selected Skill's text on demand, before a run without it. */
   prepareSkill: (userMessage: string) => Promise<{ content: string } | null>;
+  /** Describes one stored image through the vision route; throws on failure. */
+  describeImage: (fileName: string) => Promise<string>;
   onSelectStep: (stepId: string) => void;
   onDraftChange: (text: string) => void;
   /** Replaces one step's draft, e.g. the streamed text of a canceled run. */
@@ -128,6 +137,7 @@ export function SessionFlowWorkspace({
   materialsText,
   contextTokens,
   prepareSkill,
+  describeImage,
   onSelectStep,
   onDraftChange,
   onStepDraft,
@@ -149,6 +159,13 @@ export function SessionFlowWorkspace({
     flowEpoch,
   });
   const [fillError, setFillError] = useState("");
+  const [describeError, setDescribeError] = useState("");
+  const [dialogueError, setDialogueError] = useState("");
+  const [describingSlot, setDescribingSlot] = useState<string | null>(null);
+  const stepIdRef = useRef(stepId);
+  useEffect(() => {
+    stepIdRef.current = stepId;
+  }, [stepId]);
 
   // A run belongs to the step it started on: opening another step, or leaving
   // the workspace, stops the stream instead of letting its text land elsewhere.
@@ -156,6 +173,9 @@ export function SessionFlowWorkspace({
   const cancelRun = stepRun.cancel;
   useEffect(() => {
     setFillError("");
+    setDescribeError("");
+    setDialogueError("");
+    setDescribingSlot(null);
     resetRun();
     return () => {
       void cancelRun();
@@ -181,7 +201,7 @@ export function SessionFlowWorkspace({
   const complete = flow !== null && nextPromptFlowStep(flow) === null;
   const isSkipped = step !== null && skipped.includes(step.id);
   const unitSettings =
-    step?.kind === "unit" ? resolveFlowUnitSettings(settings) : null;
+    step?.kind === "unit" ? resolveFlowUnitSettings(settings, step) : null;
 
   const runInput: SessionFlowStepRunInput | null = step
     ? {
@@ -223,11 +243,70 @@ export function SessionFlowWorkspace({
       }
       const label = path.split(/[\\/]/).pop() ?? fileName;
       onSettingsChange(
-        withUnitMaterialSlot(settings, kind, index, { fileName, label }),
+        withUnitMaterialSlot(settings, kind, index, {
+          fileName,
+          label,
+          description: undefined,
+        }),
       );
     } catch (cause) {
       setFillError(cause instanceof Error ? cause.message : String(cause));
     }
+  }
+
+  async function describeSlot(
+    kind: PromptUnitMaterialKind,
+    index?: number,
+  ): Promise<void> {
+    const describedStepId = stepId;
+    const slot = unitSettings?.materials.slots.find(
+      (candidate) => candidate.kind === kind && candidate.index === index,
+    );
+    if (!slot?.fileName || describingSlot) return;
+    const key = `${kind}-${index ?? 0}`;
+    setDescribingSlot(key);
+    setDescribeError("");
+    try {
+      const description = await describeImage(slot.fileName);
+      if (stepIdRef.current !== describedStepId) return;
+      onSettingsChange(
+        withUnitMaterialSlot(settings, kind, index, { description }),
+      );
+    } catch {
+      setDescribeError(SESSION_UNIT_DESCRIBE_FAILED);
+    } finally {
+      setDescribingSlot(null);
+    }
+  }
+
+  function dialogsPass(stepId: string, text: string): boolean {
+    const target =
+      flow?.template.steps.find((entry) => entry.id === stepId) ??
+      template?.steps.find((entry) => entry.id === stepId);
+    if (!target || target.kind !== "unit") return true;
+    const targetSettings = resolveFlowUnitSettings(
+      stepId === step?.id ? settings : (flow?.settings?.[stepId] ?? {}),
+      target,
+    );
+    if (targetSettings.dialogue !== "required") {
+      setDialogueError("");
+      return true;
+    }
+    if (unitDialogueSatisfied(text)) {
+      setDialogueError("");
+      return true;
+    }
+    setDialogueError(SESSION_UNIT_DIALOGUE_REQUIRED);
+    return false;
+  }
+
+  async function saveWithDialogue(
+    stepId: string,
+    text: string,
+    run?: PromptScriptRunSnapshot,
+  ): Promise<void> {
+    if (!dialogsPass(stepId, text)) return;
+    await onSave(stepId, text, run);
   }
 
   async function generate(): Promise<void> {
@@ -252,6 +331,10 @@ export function SessionFlowWorkspace({
           onStepDraft(runStepId, completion.draft);
           return;
         }
+        if (!dialogsPass(runStepId, completion.text)) {
+          onStepDraft(runStepId, completion.text);
+          return;
+        }
         await onSave(runStepId, completion.text, completion.run);
       },
     );
@@ -263,6 +346,7 @@ export function SessionFlowWorkspace({
           durationSeconds: unitSettings.durationSeconds,
           shotCount: unitSettings.shotCount,
           materials: unitSettings.materials,
+          dialogue: unitSettings.dialogue,
           disabled: stepRun.running || loadFailed || isSkipped,
           onDurationChange: (seconds: number) =>
             onSettingsChange(withUnitDuration(settings, seconds)),
@@ -270,13 +354,21 @@ export function SessionFlowWorkspace({
             onSettingsChange(withUnitShotCount(settings, count)),
           onMaterialMode: (mode: PromptUnitMaterialMode) =>
             onSettingsChange(withUnitMode(settings, mode)),
+          onDialogueChange: (dialogue: PromptUnitDialogue) => {
+            setDialogueError("");
+            onSettingsChange(withUnitDialogue(settings, dialogue));
+          },
           onFillSlot: (kind: PromptUnitMaterialKind, index?: number) =>
             void fillSlot(kind, index),
+          onDescribeSlot: (kind: PromptUnitMaterialKind, index?: number) =>
+            void describeSlot(kind, index),
+          describingSlot,
           onClearSlot: (kind: PromptUnitMaterialKind, index?: number) =>
             onSettingsChange(
               withUnitMaterialSlot(settings, kind, index, {
                 fileName: undefined,
                 label: undefined,
+                description: undefined,
               }),
             ),
         }
@@ -339,15 +431,22 @@ export function SessionFlowWorkspace({
             running={runOnThisStep && stepRun.running}
             saving={saving}
             skipped={isSkipped}
-            error={runOnThisStep ? stepRun.error : fillError}
+            error={
+              runOnThisStep
+                ? stepRun.error
+                : fillError || describeError || dialogueError
+            }
             loadFailed={loadFailed}
             truncated={runOnThisStep && (stepRun.stats?.truncated ?? false)}
             complete={complete}
             unit={unit}
-            onDraftChange={onDraftChange}
+            onDraftChange={(text) => {
+              setDialogueError("");
+              onDraftChange(text);
+            }}
             onGenerate={() => void generate()}
             onCancel={() => void stepRun.cancel()}
-            onSave={() => void onSave(stepId)}
+            onSave={() => void saveWithDialogue(stepId, draft)}
             onLoadVersion={onLoadVersion}
             onSkip={() => onSkip(step.id)}
             onUnskip={() => onUnskip(step.id)}

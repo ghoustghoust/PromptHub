@@ -15,11 +15,19 @@ export const SESSION_STAGE_OVER_BUDGET = "OVER_BUDGET";
 /** Typed error code for a unit image the app could not store. */
 export const SESSION_UNIT_IMAGE_FAILED = "UNIT_IMAGE_FAILED";
 
+/** Typed error code for a required unit with no speaker line. */
+export const SESSION_UNIT_DIALOGUE_REQUIRED = "UNIT_DIALOGUE_REQUIRED";
+
+/** Typed error code for a slot image the vision route could not describe. */
+export const SESSION_UNIT_DESCRIBE_FAILED = "UNIT_DESCRIBE_FAILED";
+
 export const SESSION_FLOW_GENERIC_ERROR_KEY = "session.flow.error.generic";
 
 const KNOWN_ERROR_KEYS: Record<string, string> = {
   [SESSION_STAGE_OVER_BUDGET]: "session.flow.error.overBudget",
   [SESSION_UNIT_IMAGE_FAILED]: "session.flow.error.unitImage",
+  [SESSION_UNIT_DIALOGUE_REQUIRED]: "session.flow.unit.dialogueRequired",
+  [SESSION_UNIT_DESCRIBE_FAILED]: "session.attachment.describeFailed",
   SCRIPT_STAGE_EMPTY: "session.flow.error.emptyStage",
   SCRIPT_STAGE_UNKNOWN: "session.flow.error.unknownStage",
   SCRIPT_STAGE_OUT_OF_ORDER: "session.flow.error.outOfOrder",

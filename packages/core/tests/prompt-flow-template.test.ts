@@ -50,6 +50,48 @@ describe("parsePromptFlowTemplate", () => {
     ).toThrow(/duplicate/i);
   });
 
+  it("reads unit defaults from step params and validates their ranges", () => {
+    const parsed = parsePromptFlowTemplate({
+      ...valid,
+      steps: [{
+        id: "unit",
+        title: "Unit",
+        kind: "unit",
+        dependsOn: [],
+        params: { durationSeconds: 6, shotCount: 4, dialogue: "required" },
+      }],
+    });
+    expect(parsed.steps[0].params).toEqual({
+      durationSeconds: 6,
+      shotCount: 4,
+      dialogue: "required",
+    });
+    expect(() =>
+      parsePromptFlowTemplate({
+        ...valid,
+        steps: [{
+          id: "unit",
+          title: "Unit",
+          kind: "unit",
+          dependsOn: [],
+          params: { durationSeconds: 0 },
+        }],
+      }),
+    ).toThrow(/durationSeconds/);
+    expect(() =>
+      parsePromptFlowTemplate({
+        ...valid,
+        steps: [{
+          id: "unit",
+          title: "Unit",
+          kind: "unit",
+          dependsOn: [],
+          params: { dialogue: "sometimes" },
+        }],
+      }),
+    ).toThrow(/dialogue/);
+  });
+
   it("requires unit steps to be explicit and caps the template size", () => {
     const tooMany = {
       ...valid,

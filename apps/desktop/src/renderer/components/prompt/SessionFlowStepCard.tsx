@@ -14,6 +14,7 @@ import type {
   PromptFlowStep,
   PromptFlowVersion,
   PromptScriptRunSnapshot,
+  PromptUnitDialogue,
   PromptUnitMaterialKind,
   PromptUnitMaterialMode,
   PromptUnitMaterials,
@@ -30,11 +31,15 @@ export interface SessionFlowUnitControls {
   durationSeconds: number;
   shotCount: number;
   materials: PromptUnitMaterials;
+  dialogue: PromptUnitDialogue;
   disabled: boolean;
   onDurationChange: (seconds: number) => void;
   onShotCountChange: (count: number) => void;
   onMaterialMode: (mode: PromptUnitMaterialMode) => void;
+  onDialogueChange: (dialogue: PromptUnitDialogue) => void;
   onFillSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
+  onDescribeSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
+  describingSlot: string | null;
   onClearSlot: (kind: PromptUnitMaterialKind, index?: number) => void;
 }
 
@@ -342,10 +347,14 @@ export function SessionFlowStepCard({
           <SessionUnitMaterials
             durationSeconds={unit.durationSeconds}
             materials={unit.materials}
+            dialogue={unit.dialogue}
             disabled={unit.disabled}
             onDurationChange={unit.onDurationChange}
             onMaterialMode={unit.onMaterialMode}
+            onDialogueChange={unit.onDialogueChange}
             onFillSlot={unit.onFillSlot}
+            onDescribeSlot={unit.onDescribeSlot}
+            describingSlot={unit.describingSlot}
             onClearSlot={unit.onClearSlot}
           />
         </>
@@ -433,6 +442,36 @@ export function SessionFlowStepCard({
                     <span className="mt-1 line-clamp-2 block text-xs">
                       {version.text}
                     </span>
+                    {version.materials?.slots.some((slot) => slot.fileName) && (
+                      <span
+                        className="mt-1 line-clamp-2 block text-[10px] text-muted-foreground"
+                        data-testid="session-flow-step-version-attachments"
+                      >
+                        {version.materials.slots
+                          .filter((slot) => slot.fileName)
+                          .map((slot) =>
+                            [
+                              t(
+                                `session.flow.unit.slot.${unitKindKey(slot.kind)}`,
+                                { index: slot.index ?? 1 },
+                              ),
+                              slot.label ?? slot.fileName,
+                              slot.description,
+                            ]
+                              .filter(Boolean)
+                              .join(": "),
+                          )
+                          .join(" · ")}
+                      </span>
+                    )}
+                    {version.dialogue && (
+                      <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                        {t("session.flow.unit.dialogueLabel")}:{" "}
+                        {t(
+                          `session.flow.unit.dialogue.options.${version.dialogue}`,
+                        )}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}

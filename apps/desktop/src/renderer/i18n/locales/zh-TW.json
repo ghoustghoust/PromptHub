@@ -4942,6 +4942,15 @@
           "firstLast": "首尾幀",
           "references": "參考圖"
         },
+        "dialogueLabel": "對白",
+        "dialogue": {
+          "options": {
+            "required": "必須",
+            "optional": "可選",
+            "none": "不要對白"
+          }
+        },
+        "dialogueRequired": "這個單元至少需要一條「角色：台詞」形式的對白。",
         "slot": {
           "firstFrame": "首幀",
           "lastFrame": "尾幀",

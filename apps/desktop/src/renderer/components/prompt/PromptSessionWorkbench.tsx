@@ -366,6 +366,7 @@ export function PromptSessionWorkbench(): ReactElement {
               onBindOwner={() => void flow.bindOwner(session.selectedSkillId)}
               bindOwnerDisabled={!session.selectedSkillId}
               onFinish={() => setMode("chat")}
+              describeImage={session.describeImageFile}
             />
           ) : (
             <SessionChatPane

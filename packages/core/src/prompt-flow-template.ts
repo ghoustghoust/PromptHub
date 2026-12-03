@@ -1,6 +1,7 @@
 import {
   LEGACY_FLOW_TEMPLATE_ID,
   type PromptFlowStep,
+  type PromptFlowStepParams,
   type PromptFlowTemplate,
 } from "@prompthub/shared/types";
 
@@ -42,6 +43,56 @@ function readDependsOn(value: unknown, stepId: string): string[] {
  * Parses one step and enforces linearity: a dependency may only name an
  * earlier step, so the template order is the execution order.
  */
+function readParams(
+  value: unknown,
+  stepId: string,
+): PromptFlowStepParams | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isRecord(value)) {
+    throw new PromptFlowTemplateError(`Flow step ${stepId} params must be an object`);
+  }
+  const params: PromptFlowStepParams = {};
+  if (value.durationSeconds !== undefined) {
+    if (
+      typeof value.durationSeconds !== "number" ||
+      !Number.isInteger(value.durationSeconds) ||
+      value.durationSeconds < 1 ||
+      value.durationSeconds > 15
+    ) {
+      throw new PromptFlowTemplateError(
+        `Flow step ${stepId} durationSeconds must be an integer from 1 to 15`,
+      );
+    }
+    params.durationSeconds = value.durationSeconds;
+  }
+  if (value.shotCount !== undefined) {
+    if (
+      typeof value.shotCount !== "number" ||
+      !Number.isInteger(value.shotCount) ||
+      value.shotCount < 1 ||
+      value.shotCount > 60
+    ) {
+      throw new PromptFlowTemplateError(
+        `Flow step ${stepId} shotCount must be an integer from 1 to 60`,
+      );
+    }
+    params.shotCount = value.shotCount;
+  }
+  if (value.dialogue !== undefined) {
+    if (
+      value.dialogue !== "required" &&
+      value.dialogue !== "optional" &&
+      value.dialogue !== "none"
+    ) {
+      throw new PromptFlowTemplateError(
+        `Flow step ${stepId} dialogue must be required, optional, or none`,
+      );
+    }
+    params.dialogue = value.dialogue;
+  }
+  return Object.keys(params).length > 0 ? params : undefined;
+}
+
 function parseStep(
   value: unknown,
   index: number,
@@ -71,6 +122,7 @@ function parseStep(
       );
     }
   }
+  const params = readParams(value.params, id);
   return {
     id,
     title: title.trim(),
@@ -80,6 +132,7 @@ function parseStep(
     ...(typeof guidance === "string" && guidance.trim()
       ? { guidance: guidance.trim() }
       : {}),
+    ...(params ? { params } : {}),
   };
 }
 

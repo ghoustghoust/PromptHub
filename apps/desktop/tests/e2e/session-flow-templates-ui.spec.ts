@@ -261,10 +261,12 @@ test("film-two-units keeps each unit's settings and versions separate", async ()
     await page.getByTestId("session-unit-duration").fill("6");
     await page.getByTestId("session-unit-shot-count").fill("4");
     await page.getByTestId("session-unit-material-mode-first-frame").click();
+    await page.getByTestId("session-unit-dialogue-required").click();
     await expectUnitSettings(page, "unit-a", {
       durationSeconds: 6,
       shotCount: 4,
       materials: { mode: "first-frame" },
+      dialogue: "required",
     });
 
     // Unit B: a longer clip planned from references; it must not reuse A's own.
@@ -285,6 +287,9 @@ test("film-two-units keeps each unit's settings and versions separate", async ()
     await expect(page.getByTestId("session-unit-shot-count")).toHaveValue("4");
     await expect(
       page.getByTestId("session-unit-material-mode-first-frame"),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByTestId("session-unit-dialogue-required"),
     ).toHaveAttribute("aria-selected", "true");
 
     // Saving a version in unit A leaves unit B's history empty.
@@ -307,6 +312,7 @@ test("film-two-units keeps each unit's settings and versions separate", async ()
     );
     // The version kept the material branch it was planned with.
     expect(saved?.versions?.["unit-a"]?.[0]?.materials?.mode).toBe("first-frame");
+    expect(saved?.versions?.["unit-a"]?.[0]?.dialogue).toBe("required");
     expect(saved?.versions?.["unit-b"] ?? []).toHaveLength(0);
 
     // The unit B card still reports an empty history.

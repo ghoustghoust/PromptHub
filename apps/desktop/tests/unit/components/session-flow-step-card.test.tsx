@@ -30,11 +30,15 @@ function unitControls(
     durationSeconds: 8,
     shotCount: 6,
     materials: createUnitMaterials("text"),
+    dialogue: "optional",
     disabled: false,
     onDurationChange: () => undefined,
     onShotCountChange: () => undefined,
     onMaterialMode: () => undefined,
+    onDialogueChange: () => undefined,
     onFillSlot: () => undefined,
+    onDescribeSlot: () => undefined,
+    describingSlot: null,
     onClearSlot: () => undefined,
     ...overrides,
   };
@@ -314,6 +318,29 @@ describe("SessionFlowStepCard", () => {
     expect(
       screen.getByTestId("session-flow-step-blockers").textContent,
     ).toContain("Outline");
+  });
+
+  it("reports a dialogue choice and keeps slot descriptions visible", async () => {
+    const onDialogueChange = vi.fn();
+    const materials = createUnitMaterials("first-frame");
+    materials.slots[0] = {
+      ...materials.slots[0],
+      fileName: "saved-first.png",
+      description: "A courier under a wet awning.",
+    };
+    await renderWithI18n(
+      <SessionFlowStepCard
+        {...cardProps({
+          step: optionalUnitStep,
+          unit: unitControls({ materials, onDialogueChange }),
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("session-unit-dialogue-required"));
+    expect(onDialogueChange).toHaveBeenCalledWith("required");
+    expect(
+      screen.getByText("A courier under a wet awning."),
+    ).toBeInTheDocument();
   });
 
   it("reports a unit shot count edit and a finish action", async () => {

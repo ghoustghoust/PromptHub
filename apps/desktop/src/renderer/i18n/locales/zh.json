@@ -5100,6 +5100,15 @@
           "firstLast": "首尾帧",
           "references": "参考图"
         },
+        "dialogueLabel": "对白",
+        "dialogue": {
+          "options": {
+            "required": "必须",
+            "optional": "可选",
+            "none": "不要对白"
+          }
+        },
+        "dialogueRequired": "这个单元至少需要一条“角色：台词”形式的对白。",
         "slot": {
           "firstFrame": "首帧",
           "lastFrame": "尾帧",

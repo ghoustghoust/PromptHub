@@ -4942,6 +4942,15 @@
           "firstLast": "Primer y último fotograma",
           "references": "Imágenes de referencia"
         },
+        "dialogueLabel": "Diálogo",
+        "dialogue": {
+          "options": {
+            "required": "Obligatorio",
+            "optional": "Opcional",
+            "none": "Sin diálogo"
+          }
+        },
+        "dialogueRequired": "Esta unidad requiere al menos una línea hablada con el formato «personaje: texto».",
         "slot": {
           "firstFrame": "Primer fotograma",
           "lastFrame": "Último fotograma",

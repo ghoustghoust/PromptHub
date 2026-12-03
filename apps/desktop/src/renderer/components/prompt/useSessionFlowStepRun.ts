@@ -234,7 +234,7 @@ export function useSessionFlowStepRun(
             modelId: llmModelId,
             ...(input.step.kind === "unit"
               ? {
-                  durationSeconds: resolveFlowUnitSettings(input.settings)
+                  durationSeconds: resolveFlowUnitSettings(input.settings, input.step)
                     .durationSeconds,
                 }
               : {}),

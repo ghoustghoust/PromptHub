@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LEGACY_FLOW_TEMPLATE,
   createPromptFlow,
+  flowNeedsOwnerBinding,
 } from "@prompthub/core/prompt-flow";
 import { parsePromptFlowTemplate } from "@prompthub/core/prompt-flow-template";
+import { FLOW_OWNER_CONFLICT_CODE } from "@prompthub/shared/constants/prompt-script-flow";
 import { renderWithI18n } from "../../helpers/i18n";
 import { PromptSessionWorkbench } from "../../../src/renderer/components/prompt/PromptSessionWorkbench";
 import {
@@ -148,12 +150,8 @@ function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
     flowEpoch: 0,
     flow: null,
     ownerSkillId,
-    ownerUnknown:
-      flowValue !== null &&
-      flowValue.template.id !== "legacy-four-stage" &&
-      !ownerSkillId,
-    ownerMismatch: (selectedSkillId: string) =>
-      ownerSkillId !== null && ownerSkillId !== selectedSkillId,
+    // The core rule, so a fake cannot disagree with the workspace's own gate.
+    ownerUnknown: flowValue !== null && flowNeedsOwnerBinding(flowValue),
     template: templateValue,
     stepId: templateValue?.steps[0]?.id ?? "",
     step: templateValue?.steps[0] ?? null,
@@ -164,6 +162,7 @@ function flowState(overrides: Partial<PromptFlowState> = {}): PromptFlowState {
     loadFailed: false,
     templateFailed: false,
     error: "",
+    errorCode: "",
     saving: false,
     setStep: vi.fn(),
     setDraft: vi.fn(),
@@ -445,6 +444,27 @@ describe("PromptSessionWorkbench flow mode", () => {
     expect(banner).toHaveTextContent(view.i18n.t("session.flow.error.generic"));
     expect(banner).not.toHaveTextContent(
       view.i18n.t("session.flow.templateInvalid"),
+    );
+  });
+
+  it("names an owner conflict instead of the generic flow error", async () => {
+    // The service typed the failure as a conflict: the banner must say so even
+    // though the message is only a sentence.
+    currentFlow = flowState({
+      template,
+      error: "Session flow already belongs to Skill skill-b; refusing to rebind it to skill-a",
+      errorCode: FLOW_OWNER_CONFLICT_CODE,
+    });
+    const view = await renderWithI18n(<PromptSessionWorkbench />, {
+      settleAsyncEffects: true,
+    });
+
+    const banner = screen.getByTestId("session-flow-error");
+    expect(banner).toHaveTextContent(
+      view.i18n.t("session.flow.error.ownerConflict"),
+    );
+    expect(banner).not.toHaveTextContent(
+      view.i18n.t("session.flow.error.generic"),
     );
   });
 

@@ -48,7 +48,6 @@ export function SessionFlowPane({
       skillContent={session.prepared?.content ?? ""}
       skillSelected={Boolean(session.selectedSkillId)}
       flowOwnerMismatch={flowOwnerMismatch}
-      ownerMissing={flow.ownerUnknown}
       onBindOwner={onBindOwner}
       bindOwnerDisabled={bindOwnerDisabled}
       sessionError={session.prepareError}

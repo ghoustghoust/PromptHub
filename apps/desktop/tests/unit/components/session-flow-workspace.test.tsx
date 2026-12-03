@@ -207,7 +207,7 @@ describe("session flow run ownership", () => {
     installSession(chat);
     await renderWithI18n(
       <SessionFlowWorkspace
-        {...workspaceProps({ flow: createPromptFlow(template) })}
+        {...workspaceProps({ flow: createPromptFlow(template, "skill-a") })}
       />,
     );
 
@@ -228,7 +228,7 @@ describe("session flow run ownership", () => {
     installSession(chat);
     const onSave = vi.fn();
     const props = workspaceProps({
-      flow: createPromptFlow(template),
+      flow: createPromptFlow(template, "skill-a"),
       onSave,
     });
     const { rerender } = await renderWithI18n(
@@ -264,7 +264,7 @@ describe("session flow run ownership", () => {
     const onSave = vi.fn();
     const onStepDraft = vi.fn();
     const props = workspaceProps({
-      flow: createPromptFlow(template),
+      flow: createPromptFlow(template, "skill-a"),
       flowId: "s1",
       onSave,
       onStepDraft,
@@ -281,7 +281,7 @@ describe("session flow run ownership", () => {
       <SessionFlowWorkspace
         {...props}
         flowId="s2"
-        flow={createPromptFlow(template)}
+        flow={createPromptFlow(template, "skill-a")}
       />,
     );
     expect(window.api.promptSession.cancel).toHaveBeenCalled();
@@ -303,7 +303,7 @@ describe("session flow run ownership", () => {
     const onSave = vi.fn();
     const onStepDraft = vi.fn();
     const props = workspaceProps({
-      flow: createPromptFlow(template),
+      flow: createPromptFlow(template, "skill-a"),
       flowId: null,
       flowEpoch: 0,
       onSave,
@@ -322,7 +322,7 @@ describe("session flow run ownership", () => {
       <SessionFlowWorkspace
         {...props}
         flowEpoch={1}
-        flow={createPromptFlow(template)}
+        flow={createPromptFlow(template, "skill-a")}
       />,
     );
     expect(window.api.promptSession.cancel).toHaveBeenCalled();
@@ -343,7 +343,7 @@ describe("session flow run ownership", () => {
     const view = await renderWithI18n(
       <SessionFlowWorkspace
         {...workspaceProps({
-          flow: createPromptFlow(template),
+          flow: createPromptFlow(template, "skill-a"),
           flowId: "s1",
           onSave,
         })}
@@ -370,7 +370,7 @@ describe("session flow workspace", () => {
     await renderWithI18n(
       <SessionFlowWorkspace
         {...workspaceProps({
-          flow: createPromptFlow(template),
+          flow: createPromptFlow(template, "skill-a"),
           step: template.steps[1] ?? null,
           stepId: "b",
           onSkip,
@@ -388,7 +388,7 @@ describe("session flow workspace", () => {
     await renderWithI18n(
       <SessionFlowWorkspace
         {...workspaceProps({
-          flow: createPromptFlow(template),
+          flow: createPromptFlow(template, "skill-a"),
           step: template.steps[1] ?? null,
           stepId: "b",
         })}
@@ -402,7 +402,7 @@ describe("session flow workspace", () => {
   });
 
   it("blocks generation with a reason while the flow belongs to another Skill", async () => {
-    const props = workspaceProps({ flow: createPromptFlow(template) });
+    const props = workspaceProps({ flow: createPromptFlow(template, "skill-a") });
     const view = await renderWithI18n(
       <SessionFlowWorkspace {...props} flowOwnerMismatch />,
     );
@@ -422,7 +422,6 @@ describe("session flow workspace", () => {
       <SessionFlowWorkspace
         {...workspaceProps({
           flow: createPromptFlow(template),
-          ownerMissing: true,
           onBindOwner,
         })}
       />,
@@ -439,22 +438,18 @@ describe("session flow workspace", () => {
     expect(onBindOwner).toHaveBeenCalledTimes(1);
   });
 
-  it("unlocks generation once the flow is bound to a Skill", async () => {
-    const props = workspaceProps({
-      flow: createPromptFlow(template),
-      ownerMissing: true,
-    });
+  it("derives the missing owner from the flow instead of a caller flag", async () => {
+    const props = workspaceProps({ flow: createPromptFlow(template) });
     const view = await renderWithI18n(
       <SessionFlowWorkspace {...props} onBindOwner={() => undefined} />,
     );
     expect(screen.getByTestId("session-flow-step-run")).toBeDisabled();
 
-    // The bind reply replaces the flow with the owned one.
+    // The bind reply replaces the flow with the owned one; nothing else changes.
     view.rerender(
       <SessionFlowWorkspace
         {...props}
         flow={createPromptFlow(template, "skill-a")}
-        ownerMissing={false}
         onBindOwner={() => undefined}
       />,
     );
@@ -470,7 +465,6 @@ describe("session flow workspace", () => {
           template: LEGACY_FLOW_TEMPLATE,
           step: LEGACY_FLOW_TEMPLATE.steps[0] ?? null,
           stepId: LEGACY_FLOW_TEMPLATE.steps[0]?.id ?? "",
-          ownerMissing: false,
         })}
       />,
     );
@@ -487,7 +481,6 @@ describe("session flow workspace", () => {
       <SessionFlowWorkspace
         {...workspaceProps({
           flow: createPromptFlow(template),
-          ownerMissing: true,
           onBindOwner: () => undefined,
           bindOwnerDisabled: true,
         })}
@@ -613,7 +606,7 @@ describe("session flow workspace", () => {
     const view = await renderWithI18n(
       <SessionFlowWorkspace
         {...workspaceProps({
-          flow: createPromptFlow(template),
+          flow: createPromptFlow(template, "skill-a"),
           sessionError: "No chat model is configured",
         })}
       />,

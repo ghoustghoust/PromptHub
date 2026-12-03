@@ -17,6 +17,7 @@ import { sessionFlowErrorKey } from "./session-flow-error";
 import {
   canAttachDraftFlow,
   canOfferFlow,
+  flowFromOtherSkill,
   type SessionMode,
 } from "./session-flow-availability";
 import {
@@ -86,8 +87,12 @@ export function PromptSessionWorkbench(): ReactElement {
   const [showMaterials, setShowMaterials] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const hasFlow = canOfferFlow(flow.template, flow.flow);
-  // The stored owner is authoritative; renderer memory never re-owns a flow.
-  const flowOwnerMismatch = flow.ownerMismatch(session.selectedSkillId);
+  // The stored owner is authoritative; the selection is only compared to it.
+  const flowOwnerMismatch = flowFromOtherSkill(
+    flow.ownerSkillId,
+    session.selectedSkillId,
+    flow.flow !== null,
+  );
   const flowOwnerName = flow.ownerSkillId
     ? (session.skills.find((skill) => skill.id === flow.ownerSkillId)?.name ??
       flow.ownerSkillId)
@@ -280,7 +285,7 @@ export function PromptSessionWorkbench(): ReactElement {
                   ? t("session.flow.readFailed")
                   : flow.templateFailed
                     ? t("session.flow.templateInvalid")
-                    : t(sessionFlowErrorKey(flow.error))}
+                    : t(sessionFlowErrorKey(flow.error, flow.errorCode))}
               </span>
               {flow.loadFailed && (
                 <Button

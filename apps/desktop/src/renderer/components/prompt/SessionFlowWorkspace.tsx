@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PlayIcon, RotateCcwIcon } from "lucide-react";
 import {
   currentPromptFlowVersion,
+  flowNeedsOwnerBinding,
   nextPromptFlowStep,
   stalePromptFlowSteps,
 } from "@prompthub/core/prompt-flow";
@@ -68,11 +69,6 @@ export interface SessionFlowWorkspaceProps {
    * run on the Skill that wrote them, so generation waits for that Skill.
    */
   flowOwnerMismatch?: boolean;
-  /**
-   * The stored flow has no Skill owner yet. A non-legacy flow shows a bind
-   * action and cannot generate until it is bound.
-   */
-  ownerMissing?: boolean;
   /** Binds the flow to the Skill currently selected in the session. */
   onBindOwner?: () => void;
   /** No Skill is selected, so there is nothing to bind the flow to yet. */
@@ -126,7 +122,6 @@ export function SessionFlowWorkspace({
   skillContent,
   skillSelected,
   flowOwnerMismatch = false,
-  ownerMissing = false,
   onBindOwner,
   bindOwnerDisabled = false,
   sessionError = "",
@@ -171,6 +166,10 @@ export function SessionFlowWorkspace({
   const runOnThisStep = stepRun.runStepId === stepId;
 
   const skipped = flow?.skipped ?? [];
+  // The owner gate is a property of the flow itself, so no caller can pass a
+  // flag that disagrees with the flow on screen. The legacy four-stage flow is
+  // not one Skill's method and never needs a binding.
+  const ownerMissing = flow !== null && flowNeedsOwnerBinding(flow);
   const completed = flow
     ? flow.template.steps
         .filter(

@@ -89,11 +89,14 @@ export function saveSessionFlow(
  * draft behind would silently orphan it, so this throws instead.
  *
  * `expectedOwnerSkillId` is the Skill the caller believes owns the draft. A
- * draft owned by another Skill is never handed over, so one Skill's flow cannot
- * become another Skill's session. A draft without an owner is bound to the
- * expected Skill before it moves, because an owned session must know which
- * Skill its flow came from. A legacy four-stage flow stays unbound: it does not
- * belong to one Skill's method. The draft is read before the move, so a row
+ * supplied blank id is a caller mistake, not "no expectation": the bare form
+ * omits the argument entirely, so a blank value is rejected instead of being
+ * collapsed into an unowned attach. A draft owned by another Skill is never
+ * handed over, so one Skill's flow cannot become another Skill's session. A
+ * draft without an owner is bound to the expected Skill before it moves,
+ * because an owned session must know which Skill its flow came from. A legacy
+ * four-stage flow stays unbound unless the user explicitly binds it: it does
+ * not belong to one Skill's method. The draft is read before the move, so a row
  * this build cannot parse is refused and stays where it was.
  */
 export function moveSessionFlow(
@@ -103,13 +106,17 @@ export function moveSessionFlow(
 ): boolean {
   const target = storageId(sessionId);
   const store = new PromptScriptFlowDB(db);
+  const expectedOwner =
+    expectedOwnerSkillId === undefined ? "" : expectedOwnerSkillId.trim();
+  if (expectedOwnerSkillId !== undefined && !expectedOwner) {
+    throw new Error("Expected ownerSkillId must be a non-empty Skill id");
+  }
   return db.transaction(() => {
     const draft = readStoredFlow(store, SESSION_FLOW_DRAFT_ID);
     if (!draft) return false;
     if (store.readStored(target).state !== "absent") {
       throw new Error(`Session ${target} already has a flow; refusing to overwrite it`);
     }
-    const expectedOwner = expectedOwnerSkillId?.trim() ?? "";
     const owner = draft.ownerSkillId?.trim() ?? "";
     if (expectedOwner && owner && owner !== expectedOwner) {
       throw new Error(
@@ -129,6 +136,10 @@ export function moveSessionFlow(
  * conflict, and rebinding to the same owner changes nothing. A missing flow or
  * an unreadable row is an error, so no binding is written to a flow the app
  * cannot read back.
+ *
+ * An explicit request may bind a legacy four-stage flow: the owner-required
+ * gate exempts legacy flows from automatic prompts, but a user who names a Skill
+ * for one is making a valid choice and it is stored as any other binding.
  */
 export function bindSessionFlowOwner(
   db: Database.Database,

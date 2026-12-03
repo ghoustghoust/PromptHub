@@ -97,14 +97,25 @@ export const promptSessionApi = {
   /**
    * Attaches the unsaved-session flow to a saved session. `ownerSkillId` is the
    * Skill the caller believes owns the flow: a flow owned by another Skill is
-   * refused, and an ownerless draft is bound to it before the move.
+   * refused, and an ownerless draft is bound to it before the move. A supplied
+   * blank owner is a caller mistake and is rejected, not collapsed into the
+   * bare attach form that carries no owner expectation.
    */
   attachFlow: (id: string, ownerSkillId?: string) => {
-    const owner = ownerSkillId?.trim();
-    return ipcRenderer.invoke(
-      IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH,
-      owner ? { id, ownerSkillId: owner } : id,
-    ) as Promise<PromptSessionIPCReply<PromptFlow | null>>;
+    if (ownerSkillId === undefined) {
+      return ipcRenderer.invoke(
+        IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH,
+        id,
+      ) as Promise<PromptSessionIPCReply<PromptFlow | null>>;
+    }
+    const owner = ownerSkillId.trim();
+    if (!owner) {
+      throw new Error("ownerSkillId must be a non-empty string");
+    }
+    return ipcRenderer.invoke(IPC_CHANNELS.PROMPT_SESSION_FLOW_ATTACH, {
+      id,
+      ownerSkillId: owner,
+    }) as Promise<PromptSessionIPCReply<PromptFlow | null>>;
   },
   /**
    * Records the Skill an unowned flow runs under. `id` is null for the

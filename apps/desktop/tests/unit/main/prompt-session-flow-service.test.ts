@@ -272,6 +272,17 @@ describe("session flow ownership", () => {
     expect(storedRaw(SESSION_FLOW_DRAFT_ID)).toBe("{not json");
     expect(getSessionFlow(db, "s1")).toBeNull();
   });
+
+  it("rejects a supplied blank expected owner instead of attaching bare", () => {
+    saveSessionFlow(db, null, createPromptFlow(template));
+
+    // A blank owner is a caller mistake, not "no expectation": the bare form
+    // omits the argument, so this must not become an unowned attach.
+    expect(() => moveSessionFlow(db, "s1", "   ")).toThrow(/ownerSkillId/);
+    expect(getSessionFlow(db, "s1")).toBeNull();
+    expect(getSessionFlow(db, null)?.ownerSkillId).toBeUndefined();
+    expect(flowIds()).toEqual([SESSION_FLOW_DRAFT_ID]);
+  });
 });
 
 describe("session flow owner binding", () => {
@@ -304,6 +315,19 @@ describe("session flow owner binding", () => {
     saveSessionFlow(db, "s1", createPromptFlow(template, "skill-a"));
 
     expect(() => bindSessionFlowOwner(db, "s1", "skill-b")).toThrow(/skill-a/);
+    expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
+  });
+
+  it("binds a legacy four-stage flow on explicit request", () => {
+    // The owner-required gate exempts legacy flows from prompts, but a user who
+    // names a Skill for one makes a valid choice that is stored like any bind.
+    saveSessionFlow(db, "s1", { versions: {} });
+    expect(getSessionFlow(db, "s1")?.template.id).toBe("legacy-four-stage");
+
+    const bound = bindSessionFlowOwner(db, "s1", "skill-a");
+
+    expect(bound.template.id).toBe("legacy-four-stage");
+    expect(bound.ownerSkillId).toBe("skill-a");
     expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
   });
 

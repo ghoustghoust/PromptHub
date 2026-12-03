@@ -518,6 +518,17 @@ describe("prompt flow ownership", () => {
     ).toBe(true);
   });
 
+  it("accepts an explicit bind of a legacy flow", () => {
+    // The gate only skips the automatic prompt; a user who names an owner for a
+    // legacy flow is making a valid choice and the binding is recorded.
+    const legacy = migrateLegacyScriptFlow({ versions: {} });
+    if (!legacy) throw new Error("legacy flow did not migrate");
+    const bound = bindPromptFlowOwner(legacy, "skill-a");
+    expect(bound.ownerSkillId).toBe("skill-a");
+    expect(bound.template.id).toBe("legacy-four-stage");
+    expect(flowNeedsOwnerBinding(bound)).toBe(false);
+  });
+
   it("reads a stored legacy template id even though author parsing reserves it", () => {
     // Only the author entry point rejects the id; a stored legacy row still
     // reads and keeps its owner exemption.

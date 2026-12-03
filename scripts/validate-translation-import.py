@@ -38,10 +38,10 @@ import openpyxl
 ROOT = Path(__file__).resolve().parents[1]
 
 FILES = {
-    "review_baseline": "prompt-translation-remaining-review-20261120.xlsx",
-    "review_filled": "prompt-translation-remaining-review-20261120-filled.xlsx",
-    "tasks_baseline": "prompt-translation-tasks-no-artists-20261120.xlsx",
-    "tasks_filled": "prompt-translation-tasks-no-artists-20261120-filled.xlsx",
+    "review_baseline": "prompt/translations/prompt-translation-remaining-review-20261120.xlsx",
+    "review_filled": "prompt/translations/prompt-translation-remaining-review-20261120-filled.xlsx",
+    "tasks_baseline": "prompt/translations/prompt-translation-tasks-no-artists-20261120.xlsx",
+    "tasks_filled": "prompt/translations/prompt-translation-tasks-no-artists-20261120-filled.xlsx",
 }
 
 TASK_SHEETS = {

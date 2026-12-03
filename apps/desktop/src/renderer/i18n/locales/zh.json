@@ -3108,7 +3108,7 @@
     "platformBuiltin": "内置",
     "compatibilityDiscovery": "兼容来源",
     "platformBuiltinCannotUninstall": "内置 Skill 不能从这个 Agent 删除。",
-    "projectImportSuccess": "已导入到我的 Skill",
+    "projectImportSuccess": "已导入到我的 Skill（{{mode}}）",
     "projectImportHint": "先把这个项目内 Skill 收录到我的 Skill，之后就能像普通 PromptHub Skill 一样正常分发。",
     "projectImportedHint": "这个 Skill 已经在我的 Skill 中管理。如果项目里的副本发生变化，你可以重新导入来刷新它。",
     "removeFromProject": "从项目中移除",

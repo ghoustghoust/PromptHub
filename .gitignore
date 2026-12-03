@@ -140,6 +140,8 @@ graphify-out/
 /outputs/
 /prompt/
 /prompt-kb/
+# Local reference library; source data stays out of the repository
+/参考/
 
 # 本地模型权重，不进入仓库
 *.gguf

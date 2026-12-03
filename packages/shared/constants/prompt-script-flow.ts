@@ -19,3 +19,9 @@ export const RESERVED_FLOW_OWNER_IDS: readonly string[] = Object.freeze([
   SESSION_FLOW_DRAFT_ID,
   LEGACY_FLOW_ID,
 ]);
+
+/**
+ * Failure code for a flow that already belongs to another Skill. The renderer
+ * shows a dedicated conflict notice instead of the generic flow error.
+ */
+export const FLOW_OWNER_CONFLICT_CODE = "FLOW_OWNER_CONFLICT";

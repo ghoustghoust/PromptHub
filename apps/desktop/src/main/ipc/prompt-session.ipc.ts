@@ -36,6 +36,7 @@ import {
   sendSessionChat,
 } from "../services/prompt-session-service";
 import {
+  SessionFlowOwnerConflictError,
   bindSessionFlowOwner,
   deleteSessionFlow,
   getSessionFlow,
@@ -43,6 +44,18 @@ import {
   saveSessionFlow,
 } from "../services/prompt-session-flow-service";
 import { readSessionFlowTemplate } from "../services/session-flow-template-service";
+
+const SESSION_IPC_FAILURE_CODE = "PROMPT_SESSION_IPC_ERROR";
+
+/**
+ * The reply code names failures the renderer reacts to specifically; every
+ * other failure keeps the one generic session code.
+ */
+function replyCodeOf(error: unknown): string {
+  return error instanceof SessionFlowOwnerConflictError
+    ? error.code
+    : SESSION_IPC_FAILURE_CODE;
+}
 
 async function reply<T>(
   operation: () => T | Promise<T>,
@@ -54,7 +67,7 @@ async function reply<T>(
     return {
       ok: false,
       error: {
-        code: "PROMPT_SESSION_IPC_ERROR",
+        code: replyCodeOf(error),
         message: error instanceof Error ? error.message : String(error),
       },
     };

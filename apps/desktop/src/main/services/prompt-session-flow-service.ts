@@ -6,11 +6,26 @@ import {
   migrateLegacyScriptFlow,
 } from "@prompthub/core";
 import {
+  FLOW_OWNER_CONFLICT_CODE,
   RESERVED_FLOW_OWNER_IDS,
   SCRIPT_FLOW_ID_PATTERN,
   SESSION_FLOW_DRAFT_ID,
 } from "@prompthub/shared/constants/prompt-script-flow";
 import type { PromptFlow } from "@prompthub/shared/types";
+
+/**
+ * A flow already owned by another Skill was asked to change owner. It carries
+ * its own code so the renderer can show the ownership conflict instead of the
+ * generic flow failure.
+ */
+export class SessionFlowOwnerConflictError extends Error {
+  readonly code = FLOW_OWNER_CONFLICT_CODE;
+
+  constructor(message: string) {
+    super(message);
+    this.name = "SessionFlowOwnerConflictError";
+  }
+}
 
 /**
  * One v2 flow per session, stored in its own row: the unsaved session uses the
@@ -119,7 +134,7 @@ export function moveSessionFlow(
     }
     const owner = draft.ownerSkillId?.trim() ?? "";
     if (expectedOwner && owner && owner !== expectedOwner) {
-      throw new Error(
+      throw new SessionFlowOwnerConflictError(
         `Session flow belongs to Skill ${owner}; refusing to attach it to ${expectedOwner}`,
       );
     }
@@ -156,7 +171,7 @@ export function bindSessionFlowOwner(
     const existing = stored.ownerSkillId?.trim() ?? "";
     if (existing === owner) return stored;
     if (existing) {
-      throw new Error(
+      throw new SessionFlowOwnerConflictError(
         `Session flow already belongs to Skill ${existing}; refusing to rebind it to ${owner}`,
       );
     }

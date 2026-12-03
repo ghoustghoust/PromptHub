@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SCHEMA_TABLES } from "@prompthub/db";
+import { FLOW_OWNER_CONFLICT_CODE } from "@prompthub/shared/constants/prompt-script-flow";
 import DatabaseAdapter from "../../../src/main/database/sqlite";
 
 const handleMock = vi.fn();
@@ -176,6 +177,40 @@ describe("session flow IPC", () => {
       }),
     ).toMatchObject({ ok: false, error: { message: /skill-a/ } });
     expect(flowIds()).toEqual(["session-draft"]);
+  });
+
+  it("types a cross-Skill attach as an owner conflict", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, { flow: { ...v2, ownerSkillId: "skill-a" } });
+
+    // The renderer shows dedicated conflict copy for this code, not the generic
+    // stage-flow failure.
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_ATTACH, {
+        id: "session-9",
+        ownerSkillId: "skill-b",
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: FLOW_OWNER_CONFLICT_CODE, message: /skill-a/ },
+    });
+  });
+
+  it("types a refused rebind as an owner conflict", async () => {
+    await invoke(channels.PROMPT_SESSION_FLOW_SAVE, {
+      flow: { ...v2, ownerSkillId: "skill-a" },
+      id: "session-9",
+    });
+
+    expect(
+      await invoke(channels.PROMPT_SESSION_FLOW_BIND, {
+        id: "session-9",
+        skillId: "skill-b",
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: FLOW_OWNER_CONFLICT_CODE, message: /skill-a/ },
+    });
+    expect(flowIds()).toEqual(["session-9"]);
   });
 
   it("binds an ownerless draft to the expected skill while attaching", async () => {

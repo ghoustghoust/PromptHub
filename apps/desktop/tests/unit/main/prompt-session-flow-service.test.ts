@@ -5,6 +5,7 @@ import type { PromptFlowTemplate } from "@prompthub/shared/types";
 import DatabaseAdapter from "../../../src/main/database/sqlite";
 import {
   SESSION_FLOW_DRAFT_ID,
+  SessionFlowOwnerConflictError,
   bindSessionFlowOwner,
   deleteSessionFlow,
   getSessionFlow,
@@ -220,6 +221,10 @@ describe("session flow ownership", () => {
     saveSessionFlow(db, null, createPromptFlow(template, "skill-a"));
 
     expect(() => moveSessionFlow(db, "s1", "skill-b")).toThrow(/skill-a/);
+    // The renderer names this failure from its typed code, not its message.
+    expect(() => moveSessionFlow(db, "s1", "skill-b")).toThrow(
+      SessionFlowOwnerConflictError,
+    );
 
     // Neither row moves or changes: the draft stays owned by the other Skill.
     expect(getSessionFlow(db, "s1")).toBeNull();
@@ -315,6 +320,9 @@ describe("session flow owner binding", () => {
     saveSessionFlow(db, "s1", createPromptFlow(template, "skill-a"));
 
     expect(() => bindSessionFlowOwner(db, "s1", "skill-b")).toThrow(/skill-a/);
+    expect(() => bindSessionFlowOwner(db, "s1", "skill-b")).toThrow(
+      SessionFlowOwnerConflictError,
+    );
     expect(getSessionFlow(db, "s1")?.ownerSkillId).toBe("skill-a");
   });
 

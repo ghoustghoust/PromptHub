@@ -1,4 +1,8 @@
-import type { PromptFlowStep, PromptFlowTemplate } from "@prompthub/shared/types";
+import {
+  LEGACY_FLOW_TEMPLATE_ID,
+  type PromptFlowStep,
+  type PromptFlowTemplate,
+} from "@prompthub/shared/types";
 
 /** Raised when a Skill `flow.json` template does not match the v2 contract. */
 export class PromptFlowTemplateError extends Error {
@@ -81,7 +85,9 @@ function parseStep(
 
 /**
  * Validates a Skill flow template read from `flow.json`. Steps run top to
- * bottom, so the template is linear and capped in size.
+ * bottom, so the template is linear and capped in size. The legacy four-stage
+ * id is reserved: an authored template that claimed it would inherit the legacy
+ * owner exemption and could run without a bound Skill.
  */
 export function parsePromptFlowTemplate(value: unknown): PromptFlowTemplate {
   if (!isRecord(value)) {
@@ -90,6 +96,11 @@ export function parsePromptFlowTemplate(value: unknown): PromptFlowTemplate {
   const { id, title, version, steps } = value;
   if (typeof id !== "string" || !STEP_ID.test(id)) {
     throw new PromptFlowTemplateError("Flow template id is invalid");
+  }
+  if (id === LEGACY_FLOW_TEMPLATE_ID) {
+    throw new PromptFlowTemplateError(
+      `Flow template id is reserved: ${LEGACY_FLOW_TEMPLATE_ID}`,
+    );
   }
   if (typeof title !== "string" || !title.trim()) {
     throw new PromptFlowTemplateError("Flow template title is required");

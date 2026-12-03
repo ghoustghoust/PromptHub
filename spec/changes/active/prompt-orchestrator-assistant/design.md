@@ -432,6 +432,8 @@ PromptHub 从“提示词管理工具”扩展为**知识驱动的提示词编�
 **流程归属**
 - v2 流程记录增加 `ownerSkillId`；从 Skill 模板创建时写入当前 Skill id。
 - 旧 `legacy-four-stage` 流程允许没有 owner，因为它不依赖某个 Skill 的方法。
+- 创建与读取不对称：创建流程时空白 owner 只表示“无 owner”，不抛错；读取已存文档时 owner 一旦存在就必须是非空字符串，否则整份文档被拒绝。写入方没有 owner 时省略字段，不序列化 `null`。
+- `legacy-four-stage` 是旧版专用保留 id：作者 `flow.json` 不能使用它，否则会继承旧版的 owner 豁免；已存旧行读取仍接受该 id，并继续豁免 owner 绑定。
 - 非旧版流程没有 owner 时显示“归属未知”，提供“绑定当前 Skill”；绑定前禁止生成，避免用错方法。
 - attach 到新会话前校验 owner；owner 不匹配时拒绝移动，不把 A 的流程交给 B 的会话。
 - Skill 安装/切换使用流程行里的 owner 判断，不依赖渲染层临时状态。

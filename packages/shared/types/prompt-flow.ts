@@ -6,6 +6,13 @@ import type {
 /** Version of the Skill-owned flow template contract stored in `flow.json`. */
 export const PROMPT_FLOW_SCHEMA_VERSION = 2;
 
+/**
+ * Template id of a migrated four-stage flow. It is not tied to one Skill's
+ * method, so it is the only template a flow may stay unowned on. The id is
+ * reserved: an authored `flow.json` cannot claim it.
+ */
+export const LEGACY_FLOW_TEMPLATE_ID = "legacy-four-stage";
+
 export type PromptFlowStepKind = "text" | "unit";
 
 export interface PromptFlowStep {

@@ -20,6 +20,7 @@
  */
 
 import {
+  LEGACY_FLOW_TEMPLATE_ID,
   PROMPT_FLOW_SCHEMA_VERSION,
   type PromptFlow,
   type PromptFlowStep,
@@ -37,12 +38,6 @@ import { DEFAULT_SCRIPT_SHOT_COUNT } from "./prompt-script-flow";
 /** Steps the legacy scene settings belong to. */
 const LEGACY_SHOT_COUNT_STEP_ID = "storyboard";
 const LEGACY_UNIT_STEP_ID = "unit";
-
-/**
- * Template id of a migrated four-stage flow. It is not tied to one Skill's
- * method, so it is the only template a flow may stay unowned on.
- */
-export const LEGACY_FLOW_TEMPLATE_ID = "legacy-four-stage";
 
 /** A stored material file name is a name inside the images directory, not a path. */
 const STORED_IMAGE_NAME_MAX_LENGTH = 200;
@@ -709,7 +704,9 @@ function readSkipped(
 /**
  * A stored owner is optional: a legacy flow and a flow created without a Skill
  * carry none. A present value must be a Skill id, because a blank or non-string
- * owner would otherwise become a binding the user never confirmed.
+ * owner would otherwise become a binding the user never confirmed. Writers must
+ * omit the field when there is no owner instead of serializing `null`: only an
+ * absent field reads as unowned.
  */
 function readOptionalOwnerSkillId(value: unknown): string | undefined {
   if (value === undefined) return undefined;

@@ -493,12 +493,40 @@ describe("prompt flow ownership", () => {
     expect(bound.ownerSkillId).toBe("skill-a");
   });
 
+  it("keeps the bound owner through record, skip and unskip", () => {
+    const bound = bindPromptFlowOwner(createPromptFlow(template), "skill-a");
+    const recorded = recordPromptFlowStep(bound, {
+      stepId: "outline",
+      text: "A",
+    }).flow;
+    const skipped = skipPromptFlowStep(recorded, "draft");
+    const unskipped = unskipPromptFlowStep(skipped, "draft");
+    expect(recorded.ownerSkillId).toBe("skill-a");
+    expect(skipped.ownerSkillId).toBe("skill-a");
+    expect(unskipped.ownerSkillId).toBe("skill-a");
+  });
+
   it("allows a legacy flow without an owner but requires one for other templates", () => {
     const legacy = migrateLegacyScriptFlow({ versions: {} });
     expect(legacy?.ownerSkillId).toBeUndefined();
     if (!legacy) throw new Error("legacy flow did not migrate");
     expect(flowNeedsOwnerBinding(legacy)).toBe(false);
     expect(flowNeedsOwnerBinding(createPromptFlow(template))).toBe(true);
+    // A blank owner is still an absent owner: the gate must not treat it as bound.
+    expect(
+      flowNeedsOwnerBinding({ ...createPromptFlow(template), ownerSkillId: "   " }),
+    ).toBe(true);
+  });
+
+  it("reads a stored legacy template id even though author parsing reserves it", () => {
+    // Only the author entry point rejects the id; a stored legacy row still
+    // reads and keeps its owner exemption.
+    const migrated = migrateLegacyScriptFlow({ versions: {} });
+    if (!migrated) throw new Error("legacy flow did not migrate");
+    const reread = migrateLegacyScriptFlow(migrated);
+    if (!reread) throw new Error("stored legacy flow did not read back");
+    expect(reread.template.id).toBe("legacy-four-stage");
+    expect(flowNeedsOwnerBinding(reread)).toBe(false);
   });
 
   it("carries the owner through the stored read boundary", () => {
@@ -526,5 +554,3 @@ describe("prompt flow ownership", () => {
     ).toThrow(/ownerSkillId/);
   });
 });
-
-

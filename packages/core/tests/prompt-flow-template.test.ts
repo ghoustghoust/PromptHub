@@ -69,12 +69,13 @@ describe("parsePromptFlowTemplate", () => {
     ).toThrow(/kind/i);
   });
 
-  it("keeps the template id the flow owner rule keys on", () => {
-    // The owner rule exempts exactly the legacy template, so the id read from
-    // `flow.json` must survive parsing unchanged.
-    expect(parsePromptFlowTemplate({ ...valid, id: "legacy-four-stage" }).id).toBe(
-      "legacy-four-stage",
-    );
+  it("rejects the reserved legacy template id from an authored flow file", () => {
+    // `legacy-four-stage` is the migrated four-stage flow's id, and the owner
+    // rule exempts exactly that id. An authored template must not claim it, or
+    // a Skill could opt out of the owner requirement.
+    expect(() =>
+      parsePromptFlowTemplate({ ...valid, id: "legacy-four-stage" }),
+    ).toThrow(/reserved/i);
   });
 
   it("normalizes titles, optional flags, dependencies and guidance", () => {

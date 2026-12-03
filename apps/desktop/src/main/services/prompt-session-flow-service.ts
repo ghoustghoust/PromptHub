@@ -89,6 +89,10 @@ export function saveSessionFlow(
   value: unknown,
 ): PromptFlow {
   const id = storageId(sessionId);
+  if (sessionId !== null) {
+    const existing = db.get("SELECT id FROM prompt_sessions WHERE id = ?", [id]);
+    if (!existing) throw new Error(`Session does not exist: ${id}`);
+  }
   const migrated = migrateLegacyScriptFlow(value);
   if (!migrated) throw new Error("Session flow must be a v2 object");
   const store = new PromptScriptFlowDB(db);

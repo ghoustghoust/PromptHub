@@ -18,6 +18,13 @@ let db: DatabaseAdapter.Database;
 beforeEach(() => {
   db = new DatabaseAdapter(":memory:");
   db.exec(SCHEMA_TABLES);
+  const insert = db.prepare(
+    `INSERT INTO prompt_sessions (
+       id, title, skill_pack_id, llm_model_id, message_count,
+       messages_json, materials_json, created_at, updated_at
+     ) VALUES (?, 'Session', 'skill', 'model', 0, '[]', '{}', 1, 1)`,
+  );
+  for (const id of ["s1", "session-1", "session-2", "session-3"]) insert.run(id);
 });
 afterEach(() => db.close());
 
@@ -92,6 +99,11 @@ describe("session flow service", () => {
     expect(flowIds()).toEqual([SESSION_FLOW_DRAFT_ID]);
   });
 
+  it("refuses to store a flow under a missing saved session", () => {
+    expect(() => saveSessionFlow(db, "missing-session", v2)).toThrow(/does not exist/i);
+    expect(getSessionFlow(db, "missing-session")).toBeNull();
+  });
+
   it("keeps Skill-declared step params through save and read", () => {
     saveSessionFlow(db, null, createPromptFlow(paramTemplate, "skill-a"));
 
@@ -163,7 +175,8 @@ describe("session flow service", () => {
 
   it("distinguishes an absent row from an unreadable one", () => {
     expect(getSessionFlow(db, "missing")).toBeNull();
-    expect(saveSessionFlow(db, "missing", v2)).toMatchObject({ schemaVersion: 2 });
+    expect(() => saveSessionFlow(db, "missing", v2)).toThrow(/does not exist/i);
+    expect(getSessionFlow(db, "missing")).toBeNull();
   });
 
   it("refuses to attach when the target already owns a flow", () => {

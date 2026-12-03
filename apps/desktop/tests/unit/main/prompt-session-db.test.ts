@@ -62,6 +62,38 @@ describe("PromptSessionDB", () => {
     expect(record?.messages[1]).toMatchObject({ truncated: true });
   });
 
+  it("round-trips attachment references without storing image bytes", () => {
+    const saved = sessions.save(request({
+      messages: [{
+        id: "m1",
+        role: "user",
+        content: "按这两张图写一个开场",
+        attachments: [
+          { id: "a1", role: "first", fileName: "saved-first.png", label: "开场" },
+          { id: "a2", role: "reference", fileName: "saved-ref.png", label: "参考" },
+        ],
+      }],
+    }));
+
+    const record = sessions.get(saved.id);
+    expect(record?.messages[0].attachments).toEqual([
+      { id: "a1", role: "first", fileName: "saved-first.png", label: "开场" },
+      { id: "a2", role: "reference", fileName: "saved-ref.png", label: "参考" },
+    ]);
+  });
+
+  it("round-trips the per-session context tier", () => {
+    const saved = sessions.save(request({ contextTokens: 16384 }));
+
+    expect(sessions.get(saved.id)?.contextTokens).toBe(16384);
+    const updated = sessions.save(request({
+      id: saved.id,
+      contextTokens: 8192,
+      messages: [],
+    }));
+    expect(updated.contextTokens).toBe(8192);
+  });
+
   it("renames a session", () => {
     const saved = sessions.save(request());
     const renamed = sessions.rename(saved.id, "新标题");

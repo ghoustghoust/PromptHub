@@ -21,6 +21,7 @@ import type {
 } from "@prompthub/shared/types";
 import type { PromptKnowledgeDB } from "@prompthub/db";
 import { isSkippedKnowledgePath } from "@prompthub/shared/utils/prompt-knowledge";
+import { sessionAttachmentRoleLabel } from "@prompthub/shared/utils/session-attachments";
 import { estimatePromptTokens } from "@prompthub/shared/utils/prompt-token-estimate";
 import { parseFrontmatter } from "./prompt-knowledge-service";
 
@@ -343,6 +344,16 @@ export function buildSessionMarkdown(
   for (const message of record.messages) {
     lines.push(`## ${message.role === "user" ? "User" : "Assistant"}`, "");
     lines.push(message.content.trim(), "");
+    if (message.attachments?.length) {
+      lines.push("Attachments:", "");
+      for (const attachment of message.attachments) {
+        lines.push(
+          `- ${sessionAttachmentRoleLabel(attachment.role)}: ${attachment.label} (${attachment.fileName})`,
+        );
+        if (attachment.description) lines.push(`  ${attachment.description}`);
+      }
+      lines.push("");
+    }
     if (message.truncated) lines.push("_Reply was truncated at the output limit._", "");
   }
   return lines.join("\n").trimEnd() + "\n";

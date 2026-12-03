@@ -8,6 +8,7 @@ import type {
   PromptSessionStoredMessage,
   PromptSessionSummary,
 } from "@prompthub/shared/types";
+import { parseSessionAttachments } from "@prompthub/shared/utils/session-attachments";
 
 export const PROMPT_SESSIONS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS prompt_sessions (
@@ -19,6 +20,7 @@ CREATE TABLE IF NOT EXISTS prompt_sessions (
   messages_json TEXT NOT NULL DEFAULT '[]',
   materials_json TEXT NOT NULL DEFAULT '{}',
   route_json TEXT,
+  context_tokens INTEGER,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -28,6 +30,12 @@ CREATE INDEX IF NOT EXISTS idx_prompt_sessions_updated
 
 export function migratePromptSessions(db: Database.Database): void {
   db.exec(PROMPT_SESSIONS_SCHEMA);
+  const columns = (
+    db.pragma("table_info(prompt_sessions)") as Array<{ name?: string }>
+  ).map((column) => column.name);
+  if (!columns.includes("context_tokens")) {
+    db.run("ALTER TABLE prompt_sessions ADD COLUMN context_tokens INTEGER");
+  }
 }
 
 interface SessionRow {
@@ -39,6 +47,7 @@ interface SessionRow {
   messages_json: string;
   materials_json: string;
   route_json: string | null;
+  context_tokens: number | null;
   created_at: number;
   updated_at: number;
 }
@@ -57,11 +66,13 @@ function storedMessages(value: string): PromptSessionStoredMessage[] {
       ) {
         return [];
       }
+      const attachments = parseSessionAttachments(record.attachments);
       return [{
         id: record.id,
         role: record.role,
         content: record.content,
         ...(record.truncated === true ? { truncated: true } : {}),
+        ...(attachments.length > 0 ? { attachments } : {}),
       }];
     });
   } catch {
@@ -133,6 +144,9 @@ function toRecord(row: SessionRow): PromptSessionRecord {
     messages: storedMessages(row.messages_json),
     materials: materialsSnapshot(row.materials_json),
     ...(routeSnapshot(row.route_json) ? { route: routeSnapshot(row.route_json) } : {}),
+    ...(typeof row.context_tokens === "number"
+      ? { contextTokens: row.context_tokens }
+      : {}),
   };
 }
 
@@ -165,8 +179,9 @@ export class PromptSessionDB {
       .prepare(
         `INSERT INTO prompt_sessions (
            id, title, skill_pack_id, llm_model_id, message_count,
-           messages_json, materials_json, route_json, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           messages_json, materials_json, route_json, context_tokens,
+           created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            title = excluded.title,
            skill_pack_id = excluded.skill_pack_id,
@@ -175,6 +190,7 @@ export class PromptSessionDB {
            messages_json = excluded.messages_json,
            materials_json = excluded.materials_json,
            route_json = excluded.route_json,
+           context_tokens = excluded.context_tokens,
            updated_at = excluded.updated_at`,
       )
       .run(
@@ -186,6 +202,7 @@ export class PromptSessionDB {
         JSON.stringify(input.messages),
         JSON.stringify(input.materials ?? { terms: [], referenceIds: [] }),
         input.route ? JSON.stringify(input.route) : null,
+        input.contextTokens ?? null,
         existing?.createdAt ?? now,
         now,
       );

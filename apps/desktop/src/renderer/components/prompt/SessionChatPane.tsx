@@ -1,9 +1,17 @@
-import type { ReactElement, RefObject } from "react";
+import { useRef, type ReactElement, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckIcon, PlayIcon, SaveIcon } from "lucide-react";
+import { CheckIcon, PaperclipIcon, PlayIcon, SaveIcon } from "lucide-react";
+import type {
+  PromptSessionAttachment,
+  PromptSessionAttachmentRole,
+} from "@prompthub/shared/types";
 import { AgentConversationMarkdown } from "../agent/AgentConversationMarkdown";
 import { Button } from "../ui/Button";
 import { Textarea } from "../ui/Textarea";
+import {
+  SessionDraftAttachments,
+  SessionMessageAttachments,
+} from "./SessionAttachmentViews";
 import type { usePromptSession } from "./usePromptSession";
 
 type SessionState = ReturnType<typeof usePromptSession>;
@@ -16,7 +24,16 @@ export interface SessionChatPaneProps {
   blockers: string[];
   localBlocked: boolean;
   messagesEndRef: RefObject<HTMLDivElement | null>;
+  draftAttachments: PromptSessionAttachment[];
+  describingAttachmentId: string | null;
   onComposerChange: (text: string) => void;
+  onDescribeAttachment: (id: string) => void;
+  onAddAttachments: (files: File[]) => void | Promise<void>;
+  onRemoveAttachment: (id: string) => void;
+  onAttachmentRoleChange: (
+    id: string,
+    role: PromptSessionAttachmentRole,
+  ) => void;
   onSend: () => void;
 }
 
@@ -32,10 +49,17 @@ export function SessionChatPane({
   blockers,
   localBlocked,
   messagesEndRef,
+  draftAttachments,
+  describingAttachmentId,
   onComposerChange,
+  onDescribeAttachment,
+  onAddAttachments,
+  onRemoveAttachment,
+  onAttachmentRoleChange,
   onSend,
 }: SessionChatPaneProps): ReactElement {
   const { t } = useTranslation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
     <>
@@ -82,6 +106,12 @@ export function SessionChatPane({
                       <AgentConversationMarkdown content={message.text} />
                     </div>
                   )}
+                  {message.attachments?.length ? (
+                    <SessionMessageAttachments
+                      attachments={message.attachments}
+                      variant={message.role}
+                    />
+                  ) : null}
                   {message.role === "assistant" &&
                     session.truncatedMessageIds[message.id] && (
                       <div
@@ -166,33 +196,76 @@ export function SessionChatPane({
             {session.error}
           </p>
         )}
-        <div className="mx-auto flex w-full max-w-3xl items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <Textarea
-              value={composer}
-              onChange={(event) => onComposerChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  onSend();
-                }
+        <div className="mx-auto w-full max-w-3xl">
+          <SessionDraftAttachments
+            attachments={draftAttachments}
+            disabled={session.running}
+            describingId={describingAttachmentId}
+            onRoleChange={onAttachmentRoleChange}
+            onRemove={onRemoveAttachment}
+            onDescribe={onDescribeAttachment}
+          />
+          <div className="flex items-end gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(event) => {
+                const files = Array.from(event.currentTarget.files ?? []);
+                if (files.length > 0) void onAddAttachments(files);
+                event.currentTarget.value = "";
               }}
-              placeholder={t("session.composerPlaceholder")}
-              rows={2}
-              disabled={session.running}
-              data-testid="session-composer"
+              data-testid="session-attachment-input"
             />
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={session.running}
+              title={t("session.attachment.add")}
+              data-testid="session-attach"
+            >
+              <PaperclipIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">{t("session.attachment.add")}</span>
+            </Button>
+            <div className="min-w-0 flex-1">
+              <Textarea
+                value={composer}
+                onChange={(event) => onComposerChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    onSend();
+                  }
+                }}
+                onPaste={(event) => {
+                  const files = Array.from(event.clipboardData.files).filter((file) =>
+                    file.type.startsWith("image/"),
+                  );
+                  if (files.length > 0) {
+                    event.preventDefault();
+                    void onAddAttachments(files);
+                  }
+                }}
+                placeholder={t("session.composerPlaceholder")}
+                rows={2}
+                disabled={session.running}
+                data-testid="session-composer"
+              />
+            </div>
+            <Button
+              size="sm"
+              onClick={onSend}
+              disabled={!canSend}
+              title={blockers.join(" · ") || undefined}
+              data-testid="session-send"
+            >
+              <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("session.send")}
+            </Button>
           </div>
-          <Button
-            size="sm"
-            onClick={onSend}
-            disabled={!canSend}
-            title={blockers.join(" · ") || undefined}
-            data-testid="session-send"
-          >
-            <PlayIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("session.send")}
-          </Button>
         </div>
       </div>
     </>

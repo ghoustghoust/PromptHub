@@ -4827,6 +4827,32 @@
   },
   "session": {
     "title": "Sesión",
+    "attachment": {
+      "add": "Añadir imagen",
+      "title": "Adjuntos",
+      "role": "Rol",
+      "remove": "Quitar",
+      "roles": {
+        "first": "Primer fotograma",
+        "last": "Último fotograma",
+        "reference": "Referencia"
+      },
+      "requiredTitle": "Lista de adjuntos",
+      "requiredHint": "Conserva estas imágenes con el prompt. El modelo de texto no las ha examinado.",
+      "limit": "Adjunta hasta {{count}} imágenes por mensaje.",
+      "readFailed": "No se pudo adjuntar la imagen.",
+      "describe": "Describir imagen",
+      "describing": "Describiendo…",
+      "describeAgain": "Describir de nuevo",
+      "noVision": "Configura un modelo de chat con visión en los ajustes.",
+      "describeFailed": "No se pudo describir la imagen."
+    },
+    "context": {
+      "label": "Ventana de contexto",
+      "unsupported": "El motor actual no admite este tamaño de contexto.",
+      "tooSmall": "Esta sesión ya usa {{used}} tokens; {{tier}} es demasiado pequeño. Reduce el contenido o inicia una sesión nueva.",
+      "clamped": "La ventana del motor se redujo; el contexto ahora es {{tier}}."
+    },
     "mode": {
       "label": "Modo de sesión",
       "chat": "Chat",

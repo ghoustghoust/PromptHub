@@ -4828,6 +4828,32 @@
   },
   "session": {
     "title": "Session",
+    "attachment": {
+      "add": "Ajouter une image",
+      "title": "Pièces jointes",
+      "role": "Rôle",
+      "remove": "Retirer",
+      "roles": {
+        "first": "Première image",
+        "last": "Dernière image",
+        "reference": "Référence"
+      },
+      "requiredTitle": "Liste des pièces jointes",
+      "requiredHint": "Conservez ces images avec le prompt. Le modèle texte ne les a pas examinées.",
+      "limit": "Joignez jusqu’à {{count}} images par message.",
+      "readFailed": "L’image n’a pas pu être jointe.",
+      "describe": "Décrire l’image",
+      "describing": "Description…",
+      "describeAgain": "Décrire à nouveau",
+      "noVision": "Configurez un modèle de chat compatible vision dans les paramètres.",
+      "describeFailed": "L’image n’a pas pu être décrite."
+    },
+    "context": {
+      "label": "Fenêtre de contexte",
+      "unsupported": "Le moteur actuel ne prend pas en charge cette taille de contexte.",
+      "tooSmall": "Cette session utilise déjà {{used}} tokens ; {{tier}} est trop petit. Réduisez le contenu ou démarrez une nouvelle session.",
+      "clamped": "La fenêtre du moteur a diminué ; le contexte est maintenant {{tier}}."
+    },
     "mode": {
       "label": "Mode de session",
       "chat": "Conversation",

@@ -4987,6 +4987,32 @@
   },
   "session": {
     "title": "Session",
+    "attachment": {
+      "add": "Add image",
+      "title": "Attachments",
+      "role": "Role",
+      "remove": "Remove",
+      "roles": {
+        "first": "First frame",
+        "last": "Last frame",
+        "reference": "Reference"
+      },
+      "requiredTitle": "Attachment list",
+      "requiredHint": "Keep these images with the prompt. The text model did not inspect them.",
+      "limit": "Attach up to {{count}} images per message.",
+      "readFailed": "The image could not be attached.",
+      "describe": "Describe image",
+      "describing": "Describing…",
+      "describeAgain": "Describe again",
+      "noVision": "Configure a vision-capable chat model in Settings before describing an image.",
+      "describeFailed": "The image could not be described."
+    },
+    "context": {
+      "label": "Context window",
+      "unsupported": "The current engine does not support this context size.",
+      "tooSmall": "This session already uses {{used}} tokens, so {{tier}} is too small. Shorten the conversation or start a new session.",
+      "clamped": "The engine window shrank; the context tier is now {{tier}}."
+    },
     "mode": {
       "label": "Session mode",
       "chat": "Chat",

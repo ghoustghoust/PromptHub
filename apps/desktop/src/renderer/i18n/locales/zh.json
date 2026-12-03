@@ -4985,6 +4985,32 @@
   },
   "session": {
     "title": "会话",
+    "attachment": {
+      "add": "添加图片",
+      "title": "附件",
+      "role": "角色",
+      "remove": "移除",
+      "roles": {
+        "first": "首帧",
+        "last": "尾帧",
+        "reference": "参考图"
+      },
+      "requiredTitle": "附件清单",
+      "requiredHint": "发送提示词时请一并保留这些图片；文本模型没有查看图片内容。",
+      "limit": "每条消息最多附 {{count}} 张图片。",
+      "readFailed": "图片附加失败。",
+      "describe": "描述图片",
+      "describing": "正在描述…",
+      "describeAgain": "重新描述",
+      "noVision": "请先在设置中配置支持视觉的聊天模型。",
+      "describeFailed": "图片描述失败。"
+    },
+    "context": {
+      "label": "上下文窗口",
+      "unsupported": "当前引擎不支持这个上下文档位。",
+      "tooSmall": "当前会话已使用 {{used}} tokens，{{tier}} 档位太小。请删减内容或新建会话。",
+      "clamped": "引擎窗口变小，上下文档位已回落到 {{tier}}。"
+    },
     "mode": {
       "label": "会话模式",
       "chat": "对话",

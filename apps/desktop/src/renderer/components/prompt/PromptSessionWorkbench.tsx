@@ -178,7 +178,7 @@ export function PromptSessionWorkbench(): ReactElement {
     if (!canSend) return;
     const text = composer;
     setComposer("");
-    await session.sendMessage(text);
+    await session.sendMessage(text, session.draftAttachments);
   }
 
   async function removeSession(id: string, title: string): Promise<void> {
@@ -269,6 +269,8 @@ export function PromptSessionWorkbench(): ReactElement {
         selectedSkillId={session.selectedSkillId}
         llmModelId={session.llmModelId}
         chatModels={session.chatModels}
+        contextTokens={session.contextTokens}
+        contextTiers={session.contextTiers}
         running={session.running}
         installingSkill={session.installingSkill}
         localEngine={{
@@ -285,11 +287,22 @@ export function PromptSessionWorkbench(): ReactElement {
         onModeChange={switchMode}
         onSkillChange={(id) => void switchSkill(id)}
         onModelChange={session.setLlmModelId}
+        onContextChange={session.setContextTokens}
         onOpenHistory={() => setShowHistory(true)}
         onInstallSkill={() => void installSkill()}
         onOpenModelSettings={() => requestSettingsSection("ai")}
         onStartLocalEngine={() => void engine.start()}
       />
+
+      {session.contextNotice && (
+        <p
+          role="status"
+          className="border-b border-border bg-amber-500/10 px-4 py-1.5 text-[11px] text-amber-700 dark:text-amber-400"
+          data-testid="session-context-notice"
+        >
+          {session.contextNotice}
+        </p>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <SessionSidebar
@@ -362,7 +375,13 @@ export function PromptSessionWorkbench(): ReactElement {
               blockers={blockerText}
               localBlocked={localBlocked}
               messagesEndRef={messagesEndRef}
+              draftAttachments={session.draftAttachments}
+              describingAttachmentId={session.describingAttachmentId}
               onComposerChange={setComposer}
+              onDescribeAttachment={session.describeAttachment}
+              onAddAttachments={session.addAttachmentFiles}
+              onRemoveAttachment={session.removeDraftAttachment}
+              onAttachmentRoleChange={session.setDraftAttachmentRole}
               onSend={() => void send()}
             />
           )}

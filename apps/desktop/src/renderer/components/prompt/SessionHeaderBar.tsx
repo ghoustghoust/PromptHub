@@ -10,6 +10,7 @@ import {
   SquareIcon,
 } from "lucide-react";
 import type { PromptSessionSkill } from "@prompthub/shared/types";
+import { contextTierLabel } from "@prompthub/shared/utils/context-tiers";
 import { Button } from "../ui/Button";
 import { Select } from "../ui/Select";
 import { SessionModeTabs } from "./SessionModeTabs";
@@ -42,6 +43,8 @@ export interface SessionHeaderBarProps {
   selectedSkillId: string;
   llmModelId: string;
   chatModels: SessionChatModelOption[];
+  contextTokens: number;
+  contextTiers: number[];
   running: boolean;
   installingSkill: boolean;
   localEngine: SessionLocalEngineView;
@@ -51,6 +54,7 @@ export interface SessionHeaderBarProps {
   onModeChange: (mode: SessionMode) => void;
   onSkillChange: (id: string) => void;
   onModelChange: (id: string) => void;
+  onContextChange: (tokens: number) => void;
   onOpenHistory: () => void;
   onInstallSkill: () => void;
   onOpenModelSettings: () => void;
@@ -69,6 +73,8 @@ export function SessionHeaderBar({
   selectedSkillId,
   llmModelId,
   chatModels,
+  contextTokens,
+  contextTiers,
   running,
   installingSkill,
   localEngine,
@@ -77,6 +83,7 @@ export function SessionHeaderBar({
   onModeChange,
   onSkillChange,
   onModelChange,
+  onContextChange,
   onOpenHistory,
   onInstallSkill,
   onOpenModelSettings,
@@ -141,6 +148,19 @@ export function SessionHeaderBar({
             presentation="compact"
             disabled={running}
           />
+          {contextTiers.length > 1 && (
+            <Select
+              value={String(contextTokens)}
+              onChange={(value) => onContextChange(Number(value))}
+              options={contextTiers.map((tokens) => ({
+                value: String(tokens),
+                label: contextTierLabel(tokens),
+              }))}
+              ariaLabel={t("session.context.label")}
+              presentation="compact"
+              disabled={running}
+            />
+          )}
           <Button
             size="sm"
             variant="ghost"

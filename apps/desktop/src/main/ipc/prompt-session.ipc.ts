@@ -27,6 +27,11 @@ import type {
   PromptSessionTokenCountRequest,
 } from "@prompthub/shared/types";
 import {
+  MAX_CONTEXT_TOKENS,
+  MIN_CONTEXT_TOKENS,
+} from "@prompthub/shared/utils/context-tiers";
+import { parseSessionAttachments } from "@prompthub/shared/utils/session-attachments";
+import {
   buildSessionMarkdown,
   countSessionPromptTokens,
   listSessionSkills,
@@ -225,15 +230,23 @@ function storedMessagesOf(input: unknown): PromptSessionStoredMessage[] {
   if (!Array.isArray(input)) throw new Error("session messages are required");
   return input.map((entry) => {
     if (!entry || typeof entry !== "object") throw new Error("Invalid session message");
-    const value = entry as { id?: unknown; role?: unknown; content?: unknown; truncated?: unknown };
+    const value = entry as {
+      id?: unknown;
+      role?: unknown;
+      content?: unknown;
+      truncated?: unknown;
+      attachments?: unknown;
+    };
     if (typeof value.id !== "string" || !value.id) throw new Error("Invalid message id");
     if (value.role !== "user" && value.role !== "assistant") throw new Error("Invalid message role");
     if (typeof value.content !== "string") throw new Error("Invalid message content");
+    const attachments = parseSessionAttachments(value.attachments, { strict: true });
     return {
       id: value.id,
       role: value.role,
       content: value.content,
       ...(value.truncated === true ? { truncated: true } : {}),
+      ...(attachments.length > 0 ? { attachments } : {}),
     };
   });
 }
@@ -277,6 +290,21 @@ function routeSnapshotOf(input: unknown): PromptSessionRouteSnapshot | undefined
   };
 }
 
+function contextTokensOf(value: unknown): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < MIN_CONTEXT_TOKENS ||
+    value > MAX_CONTEXT_TOKENS
+  ) {
+    throw new Error(
+      `contextTokens must be an integer from ${MIN_CONTEXT_TOKENS} to ${MAX_CONTEXT_TOKENS}`,
+    );
+  }
+  return value;
+}
+
 function saveRequestOf(input: unknown): PromptSessionSaveRequest {
   if (!input || typeof input !== "object") throw new Error("A session save request is required");
   const value = input as Record<string, unknown>;
@@ -289,6 +317,7 @@ function saveRequestOf(input: unknown): PromptSessionSaveRequest {
   }
   const materials = value.materials as Record<string, unknown>;
   const route = routeSnapshotOf(value.route);
+  const contextTokens = contextTokensOf(value.contextTokens);
   return {
     ...(typeof value.id === "string" && value.id.trim() ? { id: value.id.trim() } : {}),
     ...(typeof value.title === "string" ? { title: value.title } : {}),
@@ -302,6 +331,7 @@ function saveRequestOf(input: unknown): PromptSessionSaveRequest {
         : [],
     },
     ...(route ? { route } : {}),
+    ...(contextTokens !== undefined ? { contextTokens } : {}),
   };
 }
 

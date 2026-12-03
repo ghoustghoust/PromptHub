@@ -145,7 +145,15 @@ describe("session export", () => {
       skillPackId: "pack-1",
       llmModelId: "local",
       messages: [
-        { id: "m1", role: "user", content: "写一个场景" },
+        {
+          id: "m1",
+          role: "user",
+          content: "写一个场景",
+          attachments: [
+            { id: "a1", role: "first", fileName: "saved-first.png", label: "开场" },
+            { id: "a2", role: "reference", fileName: "saved-ref.png", label: "参考" },
+          ],
+        },
         { id: "m2", role: "assistant", content: "场景一。", truncated: true },
       ],
       materials: { terms: [], referenceIds: [] },
@@ -156,6 +164,8 @@ describe("session export", () => {
     expect(markdown).toContain("# 雨夜信使");
     expect(markdown).toContain("- Skill: Skill-Film");
     expect(markdown).toContain("## User\n\n写一个场景");
+    expect(markdown).toContain("- first frame: 开场 (saved-first.png)");
+    expect(markdown).toContain("- reference image: 参考 (saved-ref.png)");
     expect(markdown).toContain("## Assistant\n\n场景一。");
     expect(markdown).toContain("truncated");
   });

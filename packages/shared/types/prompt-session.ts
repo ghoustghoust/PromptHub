@@ -11,11 +11,27 @@ export interface PromptSessionMaterialsSnapshot {
   referenceIds: string[];
 }
 
+export type PromptSessionAttachmentRole = "first" | "last" | "reference";
+
+/** A reference image the user keeps outside the text transcript. */
+export interface PromptSessionAttachment {
+  id: string;
+  role: PromptSessionAttachmentRole;
+  /** Stored image name, resolved through the local-image protocol. */
+  fileName: string;
+  /** Human-facing label; the file stem by default. */
+  label: string;
+  /** Optional text derived by the vision model and safe to send to text models. */
+  description?: string;
+}
+
 export interface PromptSessionStoredMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   truncated?: boolean;
+  /** Present on the user turn and copied to the assistant turn it produced. */
+  attachments?: PromptSessionAttachment[];
 }
 
 export interface PromptSessionRouteSnapshot {
@@ -35,6 +51,8 @@ export interface PromptSessionRecord {
   messages: PromptSessionStoredMessage[];
   materials: PromptSessionMaterialsSnapshot;
   route?: PromptSessionRouteSnapshot;
+  /** Logical context window saved with this session. */
+  contextTokens?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -62,6 +80,7 @@ export interface PromptSessionSaveRequest {
   messages: PromptSessionStoredMessage[];
   materials: PromptSessionMaterialsSnapshot;
   route?: PromptSessionRouteSnapshot;
+  contextTokens?: number;
 }
 
 /** A registered skill package: one folder, one primary skill per session. */

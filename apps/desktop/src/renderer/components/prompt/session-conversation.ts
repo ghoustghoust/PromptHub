@@ -1,4 +1,7 @@
-import type { PromptOrchestrationInput } from "@prompthub/shared/types";
+import type {
+  PromptOrchestrationInput,
+  PromptSessionAttachment,
+} from "@prompthub/shared/types";
 import type {
   PromptScriptStage,
   PromptUnitMaterials,
@@ -11,6 +14,7 @@ export interface SessionMessage {
   id: string;
   role: SessionMessageRole;
   text: string;
+  attachments?: PromptSessionAttachment[];
 }
 
 export interface SessionTurnOptions {

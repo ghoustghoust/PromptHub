@@ -4827,6 +4827,32 @@
   },
   "session": {
     "title": "Sitzung",
+    "attachment": {
+      "add": "Bild hinzufügen",
+      "title": "Anhänge",
+      "role": "Rolle",
+      "remove": "Entfernen",
+      "roles": {
+        "first": "Erstes Bild",
+        "last": "Letztes Bild",
+        "reference": "Referenz"
+      },
+      "requiredTitle": "Anhangsliste",
+      "requiredHint": "Diese Bilder mit dem Prompt aufbewahren. Das Textmodell hat sie nicht geprüft.",
+      "limit": "Bis zu {{count}} Bilder pro Nachricht anhängen.",
+      "readFailed": "Das Bild konnte nicht angehängt werden.",
+      "describe": "Bild beschreiben",
+      "describing": "Wird beschrieben…",
+      "describeAgain": "Erneut beschreiben",
+      "noVision": "Konfigurieren Sie zuerst ein visionfähiges Chatmodell in den Einstellungen.",
+      "describeFailed": "Das Bild konnte nicht beschrieben werden."
+    },
+    "context": {
+      "label": "Kontextfenster",
+      "unsupported": "Die aktuelle Engine unterstützt diese Kontextgröße nicht.",
+      "tooSmall": "Diese Sitzung verwendet bereits {{used}} Token; {{tier}} ist zu klein. Kürzen Sie den Inhalt oder starten Sie eine neue Sitzung.",
+      "clamped": "Das Engine-Fenster wurde kleiner; die Kontextstufe ist jetzt {{tier}}."
+    },
     "mode": {
       "label": "Sitzungsmodus",
       "chat": "Chat",

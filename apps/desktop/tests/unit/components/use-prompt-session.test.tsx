@@ -8,6 +8,13 @@ import { usePromptSession } from "../../../src/renderer/components/prompt/usePro
 import { useSettingsStore } from "../../../src/renderer/stores/settings.store";
 import { installWindowMocks } from "../../helpers/window";
 
+const chatCompletion = vi.hoisted(() => vi.fn());
+const resolveReverseConfig = vi.hoisted(() => vi.fn());
+vi.mock("../../../src/renderer/services/ai", () => ({ chatCompletion }));
+vi.mock("../../../src/renderer/components/prompt/image-prompt-reverse-utils", () => ({
+  resolveImagePromptReverseConfig: resolveReverseConfig,
+}));
+
 function chatModel() {
   return {
     id: "chat",
@@ -70,6 +77,8 @@ function install(overrides?: {
 describe("usePromptSession skill chat", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    chatCompletion.mockReset();
+    resolveReverseConfig.mockReset();
     useSettingsStore.setState({
       aiModels: [chatModel()],
       modelRouteDefaults: { mainText: "chat" },
@@ -141,6 +150,147 @@ describe("usePromptSession skill chat", () => {
     expect(hook.result.current.plan).toBe("按小说篇处理。");
     expect(hook.result.current.messages).toHaveLength(2);
     expect(hook.result.current.messages[1].text).toContain("信使");
+  });
+
+  it("keeps image pixels out of the transcript and copies the list to the reply", async () => {
+    const { chat } = install();
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.selectedSkillId).toBe("pack-1"));
+    await waitFor(() => expect(hook.result.current.llmModelId).toBe("chat"));
+    const attachments = [
+      { id: "a1", role: "first" as const, fileName: "saved-first.png", label: "开场" },
+      { id: "a2", role: "reference" as const, fileName: "saved-ref.png", label: "参考" },
+    ];
+
+    await act(async () => {
+      await hook.result.current.sendMessage("按这两张图写一个开场", attachments);
+    });
+
+    const request = chat.mock.calls[0][0];
+    expect(request.system).toContain("Attachment list:");
+    expect(request.system).toContain("first frame: 开场");
+    expect(request.system).toContain("pixels are not available");
+    expect(request.messages).toEqual([
+      { role: "user", content: "按这两张图写一个开场" },
+    ]);
+    expect(hook.result.current.messages[0].attachments).toEqual(attachments);
+    expect(hook.result.current.messages[1].attachments).toEqual(attachments);
+  });
+
+  it("stores a selected image and clears the draft list once its turn is accepted", async () => {
+    install();
+    window.electron = {
+      saveImageBuffer: vi.fn().mockResolvedValue("saved-first.png"),
+    };
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.llmModelId).toBe("chat"));
+    const file = new File([new Uint8Array([1, 2, 3])], "first frame.png", {
+      type: "image/png",
+    });
+    Object.defineProperty(file, "arrayBuffer", {
+      value: async () => new Uint8Array([1, 2, 3]).buffer,
+    });
+
+    await act(async () => {
+      await hook.result.current.addAttachmentFiles([file]);
+    });
+    expect(hook.result.current.draftAttachments).toEqual([
+      expect.objectContaining({
+        role: "reference",
+        fileName: "saved-first.png",
+        label: "first frame",
+      }),
+    ]);
+
+    await act(async () => {
+      await hook.result.current.sendMessage(
+        "写一个开场",
+        hook.result.current.draftAttachments,
+      );
+    });
+
+    expect(hook.result.current.draftAttachments).toEqual([]);
+  });
+
+  it("describes an attachment with the vision route and keeps only text", async () => {
+    install();
+    window.electron = {
+      saveImageBuffer: vi.fn().mockResolvedValue("saved-first.png"),
+      readImageBase64: vi.fn().mockResolvedValue("QUJD"),
+    };
+    resolveReverseConfig.mockReturnValue({
+      provider: "openai",
+      apiProtocol: "openai",
+      apiKey: "test-key",
+      apiUrl: "https://example.com/v1",
+      model: "vision-model",
+      type: "chat",
+    });
+    chatCompletion.mockResolvedValue({ content: "  A courier under an awning.  " });
+    const hook = renderHook(() => usePromptSession(32768, 11264));
+    await waitFor(() => expect(hook.result.current.llmModelId).toBe("chat"));
+    const file = new File([new Uint8Array([1, 2, 3])], "first frame.png", {
+      type: "image/png",
+    });
+    Object.defineProperty(file, "arrayBuffer", {
+      value: async () => new Uint8Array([1, 2, 3]).buffer,
+    });
+
+    await act(async () => {
+      await hook.result.current.addAttachmentFiles([file]);
+    });
+    const id = hook.result.current.draftAttachments[0].id;
+    await act(async () => {
+      await hook.result.current.describeAttachment(id);
+    });
+
+    expect(chatCompletion).toHaveBeenCalledOnce();
+    const messageContent = chatCompletion.mock.calls[0][1][1].content;
+    expect(JSON.stringify(messageContent)).toContain("data:image/png;base64,QUJD");
+    expect(hook.result.current.draftAttachments[0].description).toBe(
+      "A courier under an awning.",
+    );
+  });
+
+  it("changes the saved context tier and refuses to shrink below current use", async () => {
+    install();
+    const hook = renderHook(() =>
+      usePromptSession(32768, 11264, "Visual references", 12000),
+    );
+    await waitFor(() => expect(hook.result.current.selectedSkillId).toBe("pack-1"));
+
+    let accepted = false;
+    act(() => {
+      accepted = hook.result.current.setContextTokens(8192);
+    });
+    expect(accepted).toBe(false);
+    expect(hook.result.current.contextTokens).toBe(32768);
+    expect(hook.result.current.error).toMatch(/too small|tokens/);
+
+    act(() => {
+      accepted = hook.result.current.setContextTokens(16384);
+    });
+    expect(accepted).toBe(true);
+    expect(hook.result.current.contextTokens).toBe(16384);
+    expect(hook.result.current.budget.contextTokens).toBe(16384);
+  });
+
+  it("clamps the selected tier when the engine window shrinks", async () => {
+    install();
+    const hook = renderHook(
+      ({ max }: { max: number }) => usePromptSession(max),
+      { initialProps: { max: 32768 } },
+    );
+    await waitFor(() => expect(hook.result.current.llmModelId).toBe("chat"));
+
+    act(() => {
+      hook.result.current.setContextTokens(16384);
+    });
+    expect(hook.result.current.contextTokens).toBe(16384);
+
+    hook.rerender({ max: 8192 });
+    await waitFor(() => expect(hook.result.current.contextTokens).toBe(8192));
+    expect(hook.result.current.contextNotice).toContain("8K");
   });
 
   it("keeps the loaded card when the same skill is selected again", async () => {

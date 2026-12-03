@@ -54,6 +54,12 @@ test("session window opens the skill chat shell", async () => {
     await expect(page.getByTestId("session-messages")).toBeVisible();
     await expect(page.getByTestId("session-budget")).toBeVisible();
     await expect(page.getByTestId("session-materials")).toBeVisible();
+    await expect(page.getByTestId("session-attach")).toBeVisible();
+    const contextTier = page.getByLabel("Context window");
+    await expect(contextTier).toBeVisible();
+    await contextTier.click();
+    await page.getByRole("option", { name: "16K", exact: true }).click();
+    await expect(contextTier).toContainText("16K");
     await expect(page.getByTestId("session-history-open")).toBeVisible();
     await expect(page.getByTestId("session-install-skill")).toBeVisible();
     await page.getByTestId("session-history-open").click();

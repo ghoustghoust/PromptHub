@@ -4827,6 +4827,32 @@
   },
   "session": {
     "title": "工作階段",
+    "attachment": {
+      "add": "新增圖片",
+      "title": "附件",
+      "role": "角色",
+      "remove": "移除",
+      "roles": {
+        "first": "首幀",
+        "last": "尾幀",
+        "reference": "參考圖"
+      },
+      "requiredTitle": "附件清單",
+      "requiredHint": "傳送提示詞時請一併保留這些圖片；文字模型沒有檢視圖片內容。",
+      "limit": "每則訊息最多附 {{count}} 張圖片。",
+      "readFailed": "圖片附加失敗。",
+      "describe": "描述圖片",
+      "describing": "正在描述…",
+      "describeAgain": "重新描述",
+      "noVision": "請先在設定中設定支援視覺的聊天模型。",
+      "describeFailed": "圖片描述失敗。"
+    },
+    "context": {
+      "label": "上下文視窗",
+      "unsupported": "目前引擎不支援這個上下文檔位。",
+      "tooSmall": "目前工作階段已使用 {{used}} tokens，{{tier}} 檔位太小。請精簡內容或建立新工作階段。",
+      "clamped": "引擎視窗變小，上下文檔位已回落到 {{tier}}。"
+    },
     "mode": {
       "label": "工作階段模式",
       "chat": "對話",

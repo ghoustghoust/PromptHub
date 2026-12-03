@@ -108,7 +108,7 @@ describe("script flow persistence", () => {
     expect(service.getScriptFlow()?.settings).toBeUndefined();
   });
 
-  it("keeps session flows separate and attaches the draft", () => {
+  it("keeps the orchestrator draft separate from session flows", () => {
     const service = new DesktopPromptOrchestratorService(rawDb);
     service.saveScriptFlow({ versions: { outline: [outline] } });
     expect(service.getScriptFlow("session-a")).toBeNull();
@@ -118,15 +118,13 @@ describe("script flow persistence", () => {
     expect(service.getScriptFlow()).toBeNull();
     expect(service.getScriptFlow("session-a")).not.toBeNull();
 
-    service.saveScriptFlow(
-      { versions: { outline: [{ ...outline, text: "session b" }] } },
-      "session-b",
-    );
-    expect(service.getScriptFlow("session-b")).toMatchObject({
-      versions: { outline: [{ text: "session b" }] },
-    });
-    expect(service.deleteScriptFlow("session-b")).toBe(true);
-    expect(service.getScriptFlow("session-b")).toBeNull();
+    // Session rows belong to the session flow service; this channel only owns
+    // the orchestrator draft.
+    expect(() =>
+      service.saveScriptFlow({ versions: { outline: [outline] } }, "session-b"),
+    ).toThrow(/draft/i);
+    expect(() => service.deleteScriptFlow("session-a")).toThrow(/draft/i);
+    expect(service.getScriptFlow("session-a")).not.toBeNull();
   });
 
   it("rejects an empty session id for attach/delete", () => {

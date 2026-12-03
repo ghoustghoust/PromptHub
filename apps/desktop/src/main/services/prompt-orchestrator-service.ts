@@ -515,6 +515,21 @@ function workspaceLayerState(
   };
 }
 
+function draftFlowId(flowId?: string): string {
+  const id = flowId?.trim() ?? "";
+  if (!id || id === SCRIPT_FLOW_DRAFT_ID) return SCRIPT_FLOW_DRAFT_ID;
+  throw new Error("The orchestrator can only manage its own draft flow");
+}
+
+function requiredDraftFlowId(flowId: string): string {
+  const id = flowId.trim();
+  if (!id) throw new Error("A flow id is required");
+  if (id !== SCRIPT_FLOW_DRAFT_ID) {
+    throw new Error("The orchestrator can only manage its own draft flow");
+  }
+  return id;
+}
+
 export class DesktopPromptOrchestratorService {
   private readonly vocabulary: PromptVocabDB;
   private readonly feedback: PromptFeedbackDB;
@@ -556,7 +571,8 @@ export class DesktopPromptOrchestratorService {
     if (!parsed) {
       throw new Error("script flow must be an object with a versions map");
     }
-    this.scriptFlow.save(parsed, flowId);
+    const id = draftFlowId(flowId);
+    this.scriptFlow.save(parsed, id);
     return parsed;
   }
 
@@ -575,7 +591,7 @@ export class DesktopPromptOrchestratorService {
   }
 
   deleteScriptFlow(flowId: string): boolean {
-    return this.scriptFlow.delete(flowId);
+    return this.scriptFlow.delete(requiredDraftFlowId(flowId));
   }
 
   saveWorkspaceState(value: unknown): PromptOrchestratorWorkspaceState {

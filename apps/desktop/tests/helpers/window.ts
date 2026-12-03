@@ -58,6 +58,23 @@ function createWindowApiDefaults() {
     promptOrchestrator: {
       run: vi.fn(),
       listRuns: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+      getRunDetail: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          run: {
+            id: "run-1",
+            createdAt: 0,
+            mode: "expand",
+            skill: "moss",
+            status: "complete",
+            promptExcerpt: "",
+            resultExcerpt: "",
+            warnings: [],
+          },
+          feedback: [],
+          testRuns: [],
+        },
+      }),
       generateSkill: vi.fn(),
       listSeries: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       listVocabularySources: vi.fn().mockResolvedValue({ ok: true, data: [] }),

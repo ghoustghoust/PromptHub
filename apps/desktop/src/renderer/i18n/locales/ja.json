@@ -5177,6 +5177,25 @@
       "loadSummary": "{{total}} tokens · ナレッジ {{knowledge}} · 参照 {{references}}",
       "warnings": "警告"
     },
+    "runDetail": {
+      "open": "関連結果",
+      "title": "実行リンク",
+      "subtitle": "この実行に関連付けられたフィードバックと Prompt テスト記録です。",
+      "readFailed": "関連結果を読み込めませんでした: {{message}}",
+      "run": "実行",
+      "created": "作成日時",
+      "mode": "モード",
+      "skill": "Skill",
+      "model": "モデル",
+      "status": "状態",
+      "prompt": "元のプロンプト",
+      "feedback": "フィードバック（{{count}}）",
+      "noFeedback": "この実行に関連するフィードバックはありません。",
+      "testRuns": "テスト記録（{{count}}）",
+      "noTestRuns": "この実行に関連する Prompt テスト記録はありません。",
+      "testCounts": "成功 {{success}} / {{total}}",
+      "boundary": "関連は関係を示すもので、下流品質を保証しません。"
+    },
     "runHistory": {
       "open": "実行履歴",
       "title": "オーケストレーション実行履歴",

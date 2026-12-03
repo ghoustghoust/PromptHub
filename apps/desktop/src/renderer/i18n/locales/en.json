@@ -5338,6 +5338,25 @@
       "loadSummary": "{{total}} tokens · knowledge {{knowledge}} · references {{references}}",
       "warnings": "Warnings"
     },
+    "runDetail": {
+      "open": "Linked results",
+      "title": "Run links",
+      "subtitle": "Feedback and Prompt test runs linked to this orchestration run.",
+      "readFailed": "Could not read run links: {{message}}",
+      "run": "Run",
+      "created": "Created",
+      "mode": "Mode",
+      "skill": "Skill",
+      "model": "Model",
+      "status": "Status",
+      "prompt": "Source prompt",
+      "feedback": "Feedback ({{count}})",
+      "noFeedback": "No feedback is linked to this run.",
+      "testRuns": "Test runs ({{count}})",
+      "noTestRuns": "No Prompt test run is linked to this run.",
+      "testCounts": "{{success}} / {{total}} succeeded",
+      "boundary": "Links prove association, not downstream quality."
+    },
     "runHistory": {
       "open": "Run history",
       "title": "Orchestration run history",

@@ -5177,6 +5177,25 @@
       "loadSummary": "{{total}} tokens · 知識 {{knowledge}} · 參考 {{references}}",
       "warnings": "警告"
     },
+    "runDetail": {
+      "open": "關聯結果",
+      "title": "執行關聯",
+      "subtitle": "關聯到這次編排執行的回饋與 Prompt 測試記錄。",
+      "readFailed": "關聯結果讀取失敗：{{message}}",
+      "run": "執行",
+      "created": "建立時間",
+      "mode": "模式",
+      "skill": "Skill",
+      "model": "模型",
+      "status": "狀態",
+      "prompt": "來源提示詞",
+      "feedback": "回饋（{{count}}）",
+      "noFeedback": "這次執行還沒有關聯回饋。",
+      "testRuns": "測試記錄（{{count}}）",
+      "noTestRuns": "這次執行還沒有關聯 Prompt 測試記錄。",
+      "testCounts": "成功 {{success}} / {{total}}",
+      "boundary": "關聯只證明關係，不代表下游品質。"
+    },
     "runHistory": {
       "open": "執行歷史",
       "title": "編排執行歷史",

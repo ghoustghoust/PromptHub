@@ -58,6 +58,7 @@ test("history survives migration and reopen, isolates prompts and rejects invali
   expect(service.get("a", saved.id)?.results[0].response).toBe("Saved answer");
   expect(service.get("a", saved.id)?.runId).toBe("run-1");
   expect(service.list("a")[0]?.runId).toBe("run-1");
+  expect(new PromptTestHistoryDB(db).listByRun("run-1")).toHaveLength(1);
   for (let i = 0; i < 51; i++) service.add(input);
   expect(service.list("a")).toHaveLength(50);
   expect(service.list("a", 50)).toHaveLength(2);

@@ -167,3 +167,5 @@ export {
 } from "./canonical-resource";
 export { AgentSessionIndexDB } from "./agent-session-index";
 export { AgentConversationDB } from "./agent-conversation";
+
+export { PromptTestHistoryDB } from "./prompt-test-history";

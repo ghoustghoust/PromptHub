@@ -28,6 +28,7 @@ import { PromptReferenceImageInput } from "./PromptReferenceImageInput";
 import { PromptVideoFields } from "./PromptVideoFields";
 import { PromptOrchestratorPickerTab } from "./PromptOrchestratorPickerTab";
 import { PromptCompilationReportModal } from "./PromptCompilationReportModal";
+import { PromptRunDetailModal } from "./PromptRunDetailModal";
 import { PromptRunHistoryModal } from "./PromptRunHistoryModal";
 import {
   buildPromptCompilationReport,
@@ -241,6 +242,7 @@ export function PromptOrchestratorWorkbench() {
   const [showCompilationReport, setShowCompilationReport] = useState(false);
   const [compilationReport, setCompilationReport] =
     useState<PromptCompilationReport | null>(null);
+  const [detailRunId, setDetailRunId] = useState<string | null>(null);
   const [workspaceTab, setWorkspaceTab] = useState<"picker" | "corpus" | "canvas" | "gallery">("picker");
   const [resultWidth, setResultWidth] = useState(520);
   const [wideLayout, setWideLayout] = useState(
@@ -1060,6 +1062,10 @@ ${text}` : text,
       <PromptRunHistoryModal
         isOpen={showRunHistory}
         onClose={() => setShowRunHistory(false)}
+        onOpenDetail={(id) => {
+          setShowRunHistory(false);
+          setDetailRunId(id);
+        }}
         onOpenReport={(record) => {
           setCompilationReport(buildPromptCompilationReport({
             ...(record.id ? { runId: record.id } : {}),
@@ -1084,6 +1090,11 @@ ${text}` : text,
         isOpen={showCompilationReport}
         report={compilationReport}
         onClose={() => setShowCompilationReport(false)}
+      />
+      <PromptRunDetailModal
+        isOpen={detailRunId !== null}
+        runId={detailRunId}
+        onClose={() => setDetailRunId(null)}
       />
     </div>
   );

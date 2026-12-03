@@ -65,6 +65,22 @@ export class PromptTestHistoryDB {
     return run;
   }
 
+  listByRun(runId: string, limit = 50): PromptTestRunSummary[] {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+      throw new Error("Test history list limit must be an integer from 1 to 500");
+    }
+    const id = runId.trim();
+    if (!id) throw new Error("Test history run id is required");
+    const rows = this.db
+      .prepare(
+        "SELECT summary_json FROM prompt_test_runs WHERE run_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
+      )
+      .all(id, limit);
+    return rows.map((row) =>
+      readJson<PromptTestRunSummary>(row, "summary_json"),
+    );
+  }
+
   list(promptId: string, offset: number): PromptTestRunSummary[] {
     const rows = this.db
       .prepare(

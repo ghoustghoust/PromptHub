@@ -8,6 +8,7 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   onOpenReport?: (record: PromptOrchestrationRunRecord) => void;
+  onOpenDetail?: (id: string) => void;
 }
 
 function timeText(value: number): string {
@@ -23,7 +24,7 @@ function durationText(value: number | undefined): string {
  * Stored run summaries only. This view never claims that a run caused a
  * downstream image or video result; that attribution belongs to a later task.
  */
-export function PromptRunHistoryModal({ isOpen, onClose, onOpenReport }: Props): ReactElement {
+export function PromptRunHistoryModal({ isOpen, onClose, onOpenReport, onOpenDetail }: Props): ReactElement {
   const { t } = useTranslation();
   const [runs, setRuns] = useState<PromptOrchestrationRunRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -177,16 +178,28 @@ export function PromptRunHistoryModal({ isOpen, onClose, onOpenReport }: Props):
                     <p className="text-[10px] text-muted-foreground">
                       {t("orchestrator.runHistory.boundary")}
                     </p>
-                    {onOpenReport && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => onOpenReport(run)}
-                        data-testid="orchestrator-run-history-report"
-                      >
-                        {t("orchestrator.compilationReport.title")}
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {onOpenDetail && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => onOpenDetail(run.id)}
+                          data-testid="orchestrator-run-history-detail"
+                        >
+                          {t("orchestrator.runDetail.open")}
+                        </Button>
+                      )}
+                      {onOpenReport && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => onOpenReport(run)}
+                          data-testid="orchestrator-run-history-report"
+                        >
+                          {t("orchestrator.compilationReport.title")}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </details>
               </li>

@@ -5177,6 +5177,25 @@
       "loadSummary": "{{total}} tokens · conocimiento {{knowledge}} · referencias {{references}}",
       "warnings": "Avisos"
     },
+    "runDetail": {
+      "open": "Resultados vinculados",
+      "title": "Vínculos de la ejecución",
+      "subtitle": "Comentarios y pruebas Prompt vinculados a esta ejecución.",
+      "readFailed": "No se pudieron leer los vínculos: {{message}}",
+      "run": "Ejecución",
+      "created": "Creado",
+      "mode": "Modo",
+      "skill": "Skill",
+      "model": "Modelo",
+      "status": "Estado",
+      "prompt": "Prompt de origen",
+      "feedback": "Comentarios ({{count}})",
+      "noFeedback": "No hay comentarios vinculados a esta ejecución.",
+      "testRuns": "Pruebas ({{count}})",
+      "noTestRuns": "No hay pruebas Prompt vinculadas a esta ejecución.",
+      "testCounts": "{{success}} / {{total}} correctas",
+      "boundary": "Los vínculos prueban asociación, no calidad aguas abajo."
+    },
     "runHistory": {
       "open": "Historial de ejecuciones",
       "title": "Historial de ejecuciones de orquestación",

@@ -5178,6 +5178,25 @@
       "loadSummary": "{{total}} tokens · connaissances {{knowledge}} · références {{references}}",
       "warnings": "Avertissements"
     },
+    "runDetail": {
+      "open": "Résultats liés",
+      "title": "Liens de l’exécution",
+      "subtitle": "Retours et tests Prompt liés à cette exécution.",
+      "readFailed": "Impossible de lire les liens : {{message}}",
+      "run": "Exécution",
+      "created": "Créé",
+      "mode": "Mode",
+      "skill": "Skill",
+      "model": "Modèle",
+      "status": "Statut",
+      "prompt": "Prompt source",
+      "feedback": "Retours ({{count}})",
+      "noFeedback": "Aucun retour lié à cette exécution.",
+      "testRuns": "Tests ({{count}})",
+      "noTestRuns": "Aucun test Prompt lié à cette exécution.",
+      "testCounts": "{{success}} / {{total}} réussis",
+      "boundary": "Les liens prouvent une association, pas la qualité en aval."
+    },
     "runHistory": {
       "open": "Historique des exécutions",
       "title": "Historique des exécutions d’orchestration",

@@ -188,6 +188,21 @@ export class PromptFeedbackDB {
     };
   }
 
+  listByRun(runId: string, limit = 50): PromptResultFeedbackRecord[] {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+      throw new Error("Feedback list limit must be an integer from 1 to 500");
+    }
+    const id = runId.trim();
+    if (!id) throw new Error("Feedback run id is required");
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM prompt_orchestration_feedback
+          WHERE run_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`,
+      )
+      .all(id, limit) as FeedbackRow[];
+    return rows.map(rowToRecord);
+  }
+
   list(limit = 50): PromptResultFeedbackRecord[] {
     if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
       throw new Error("Feedback list limit must be an integer from 1 to 500");

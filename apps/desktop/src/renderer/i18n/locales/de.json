@@ -5177,6 +5177,25 @@
       "loadSummary": "{{total}} Tokens · Wissen {{knowledge}} · Referenzen {{references}}",
       "warnings": "Warnungen"
     },
+    "runDetail": {
+      "open": "Verknüpfte Ergebnisse",
+      "title": "Laufverknüpfungen",
+      "subtitle": "Feedback und Prompt-Tests zu diesem Lauf.",
+      "readFailed": "Verknüpfungen konnten nicht gelesen werden: {{message}}",
+      "run": "Lauf",
+      "created": "Erstellt",
+      "mode": "Modus",
+      "skill": "Skill",
+      "model": "Modell",
+      "status": "Status",
+      "prompt": "Quell-Prompt",
+      "feedback": "Feedback ({{count}})",
+      "noFeedback": "Kein Feedback mit diesem Lauf verknüpft.",
+      "testRuns": "Testläufe ({{count}})",
+      "noTestRuns": "Kein Prompt-Test mit diesem Lauf verknüpft.",
+      "testCounts": "{{success}} / {{total}} erfolgreich",
+      "boundary": "Verknüpfungen belegen eine Zuordnung, nicht die Downstream-Qualität."
+    },
     "runHistory": {
       "open": "Ausführungsverlauf",
       "title": "Orchestrierungs-Ausführungsverlauf",

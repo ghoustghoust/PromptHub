@@ -1086,3 +1086,19 @@ export interface PromptOrchestrationRunRecord extends PromptOrchestrationRunSumm
   retrievalSummary?: PromptRetrievalSummary;
   warnings: string[];
 }
+
+
+/** One stored run with every feedback row and Prompt test run linked to it. */
+export interface PromptOrchestrationRunDetail {
+  run: PromptOrchestrationRunRecord;
+  feedback: PromptResultFeedbackRecord[];
+  testRuns: Array<{
+    id: string;
+    createdAt: number;
+    runId?: string;
+    mode: "single" | "compare";
+    models: string[];
+    successCount: number;
+    resultCount: number;
+  }>;
+}

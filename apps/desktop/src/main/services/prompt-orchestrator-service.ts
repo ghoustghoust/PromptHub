@@ -8,7 +8,7 @@ import {
   type CoreAIModelConfig,
   type PromptScriptFlow,
 } from "@prompthub/core";
-import { PromptFeedbackDB, PromptOrchestrationRunDB, PromptOrchestratorStateDB, PromptScriptFlowDB, PromptVocabDB } from "@prompthub/db";
+import { PromptFeedbackDB, PromptOrchestrationRunDB, PromptOrchestratorStateDB, PromptScriptFlowDB, PromptTestHistoryDB, PromptVocabDB } from "@prompthub/db";
 import type Database from "@prompthub/db/adapter";
 import type {
   DesktopPromptFeedbackRequest,
@@ -519,6 +519,7 @@ export class DesktopPromptOrchestratorService {
   private readonly vocabulary: PromptVocabDB;
   private readonly feedback: PromptFeedbackDB;
   private readonly runs: PromptOrchestrationRunDB;
+  private readonly testHistory: PromptTestHistoryDB;
   private readonly workspace: PromptOrchestratorStateDB;
   private readonly scriptFlow: PromptScriptFlowDB;
 
@@ -526,6 +527,7 @@ export class DesktopPromptOrchestratorService {
     this.vocabulary = new PromptVocabDB(db);
     this.feedback = new PromptFeedbackDB(db);
     this.runs = new PromptOrchestrationRunDB(db);
+    this.testHistory = new PromptTestHistoryDB(db);
     this.workspace = new PromptOrchestratorStateDB(db);
     this.scriptFlow = new PromptScriptFlowDB(db);
   }
@@ -662,6 +664,27 @@ export class DesktopPromptOrchestratorService {
         ? Math.floor((value as { limit: number }).limit)
         : 50;
     return this.runs.list(limit);
+  }
+
+  getRunDetail(value: unknown): {
+    run: NonNullable<ReturnType<PromptOrchestrationRunDB["get"]>>;
+    feedback: ReturnType<PromptFeedbackDB["listByRun"]>;
+    testRuns: ReturnType<PromptTestHistoryDB["listByRun"]>;
+  } {
+    const id =
+      typeof value === "string"
+        ? value.trim()
+        : value && typeof value === "object" && typeof (value as { id?: unknown }).id === "string"
+          ? (value as { id: string }).id.trim()
+          : "";
+    if (!id) throw new Error("Orchestration run id is required");
+    const run = this.runs.get(id);
+    if (!run) throw new Error(`Orchestration run was not found: ${id}`);
+    return {
+      run,
+      feedback: this.feedback.listByRun(id),
+      testRuns: this.testHistory.listByRun(id),
+    };
   }
 
   /**

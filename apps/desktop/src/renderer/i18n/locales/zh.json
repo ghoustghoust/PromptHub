@@ -5336,6 +5336,25 @@
       "loadSummary": "{{total}} tokens · 知识 {{knowledge}} · 参考 {{references}}",
       "warnings": "警告"
     },
+    "runDetail": {
+      "open": "关联结果",
+      "title": "运行关联",
+      "subtitle": "关联到这次编排运行的反馈和 Prompt 测试记录。",
+      "readFailed": "关联结果读取失败：{{message}}",
+      "run": "运行",
+      "created": "创建时间",
+      "mode": "模式",
+      "skill": "Skill",
+      "model": "模型",
+      "status": "状态",
+      "prompt": "来源提示词",
+      "feedback": "反馈（{{count}}）",
+      "noFeedback": "这次运行还没有关联反馈。",
+      "testRuns": "测试记录（{{count}}）",
+      "noTestRuns": "这次运行还没有关联 Prompt 测试记录。",
+      "testCounts": "成功 {{success}} / {{total}}",
+      "boundary": "关联只证明关系，不代表下游质量。"
+    },
     "runHistory": {
       "open": "运行历史",
       "title": "编排运行历史",

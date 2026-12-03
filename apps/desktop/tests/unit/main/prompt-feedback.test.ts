@@ -61,6 +61,14 @@ describe("result-level feedback", () => {
     expect(rows[0].rating).toBe("unusable");
   });
 
+  it("queries feedback by orchestration run", () => {
+    const linked = db.add(feedback());
+    db.add(feedback({ runId: null, rating: "unusable" }));
+    expect(db.listByRun("run-1")).toEqual([
+      expect.objectContaining({ id: linked.id, runId: "run-1" }),
+    ]);
+  });
+
   it("rejects unsupported ratings, reasons and oversized notes", () => {
     expect(() =>
       db.add(invalidFeedback({ rating: "great" })),

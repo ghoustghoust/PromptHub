@@ -50,6 +50,37 @@ describe("usePromptOrchestratorWorkbench layout safety", () => {
     } as Partial<ReturnType<typeof useSettingsStore.getState>>);
   });
 
+  it("ignores a caption reply that resolves after the assist was stopped", async () => {
+    const pending = deferred<{
+      ok: true;
+      data: { captions: string[]; status: "complete"; warnings: string[] };
+    }>();
+    const refineLayoutCaptions = vi.fn().mockReturnValue(pending.promise);
+    installWindowMocks({ api: { promptOrchestrator: { refineLayoutCaptions } } });
+
+    const hook = await mountWorkbench();
+    act(() => hook.result.current.mossLayout.addBox("object"));
+    let refining!: Promise<void>;
+    act(() => {
+      refining = hook.result.current.refineLayoutCaptions();
+    });
+    await waitFor(() => expect(refineLayoutCaptions).toHaveBeenCalled());
+
+    await act(async () => {
+      await hook.result.current.cancelAssistLayout();
+    });
+    pending.resolve({
+      ok: true,
+      data: { captions: ["stale caption"], status: "complete", warnings: [] },
+    });
+    await act(async () => {
+      await refining;
+    });
+
+    expect(hook.result.current.mossLayout.boxes[0]?.caption).not.toBe("stale caption");
+    expect(hook.result.current.layoutAssistNote).not.toContain("stale caption");
+  });
+
   it("blocks orchestration and further assists while a layout assist is running", async () => {
     const pending = deferred<{
       ok: true;

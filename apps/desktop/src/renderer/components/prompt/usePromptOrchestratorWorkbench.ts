@@ -187,6 +187,8 @@ export function usePromptOrchestratorWorkbench() {
   const [isSavingSkill, setIsSavingSkill] = useState(false);
   const [isAssistingLayout, setIsAssistingLayout] = useState(false);
   const [assistRunId, setAssistRunId] = useState<string | null>(null);
+  /** Newest layout assist; a stopped or superseded reply must not apply. */
+  const assistRequestRef = useRef(0);
   const [layoutAssistNote, setLayoutAssistNote] = useState("");
   /** One-step undo for a reverse that replaced a non-empty canvas. */
   const [layoutUndo, setLayoutUndo] = useState<{
@@ -934,6 +936,8 @@ export function usePromptOrchestratorWorkbench() {
     // The API answers in request order, so keep the ids to map captions back.
     const requestedIds = mossLayout.boxes.map((box) => box.id);
     const runId = crypto.randomUUID();
+    const request = assistRequestRef.current + 1;
+    assistRequestRef.current = request;
     setAssistRunId(runId);
     try {
       const reply = await window.api.promptOrchestrator.refineLayoutCaptions({
@@ -946,6 +950,7 @@ export function usePromptOrchestratorWorkbench() {
         ...(prompt.trim() ? { intent: prompt.trim() } : {}),
         llmModelId,
       });
+      if (assistRequestRef.current !== request) return;
       if (reply.ok !== true) {
         setError(
           reply.error.code === "CANCELLED"
@@ -962,11 +967,14 @@ export function usePromptOrchestratorWorkbench() {
           : t("orchestrator.layout.captionRefined", { count: captions.length }),
       );
     } catch (cause) {
+      if (assistRequestRef.current !== request) return;
       const message = cause instanceof Error ? cause.message : String(cause);
       setError(/cancel/i.test(message) ? t("orchestrator.streaming.canceled") : message);
     } finally {
-      setIsAssistingLayout(false);
-      setAssistRunId(null);
+      if (assistRequestRef.current === request) {
+        setIsAssistingLayout(false);
+        setAssistRunId(null);
+      }
     }
   }
 
@@ -976,6 +984,9 @@ export function usePromptOrchestratorWorkbench() {
     try {
       const result = await window.api.promptOrchestrator.cancel(assistRunId);
       if (result.ok === true) {
+        assistRequestRef.current += 1;
+        setIsAssistingLayout(false);
+        setAssistRunId(null);
         setLayoutAssistNote(t("orchestrator.layout.assistStopped"));
       }
     } catch (cause) {
@@ -1004,9 +1015,12 @@ export function usePromptOrchestratorWorkbench() {
     setError("");
     setLayoutAssistNote("");
     const runId = crypto.randomUUID();
+    const request = assistRequestRef.current + 1;
+    assistRequestRef.current = request;
     setAssistRunId(runId);
     try {
       const dataUrl = await downscaleImageToDataUrl(file);
+      if (assistRequestRef.current !== request) return;
       const reply = await window.api.promptOrchestrator.reverseLayout({
         runId,
         images: [dataUrl],
@@ -1014,6 +1028,7 @@ export function usePromptOrchestratorWorkbench() {
         ...(prompt.trim() ? { intent: prompt.trim() } : {}),
         llmModelId,
       });
+      if (assistRequestRef.current !== request) return;
       if (reply.ok !== true) {
         setError(
           reply.error.code === "CANCELLED"
@@ -1042,11 +1057,14 @@ export function usePromptOrchestratorWorkbench() {
         ].join(" "),
       );
     } catch (cause) {
+      if (assistRequestRef.current !== request) return;
       const message = cause instanceof Error ? cause.message : String(cause);
       setError(/cancel/i.test(message) ? t("orchestrator.streaming.canceled") : message);
     } finally {
-      setIsAssistingLayout(false);
-      setAssistRunId(null);
+      if (assistRequestRef.current === request) {
+        setIsAssistingLayout(false);
+        setAssistRunId(null);
+      }
     }
   }
 

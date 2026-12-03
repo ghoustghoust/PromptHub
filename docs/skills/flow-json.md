@@ -92,8 +92,11 @@ saved session, or when the user binds an unowned flow.
 A non-legacy flow without an owner shows a bind prompt and cannot run a step
 until it is bound: a step run sends the selected Skill's instructions, and an
 unowned flow would let the wrong Skill write its steps. A flow owned by another
-Skill is likewise blocked until its own Skill is selected again. The legacy
-four-stage flow is the only template that does not require an owner.
+Skill is likewise blocked until that Skill is installed and selected again. If
+the owner Skill is no longer installed, this version has no way to hand the flow
+to a different Skill: reinstall the owner Skill, or start a new flow from the
+current Skill's template in a new session. The legacy four-stage flow is the
+only template that does not require an owner.
 
 ## Per-step settings and per-unit isolation
 

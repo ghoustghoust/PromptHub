@@ -1902,24 +1902,36 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   `bindPromptFlowOwner(flow, skillId)` 是唯一写入口，空白 id 抛错，写入后不动其它字段。
   `flowNeedsOwnerBinding(flow)` 为真当且仅当模板 id 不是 `legacy-four-stage` 且 owner 缺失；
   旧四阶段保持豁免，因为它的方法说明随行迁移，不依赖某个 Skill。已存的流程行不回填、不迁移，
-  也没有猜测式归属：升级后它们保持未绑定，直到用户显式绑定或从模板重新创建。
+  也没有猜测式归属：升级后它们保持未绑定，直到用户显式绑定或从模板重新创建。回滚：第 2 期之前的
+  构建不识别 `ownerSkillId`，它在下一次保存时会丢掉该字段；再升级回第 2 期后流程即为未绑定，数据
+  不损坏，但归属需要用户重新显式绑定。
 - **保留模板 id**：`legacy-four-stage` 同时是作者 `flow.json` 的保留 id，`parsePromptFlowTemplate`
   拒绝作者声明它，否则新模板会继承旧版的 owner 豁免；已存旧行读取仍接受该 id 并继续豁免。
-- **绑定阻断与冲突**：无 owner 的非旧版流程在步骤卡阻断列表首位出现 `skillOwnerMissing`，生成禁用，
-  界面提供“绑定当前 Skill”动作；owner 与当前选中 Skill 不一致时沿用 5.76 的“流程属于上一个 Skill”
-  提示并阻断生成，切回 owner 清除。判断来源是流程行里存储的 owner，不是渲染层临时标记。绑定走独立
-  IPC `prompt:session:flow:bind`（preload `bindFlowOwner`）；两类归属冲突（attach 移动、rebind 绑定）
-  由服务返回带类型的冲突码，界面显示专用文案，不复用阶段流程的通用失败文案。显式绑定可以在旧四阶段
-  流程上写入 owner：豁免只针对缺 owner 的自动提示，不针对用户明确选择。
-- **绑定串行**：绑定未返回期间产生的设置/跳步编辑暂存并在绑定结果上按顺序重放，版本保存等待绑定结束，
-  避免绑定前的流程快照覆盖新 owner；绑定失败丢弃暂存编辑并保留原流程。
+- **绑定阻断与冲突**：无 owner 的非旧版流程在步骤卡阻断列表中出现 `skillOwnerMissing`（排在缺失
+  模型与 Skill 之后，不是首位），生成禁用，界面提供“绑定当前 Skill”动作；owner 与当前选中 Skill
+  不一致时沿用 5.76 的“流程属于上一个 Skill”提示并阻断生成，切回 owner 清除。判断来源是流程行里
+  存储的 owner，不是渲染层临时标记。绑定走独立 IPC `prompt:session:flow:bind`（preload
+  `bindFlowOwner`）；两类归属冲突（attach 移动、rebind 绑定）由服务返回带类型的冲突码，界面显示
+  专用文案，不复用阶段流程的通用失败文案。显式绑定可以在旧四阶段流程上写入 owner：豁免只针对缺
+  owner 的自动提示，不针对用户明确选择。
+- **绑定串行**：绑定未返回期间产生的设置/跳步编辑暂存，只在绑定成功返回后按顺序重放到已绑定流程上，
+  版本保存等待绑定结束，避免绑定前的流程快照覆盖新 owner。绑定被拒绝时丢弃暂存编辑、不写任何流程、
+  原流程保持不变，冲突提示继续显示在界面顶部；这条路径由 hook 单测覆盖（拒绝后无 `saveFlow`、
+  `errorCode` 仍为归属冲突）。
 - **attach 校验 owner**：`moveSessionFlow(db, sessionId, expectedOwnerSkillId?)` 在草稿已有 owner 且
   与 expected 不同时抛冲突，草稿既不移动也不删除；expected 存在而草稿无 owner 时先绑定再移动。
   渲染层 attach 传 `flow.ownerSkillId ?? selectedSkillId`，因此用户手选的 Skill 只能填补无 owner 的
-  草稿，不能改写已记录的归属。
+  草稿，不能改写已记录的归属。保存回调的 attach 守卫拒绝把其他 Skill 的草稿移进新会话时，界面给出
+  常驻提示 `session.flow.attachBlocked`，说明草稿仍属于哪个 Skill、切回该 Skill 才能继续；提示在
+  选中该 Skill 后消失，不再静默跳过。
+- **owner Skill 已卸载**：流程行记录的 owner 在 Skill 卸载后没有修复路径。本期不做流程转移 API，
+  也不把已绑定的流程当作可绑定：步骤继续被 `skillOwnerMismatch` 阻断（`boundTo` 在没有同名 Skill
+  时退回显示 owner id），用户只能重装该 Skill 后切回，或在新会话里用当前 Skill 的模板重新开始流程。
+  该限制已写入 `docs/skills/flow-json.md` 的归属小节，不承诺“重新选中即可恢复”。
 - **Workbench 拆分**：`PromptSessionWorkbench` 拆成 `SessionHeaderBar`（模式页签、Skill、模型与引擎）、
   `SessionChatPane`（对话、素材与参考）和 `SessionFlowPane`（流程工作区映射），工作台只保留状态编排、
-  生命周期与横幅；现有 `data-testid` 全部保留，行为不变，三个新文件都在 1,000 行以内。
+  生命周期与横幅；现有 `data-testid` 全部保留，行为不变。拆分后工作台 362 行（拆分前 1,452 行），
+  三个新文件都在 1,000 行以内。
 - **三个模板与作者文档**：`apps/desktop/tests/fixtures/` 新增三个 Skill 包（各含 `SKILL.md` +
   `flow.json`）：`flow-novel-to-script`（`novel-to-script`：章节 → 节拍 → 场景 → 对白，四步纯文本）、
   `flow-image-prompt`（`image-prompt`：概念 → 提示词 → 变体，三步纯文本）、`flow-two-units`
@@ -1949,13 +1961,25 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
   1 例通过（3.4 分钟：对话 19 字 / 32.5 s，brief 第 1 版 67 字 / 3.0 s，prompts 第 1 版 293 字 /
   15.2 s、`basedOn` 为 `{brief:1}`、上游 74 字，跳过与版本在重开后一致，整轮 189.5 s，与 5.76 记录
   同量级）；`pnpm typecheck`、`typecheck:tests`、桌面 `build`、`pnpm lint`（含文件行数门禁与桌面
-  ESLint）、`pnpm spec:test` 均通过。未跑全量 unit 与 release harness。
-- **本地化对齐证据**：`session-flow-i18n.test.ts` 3 例通过——扫描工作台 16 个文件里用到的全部
+  ESLint）、`pnpm spec:test` 均通过。未跑全量 unit 与 release harness。复核收口后复跑 flow 相关
+  component 单测 14 文件 186 例、会话主进程流程单测 2 文件 46 例、`packages/core` 流程单测 2 文件
+  36 例、i18n smoke 与 locale 回归 2 文件 9 例通过，四个静态门禁同样通过；真实窗口只复跑 modes
+  e2e 3 例，未重跑 templates、legacy 与 live。
+- **本地化对齐证据**：`session-flow-i18n.test.ts` 3 例通过——扫描工作台 15 个文件里用到的全部
   `t()` 键（含 `session.flow.blocker.*`、`session.flow.unit.mode.*` 等模板键的展开表），要求七个
   locale（en / zh / zh-TW / ja / fr / de / es）全部存在且非空；再比对 `session.flow` 子树在七个
-  locale 中没有缺键或多键；再逐键比对 `{{}}` 占位符集合一致。新增的绑定、冲突与多 unit 文案都经由
-  这套检查覆盖，不靠人工扫 JSON。本轮复跑 flow 相关 component 单测 8 文件 117 例、会话组件全集
-  18 文件 183 例与 `packages/core` 流程单测 5 文件 78 例均通过。
+  locale 中没有缺键或多键；再逐键比对 `{{}}` 占位符集合一致。新增的绑定、冲突、attach 被拒提示与
+  多 unit 文案都经由这套检查覆盖，不靠人工扫 JSON。本轮复跑 flow 相关 component 单测 8 文件 117 例、
+  会话组件全集 18 文件 183 例与 `packages/core` 流程单测 5 文件 78 例均通过。
+- **复核修复（2026-12-03）**：按最终复核意见收口三处行为与四处文档。绑定被拒绝时不再重放暂存编辑：
+  只有绑定成功才重放，失败即丢弃并保留冲突提示，原流程不变（hook 单测新增一例，断言拒绝后无
+  `saveFlow`、`skipped` 未写入、`errorCode` 仍为归属冲突）。新会话保存后 attach 因 owner 不一致被
+  拒时不再静默：界面显示常驻提示 `session.flow.attachBlocked`（七语言），说明草稿仍属于哪个 Skill、
+  切回该 Skill 才能继续，选中 owner Skill 后提示消失（组件测试覆盖提示文案、非原始键名与消失条件）。
+  owner Skill 已卸载的处理在上文“owner Skill 已卸载”记录，`docs/skills/flow-json.md` 同步改为
+  “重装该 Skill 或在新会话重新开始”，不再承诺“重新选中即可”。文档订正：本地化扫描文件数由 16 改为
+  实际 15；`skillOwnerMissing` 改记为排在缺失模型与 Skill 之后的阻断项而非首位；补记回滚后丢
+  `ownerSkillId` 的后果；工作台行数记为拆分后 362 行、拆分前 1,452 行。
 - **尝试记录（live 口径）**：首次运行把无依赖章节版本的 `basedOn` 断言为 `{}`，实际 core 只在步骤有
   依赖时才写该字段（无依赖省略），改为“空映射或缺失都接受”；第二次误以为文本步骤会保存运行快照，
   实际只有 `unit` 步骤按 5.67 写 `run`，断言改为“文本步骤不写运行快照”，并把截断标记与字数改为

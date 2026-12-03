@@ -2023,6 +2023,63 @@ provider 或依赖，未执行资料包内任何脚本，未接入 `自定义` �
 - **边界**：图片生成侧栏、视频生成入口和编排助手内剩余的生成型能力仍待第 3 期后续步骤处理；
   Session v2 流程与 v1 数据读取不受影响。
 
+#### 5.79 第 4 期第一块：Session 引用附件与附件清单（2026-12-03）
+
+- **范围**：先接 Session 自由对话的引用附件，不接流程步骤附件，也不做逆推/描述；文本模型默认不看
+  图片像素，只拿到角色与标签。
+- **数据契约**：`PromptSessionAttachment { id, role: first | last | reference, fileName, label }`
+  挂在 `PromptSessionStoredMessage.attachments`；数组顺序就是展示顺序，每轮最多 9 张。图片仍由
+  `window.electron.saveImageBuffer` 存进应用图片目录，消息 JSON 只记录文件名，不存 base64。
+  解析分宽容/严格两种：历史读取丢弃坏附件，保存边界拒绝路径分隔符、重复 id 和超限。
+- **发送与模型边界**：`sendMessage(text, attachments)` 把附件说明追加到 system，内容包括角色、
+  标签和“像素不可用、不要描述图片内容”；用户消息只发送文本，附件不会进入聊天 transport。
+  助手占位消息复制同一份附件清单，表示这次输出需要随提示词一起交付哪些图。
+- **界面**：输入框增加图片按钮、隐藏文件输入和粘贴图片；待发送区显示缩略图、角色选择（首帧/尾帧/
+  参考）与移除。用户消息和助手消息都显示缩略图清单；用户凭缩略图确认放了什么，文本模型不读取
+  像素。角色切换保证每轮最多一个首帧和一个尾帧，旧持有者退回参考。
+- **持久化与交付**：`prompt_sessions.messages_json` 直接保存附件，无需数据库迁移；Markdown 导出
+  在消息下写 `Attachments` 清单；保存为 Prompt 时把附件文件名写入 `images`。附件说明的估算
+  token 计入会话预算。
+- **文案**：七个 locale 增加 `session.attachment.*`，由 `session-flow-i18n.test` 扫描新组件并校验
+  七个语言的键与占位符。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`（含文件行数门禁）和桌面生产构建通过；附件契约/
+  数据库/导出/聊天发送 4 文件 25 例、Session 与流程组件回归 6 文件 68 例、七语言与缩略图视图
+  2 文件 5 例通过。真实 Electron 窗口通过隐藏文件输入加入一张 256×256 PNG，14.2 s 内确认
+  `local-image://` 缩略图完成加载、待发送区可见，并切到首帧角色；截图存于系统临时目录，未入库。
+- **边界**：流程步骤附件、图片逆推/描述、附件清单进入流程版本、对白 required/optional/none、
+  按会话保存的上下文档位均未做；本次不把图片发送给任何模型。
+
+#### 5.80 第 4 期主体：附件逆推、流程对白与上下文档位（2026-12-03）
+
+- **上下文档位**：`packages/shared/utils/context-tiers.ts` 只返回引擎真实支持的档位（8K/16K/32K/
+  64K/128K，非标准上限保留为最高档）。`prompt_sessions` 新增可空 `context_tokens` 列，旧库在
+  `migratePromptSessions` 中幂等补列；会话保存请求可带 `contextTokens`，读取后按当前引擎窗口回落。
+  Session Header 增加档位选择；当前预算已超过目标档位时拒绝切低并提示，切换成功会随会话自动保存。
+  引擎窗口变小时，档位回落到最高可用档并在工作台顶部显示一次回落提示，不静默超限。
+- **图片逆推/描述**：`describeImageFile(fileName)` 复用 `imageReverse` 视觉路由；图片以 base64 发送给
+  视觉模型，返回纯文本描述（最多 4,000 字），不写入主文本模型。描述存到聊天附件或流程素材槽的
+  `description`，系统提示和阶段契约只接收文字；用户仍可在缩略图旁看到描述，流程版本历史也显示附件
+  清单与描述。没有配置视觉模型时给出明确阻断，不静默降级。
+- **流程素材与对白**：`PromptUnitMaterialSlot.description` 由流程保存与版本快照保留；流程 unit 设置
+  增加 `dialogue: required | optional | none`，阶段契约分别要求至少一条 `speaker: line`、按需对白或
+  禁止对白。`flow.json` 的 unit 步骤可声明 `params.durationSeconds`（1–15）、`params.shotCount`
+  （1–60）与 `params.dialogue`，作为卡片默认值，用户设置覆盖默认。保存或生成 required 单元时，
+  若正文没有说话人行则阻断并保留草稿；纯时间范围不会被误判为对白。
+- **交付清单**：聊天助手消息携带用户附件清单；Markdown 导出和保存为 Prompt 保留附件；流程 unit 的
+  当前素材槽、版本历史和阶段契约都带角色、标签与描述。图片本身不打包进提示词，也不发送给文本模型。
+- **文案**：七语言补齐 `session.attachment.*`、`session.context.*` 与
+  `session.flow.unit.dialogue*`；`session-flow-i18n.test` 扫描聊天附件组件、流程素材组件和动态对话
+  选项，七个语言缺键或占位符不一致会失败。
+- **验证**：`typecheck`、`typecheck:tests`、`lint`（含文件行数门禁）与桌面生产构建通过；附件/上下文/
+  会话/流程定向单测 10 文件 108 例、`packages/core` 流程与阶段契约 3 文件 53 例通过；真实窗口
+  `session-workbench-ui` 与 `session-flow-templates-ui` 6 例通过（1.9 分钟），覆盖档位选择、附件按钮、
+  两 unit 对白设置与版本中的 `dialogue`。真实附件缩略图另由隔离窗口验证：256×256 PNG 加载成功、
+  待发送区可见并切到首帧（14.2 秒）。
+- **边界**：逆推只有 mock 视觉路由单测，未连接真实视觉模型做 live 验收；尚未按 Skill 声明图片角色/
+  能力，所有 Skill 共用 `imageReverse` 路由；云端模型仍复用本地窗口中转的 32K 默认值，没有逐模型
+  上下文元数据；未增加比例/分辨率字段；聊天后续轮次只把当前轮附件描述写入系统提示，不回放历史
+  附件描述。未跑全量 unit、release harness 与真实模型 live 流程。
+
 ## 验证口径
 
 - 每项：`typecheck` + `typecheck:tests` + `lint` + 生产构建 + 定向测试；真实窗口改动补隔离

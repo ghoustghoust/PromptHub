@@ -26,6 +26,14 @@ review-pending。主链路已实现；未完成项与未验证项统一见 [impl
 `stage` / `shotCount` / `unitMaterials` / `stepContext`。旧流程数据、`prompt_script_flow`、v1 core
 与编排服务保留，供 Session 读取和迁移；图片生成、视频生成入口尚未收缩。
 
+2026-12-03：第 4 期主体已实施：Session 聊天支持引用附件（首帧/尾帧/参考，每轮最多 9 张），
+缩略图在待发送区与消息附件清单中可见；文本模型只收到角色与标签，不接收图片像素。附件清单随消息
+持久化、导出和保存为 Prompt。图片可由视觉模型逆推成文字描述；流程 unit 的素材槽保存并使用同一类
+描述，最终提示词旁显示附件清单。unit 增加 required/optional/none 对白要求，`flow.json` 可声明时长、
+镜数与对白默认值。Session 增加按会话保存的上下文档位、降档保护和引擎窗口缩小的回落提示。剩余边界
+见 [implementation.md](implementation.md) 5.80：尚未按 Skill 声明图片能力，云端模型仍复用默认窗口，
+未增加比例/分辨率字段。
+
 ## 目的与定位
 
 PromptHub 从“提示词管理工具”扩展为**知识驱动的提示词编排系统**。用户只给一句话意图，

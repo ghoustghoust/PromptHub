@@ -113,43 +113,59 @@ export class PromptOrchestrationRunDB {
   add(input: PromptOrchestrationRunInput): PromptOrchestrationRunRecord {
     const id = input.id?.trim() || randomUUID();
     const createdAt = input.createdAt ?? Date.now();
-    this.db
-      .prepare(
-        `INSERT INTO prompt_orchestration_runs (
-           id, created_at, mode, skill, output_format, guidance_mode, status,
-           model_id, duration_ms, prompt_excerpt, result_excerpt, contract_json,
-           evidence_json, assembly_json, load_json, retrieval_summary_json,
-           warnings_json
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        createdAt,
-        input.mode,
-        input.skill,
-        input.outputFormat ?? null,
-        input.guidanceMode ?? null,
-        input.status,
-        input.modelId ?? null,
-        input.durationMs ?? null,
-        input.promptExcerpt,
-        input.resultExcerpt,
-        input.taskContract ? JSON.stringify(input.taskContract) : null,
-        input.evidence ? JSON.stringify(input.evidence) : null,
-        input.assembly ? JSON.stringify(input.assembly) : null,
-        input.load ? JSON.stringify(input.load) : null,
-        input.retrievalSummary ? JSON.stringify(input.retrievalSummary) : null,
-        JSON.stringify(input.warnings ?? []),
-      );
-    this.db
-      .prepare(
-        `DELETE FROM prompt_orchestration_runs
-          WHERE id NOT IN (
-            SELECT id FROM prompt_orchestration_runs
-            ORDER BY created_at DESC, id DESC LIMIT ?
-          )`,
-      )
-      .run(MAX_RUNS);
+    this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO prompt_orchestration_runs (
+             id, created_at, mode, skill, output_format, guidance_mode, status,
+             model_id, duration_ms, prompt_excerpt, result_excerpt, contract_json,
+             evidence_json, assembly_json, load_json, retrieval_summary_json,
+             warnings_json
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          id,
+          createdAt,
+          input.mode,
+          input.skill,
+          input.outputFormat ?? null,
+          input.guidanceMode ?? null,
+          input.status,
+          input.modelId ?? null,
+          input.durationMs ?? null,
+          input.promptExcerpt,
+          input.resultExcerpt,
+          input.taskContract ? JSON.stringify(input.taskContract) : null,
+          input.evidence ? JSON.stringify(input.evidence) : null,
+          input.assembly ? JSON.stringify(input.assembly) : null,
+          input.load ? JSON.stringify(input.load) : null,
+          input.retrievalSummary ? JSON.stringify(input.retrievalSummary) : null,
+          JSON.stringify(input.warnings ?? []),
+        );
+      // A run that a saved Prompt, feedback row or test history still points at
+      // is part of the traceability chain and must survive the retention trim.
+      this.db
+        .prepare(
+          `DELETE FROM prompt_orchestration_runs
+            WHERE id NOT IN (
+              SELECT id FROM prompt_orchestration_runs
+              ORDER BY created_at DESC, id DESC LIMIT ?
+            )
+            AND id NOT IN (
+              SELECT orchestration_run_id FROM prompts
+              WHERE orchestration_run_id IS NOT NULL
+            )
+            AND id NOT IN (
+              SELECT run_id FROM prompt_orchestration_feedback
+              WHERE run_id IS NOT NULL
+            )
+            AND id NOT IN (
+              SELECT run_id FROM prompt_test_runs
+              WHERE run_id IS NOT NULL
+            )`,
+        )
+        .run(MAX_RUNS);
+    })();
     const record = this.get(id);
     if (!record) throw new Error(`Orchestration run was not stored: ${id}`);
     return record;

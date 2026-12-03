@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS prompt_test_runs (
   snapshot_json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_prompt_test_runs_prompt_time ON prompt_test_runs(prompt_id, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_prompt_test_runs_run ON prompt_test_runs(run_id, created_at DESC, id DESC);
 `;
 
 export function migratePromptTestHistory(db: Database.Database): void {

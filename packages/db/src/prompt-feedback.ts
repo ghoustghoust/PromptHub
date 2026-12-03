@@ -32,6 +32,8 @@ CREATE INDEX IF NOT EXISTS idx_prompt_feedback_time
   ON prompt_orchestration_feedback(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_prompt_feedback_rating
   ON prompt_orchestration_feedback(rating, mode, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_prompt_feedback_run
+  ON prompt_orchestration_feedback(run_id, created_at DESC, id DESC);
 `;
 
 const RATINGS: ReadonlySet<string> = new Set(["usable", "unusable"]);

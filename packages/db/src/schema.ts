@@ -429,6 +429,7 @@ CREATE INDEX IF NOT EXISTS idx_agent_conversation_handoffs_source
     created_at DESC
   );
 
+CREATE INDEX IF NOT EXISTS idx_prompts_orchestration_run ON prompts(orchestration_run_id);
 CREATE INDEX IF NOT EXISTS idx_prompts_pinned ON prompts(is_pinned);
 CREATE INDEX IF NOT EXISTS idx_prompts_created ON prompts(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_prompts_usage ON prompts(usage_count DESC);

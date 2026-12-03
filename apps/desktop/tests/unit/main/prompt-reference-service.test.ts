@@ -6,6 +6,7 @@ import { PromptReferenceDB, migratePromptReference } from "@prompthub/db";
 import DatabaseAdapter from "../../../src/main/database/sqlite";
 import {
   commitReferenceImport,
+  commitReferenceLibrary,
   previewReferenceLibrary,
 } from "../../../src/main/services/prompt-reference-service";
 
@@ -215,6 +216,16 @@ describe("director color card import", () => {
     expect(item?.style.grading).toContain("雾气弥漫");
     expect(item?.style.grading).toContain("中高对比");
     expect(item?.style.grading).toContain("冷调");
+  });
+
+  it("commits only a fresh scan of the chosen root", () => {
+    seedDirector();
+
+    const result = commitReferenceLibrary(references, root);
+
+    expect(result.itemIds).toHaveLength(1);
+    expect(references.list()).toHaveLength(1);
+    expect(references.list()[0].sourcePath.startsWith(root)).toBe(true);
   });
 
   it("commits metadata and replaces the same source on re-import", () => {

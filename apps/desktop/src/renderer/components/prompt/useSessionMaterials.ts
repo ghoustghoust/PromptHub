@@ -206,7 +206,7 @@ export function useSessionMaterials() {
     try {
       const preview = await window.api.promptReference.preview({ rootPath });
       if (preview.ok !== true) throw new Error(preview.error.message);
-      const committed = await window.api.promptReference.commit({ preview: preview.data });
+      const committed = await window.api.promptReference.commit({ rootPath });
       if (committed.ok !== true) throw new Error(committed.error.message);
       await loadReferences();
       setReferenceImportNote(

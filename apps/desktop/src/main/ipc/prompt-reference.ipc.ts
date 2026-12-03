@@ -9,7 +9,7 @@ import type {
   PromptReferenceItem,
 } from "@prompthub/shared/types";
 import {
-  commitReferenceImport,
+  commitReferenceLibrary,
   previewReferenceLibrary,
 } from "../services/prompt-reference-service";
 import { materializeReferenceThumbnail } from "../services/reference-thumbnail-service";
@@ -52,16 +52,13 @@ export function registerPromptReferenceIPC(db: Database.Database): void {
   );
   ipcMain.handle(IPC_CHANNELS.PROMPT_REFERENCE_COMMIT, (_, input: unknown) =>
     reply<PromptReferenceImportCommitResult>(() => {
-      if (!input || typeof input !== "object") throw new Error("A reference preview is required");
-      const preview = (input as { preview?: unknown }).preview;
-      if (
-        !preview ||
-        typeof preview !== "object" ||
-        !Array.isArray((preview as { items?: unknown }).items)
-      ) {
-        throw new Error("A valid reference preview is required");
+      if (!input || typeof input !== "object") throw new Error("A reference root is required");
+      const rootPath = (input as { rootPath?: unknown }).rootPath;
+      if (typeof rootPath !== "string" || !rootPath.trim()) {
+        throw new Error("rootPath is required");
       }
-      return commitReferenceImport(references, preview as PromptReferenceImportPreview, {
+      // Re-scan in the main process; the renderer cannot choose stored paths.
+      return commitReferenceLibrary(references, rootPath.trim(), {
         materializeThumbnail: materializeReferenceThumbnail,
       });
     }),

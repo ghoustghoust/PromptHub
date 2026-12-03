@@ -90,5 +90,5 @@ export interface DesktopPromptReferencePreviewRequest {
 }
 
 export interface DesktopPromptReferenceCommitRequest {
-  preview: PromptReferenceImportPreview;
+  rootPath: string;
 }

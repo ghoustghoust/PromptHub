@@ -448,6 +448,19 @@ function directorIdOfSource(sourcePath: string): string | undefined {
  * selection still resolves after the source was re-imported. Cards are matched
  * by source path first, then by the director identity declared in the source.
  */
+/**
+ * Commits a selected reference library by re-scanning its roots in the main
+ * process. Renderer-supplied item paths never reach storage: only metadata the
+ * scanner just produced can be persisted or served by the media protocol.
+ */
+export function commitReferenceLibrary(
+  db: PromptReferenceDB,
+  rootPaths: string | string[],
+  options: ReferenceImportOptions = {},
+): PromptReferenceImportCommitResult {
+  return commitReferenceImport(db, previewReferenceLibrary(rootPaths), options);
+}
+
 export function commitReferenceImport(
   db: PromptReferenceDB,
   preview: PromptReferenceImportPreview,

@@ -92,6 +92,15 @@ describe("writing presets", () => {
     expect(collided.name).toBe("User row");
   });
 
+  it("imports a bundle inside an adapter transaction", () => {
+    const rows = rawDb.transaction(() =>
+      db.importMany([input({ name: "Alpha" }), input({ name: "Beta" })]),
+    )();
+
+    expect(rows.map((row) => row.name)).toEqual(["Alpha", "Beta"]);
+    expect(db.list()).toHaveLength(2);
+  });
+
   it("sorts built-in presets before user presets, then by name", () => {
     db.save(input({ name: "Zeta" }));
     db.save(input({ name: "Alpha" }));

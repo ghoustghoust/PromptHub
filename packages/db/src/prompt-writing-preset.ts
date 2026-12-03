@@ -296,18 +296,12 @@ export class PromptWritingPresetDB {
     if (inputs.length > 500) {
       throw new Error("A preset bundle may contain at most 500 entries");
     }
-    this.db.exec("BEGIN");
-    try {
-      const rows = inputs.map((input) => {
+    return this.db.transaction(() =>
+      inputs.map((input) => {
         const { id: _ignored, ...rest } = input;
         return this.save(rest);
-      });
-      this.db.exec("COMMIT");
-      return rows;
-    } catch (error) {
-      this.db.exec("ROLLBACK");
-      throw error;
-    }
+      }),
+    )();
   }
 
   delete(id: string): boolean {

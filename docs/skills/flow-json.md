@@ -3,9 +3,10 @@
 A Skill package can declare an N-step production flow in a `flow.json` file next
 to its `SKILL.md`. When a Skill with a valid `flow.json` is selected, Session
 offers a Flow mode beside Chat and shows the Skill's own steps. A Skill without
-the file offers Chat only. The file is part of the package: import, export and
-sync keep it with `SKILL.md`, and it is data only - the app never runs Skill
-scripts from it.
+the file adds no template, so a conversation with nothing stored yet offers Chat
+only. The file is part of the package: the existing import, export and sync
+paths keep the whole Skill directory, so it travels with `SKILL.md`. It is data
+only - the app never runs Skill scripts from it.
 
 ## Where the file lives
 
@@ -16,22 +17,41 @@ my-skill/
 ```
 
 `flow.json` sits at the Skill package root. It is optional. Only an absent file
-means "this Skill declares no flow"; a file that exists but is unreadable or
-invalid is reported as an error instead of being treated as absent.
+means "this Skill declares no flow template"; a file that exists but is
+unreadable or invalid is reported as an error instead of being treated as
+absent.
+
+## Chat only and stored flows
+
+Flow mode is offered when the selected Skill declares a template or the
+conversation already stores a flow. A Skill without `flow.json` contributes no
+template, so a conversation started from it, with nothing stored yet, offers
+Chat only. A conversation that already stores a flow keeps Flow mode with its
+own steps and versions even when the selected Skill has no template; the owner
+rule below still decides whether a step may run.
 
 ## Template shape
 
 A template has an `id`, a human `title`, an integer `version` of at least `1`,
 and a non-empty `steps` array of at most 30 steps.
 
+| Field     | Required | Meaning                                                  |
+| :-------- | :------- | :------------------------------------------------------- |
+| `id`      | yes      | Template slug, `^[a-z0-9][a-z0-9-]{0,63}$` (case-insensitive). |
+| `title`   | yes      | Name shown for the flow.                                 |
+| `version` | yes      | Positive integer template revision.                      |
+| `steps`   | yes      | 1 to 30 steps, executed top to bottom.                   |
+
+Each entry in `steps` carries its own fields:
+
 | Field       | Required | Meaning                                                             |
 | :---------- | :------- | :------------------------------------------------------------------ |
-| `id`        | yes      | Template slug, `^[a-z0-9][a-z0-9-]{0,63}$` (case-insensitive).      |
-| `title`     | yes      | Name shown for the flow.                                            |
-| `version`   | yes      | Positive integer template revision.                                 |
-| `steps`     | yes      | 1 to 30 steps, executed top to bottom.                              |
-| `guidance`  | no       | Per-step instruction appended to the Skill text for that step.      |
+| `id`        | yes      | Step slug, unique within the template, same pattern as the template id. |
+| `title`     | yes      | Step name shown in the step rail and card.                          |
+| `kind`      | yes      | `text` or `unit`.                                                   |
+| `dependsOn` | no       | Ids of earlier steps this step builds on; absent means `[]`.        |
 | `optional`  | no       | `true` lets the user skip the step; later steps then run without it.|
+| `guidance`  | no       | Per-step instruction appended to the Skill text for that step.      |
 
 Step rules:
 
@@ -41,7 +61,6 @@ Step rules:
   one, and a forward or unknown dependency is rejected.
 - A step with no dependency can run first; a step waits until every dependency
   has a saved version or was skipped.
-- `kind` must be `text` or `unit`.
 - The template id `legacy-four-stage` is reserved for the migrated four-stage
   flow and cannot be claimed by an authored `flow.json`. That id is exempt from
   the owner-binding rule, so an authored template must never inherit it.
@@ -51,9 +70,11 @@ Step rules:
 `text` steps produce plain text and build on their dependencies.
 
 `unit` steps plan one timed video unit. They add their own settings: shot count
-(1-60), clip duration (1-15 seconds), and a material branch (`text`,
-`first-frame`, `first-last`, or `references`). The material branch stores each
-slot's state, so a unit can be planned before its images exist.
+(the unit card offers 1-60; a stored value only has to be a positive integer),
+clip duration (1-15 seconds, re-checked before the unit runs), and a material
+branch (`text`, `first-frame`, `first-last`, or `references`). The material
+branch stores each slot's state, so a unit can be planned before its images
+exist.
 
 ## Template snapshot
 
@@ -92,7 +113,9 @@ was planned with.
 - A template that fails validation is rejected with the offending field, for
   example a duplicate step id, a forward dependency, a missing title, an unknown
   `kind`, an invalid step id, more than 30 steps, or the reserved template id.
-- A package without `flow.json` offers Chat only.
+- A package without `flow.json` declares no template, so a conversation started
+  from it offers Chat only. A conversation that already stores a flow keeps Flow
+  mode with its own steps.
 
 ## Examples
 

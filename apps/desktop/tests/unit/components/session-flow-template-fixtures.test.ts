@@ -91,11 +91,13 @@ function guideExamples(markdown: string): unknown[] {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function templateId(value: unknown): string {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("a flow template must be an object");
-  }
-  const id = (value as { id?: unknown }).id;
+  if (!isRecord(value)) throw new Error("a flow template must be an object");
+  const id = value.id;
   if (typeof id !== "string") throw new Error("a flow template needs a string id");
   return id;
 }
@@ -160,7 +162,8 @@ describe("shipped flow template fixtures", () => {
 
   it("rejects the reserved legacy id from an authored flow", () => {
     const raw = readJson(fixtureFile(FIXTURES[0], "flow.json"));
-    const authored = { ...(raw as Record<string, unknown>), id: "legacy-four-stage" };
+    if (!isRecord(raw)) throw new Error("a fixture flow.json must be an object");
+    const authored = { ...raw, id: "legacy-four-stage" };
     expect(() => parsePromptFlowTemplate(authored)).toThrow(
       PromptFlowTemplateError,
     );

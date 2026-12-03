@@ -311,7 +311,12 @@ test("film-two-units keeps each unit's settings and versions separate", async ()
 
     // The unit B card still reports an empty history.
     await page.getByTestId("session-flow-step-unit-b").click();
-    await expect(page.getByTestId("session-flow-step-history")).toContainText("0");
+    const unitBHistory = page.getByTestId("session-flow-step-history");
+    await expect(unitBHistory.locator("span")).toHaveText("0");
+    await unitBHistory.click();
+    await expect(
+      page.getByTestId("session-flow-step-history-list").locator("p"),
+    ).toHaveText("No saved versions for this stage yet.");
   } finally {
     await closePromptHub(app, profile).catch(() => undefined);
     fs.rmSync(root, { recursive: true, force: true });

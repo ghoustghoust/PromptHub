@@ -44,6 +44,8 @@ docs/
 ├── contributing.md
 ├── testing-playwright-agents.md
 ├── web-self-hosted.md
+├── skills/
+│   └── flow-json.md
 ├── README.en.md
 ├── README.zh-TW.md
 ├── README.ja.md
@@ -56,6 +58,10 @@ docs/
 ## 贡献者测试指南
 
 - `docs/testing-playwright-agents.md`：仓库级 Playwright Test Agents 的适用范围、调用方法、Electron Seed、独立执行和失败诊断边界。
+
+## Skill 作者指南
+
+- [flow-json.md](skills/flow-json.md)：Skill 包通过 `flow.json` 声明 N 步生产流的文件位置、模板与步骤字段、依赖与校验规则、模板快照、`ownerSkillId` 绑定、多 unit 设置隔离与排错。
 
 ## 版本与更新说明
 

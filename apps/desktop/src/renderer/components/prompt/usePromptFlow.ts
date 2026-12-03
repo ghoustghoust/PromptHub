@@ -689,9 +689,14 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         return false;
       }
       // A move started before a bind lands would carry the owner it replaced.
+      const scope = queue.generation();
       const open = bindInFlight.current;
       if (open) await open;
+      // Leaving the draft while the bind or the queued writes landed
+      // invalidates the move: the flow on screen now belongs to another owner.
+      if (!queue.isCurrent(scope)) return false;
       await queue.flush();
+      if (!queue.isCurrent(scope)) return false;
       // Read the owner after the queued writes landed: a save that adopted its
       // stored reply is the flow this move hands over.
       const owner =
@@ -701,6 +706,8 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         const reply = owner
           ? await window.api.promptSession.attachFlow(id, owner)
           : await window.api.promptSession.attachFlow(id);
+        // A newer owner or flow instance took over while the move was in flight.
+        if (!queue.isCurrent(scope) || flowRef.current !== localFlow) return false;
         if (reply.ok !== true) {
           reportFlowError(reply.error.message, reply.error.code);
           return false;
@@ -718,6 +725,7 @@ export function usePromptFlow(sessionId: string | null): PromptFlowState {
         setStepIdState((current) => initialStepId(reply.data, current));
         return true;
       } catch (cause) {
+        if (!queue.isCurrent(scope)) return false;
         reportFlowError(describe(cause));
         return false;
       }

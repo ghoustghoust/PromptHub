@@ -602,6 +602,41 @@ describe("usePromptFlow", () => {
     expect(attachFlow).toHaveBeenCalledWith("s9");
   });
 
+  it("does not attach the draft after the owner scope switched", async () => {
+    getFlow.mockImplementation(async () => ({
+      ok: true,
+      data: createPromptFlow(chainTemplate),
+    }));
+    const { result, rerender } = renderHook(
+      ({ flowId }: { flowId: string | null }) => usePromptFlow(flowId),
+      { initialProps: { flowId: null as string | null } },
+    );
+    await waitFor(() => expect(result.current.flow).not.toBeNull());
+
+    const slowWrite = deferred<SaveReply>();
+    saveFlow.mockImplementationOnce(() => slowWrite.promise);
+    act(() => result.current.setStepSettings("a", { shotCount: 7 }));
+
+    let attaching: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      attaching = result.current.attachToSession("s9");
+    });
+    expect(attachFlow).not.toHaveBeenCalled();
+
+    rerender({ flowId: "s2" });
+    await waitFor(() => expect(getFlow).toHaveBeenCalledWith("s2"));
+
+    let attached = true;
+    await act(async () => {
+      slowWrite.resolve({ ok: true, data: createPromptFlow(chainTemplate) });
+      attached = await attaching;
+    });
+
+    expect(attached).toBe(false);
+    expect(attachFlow).not.toHaveBeenCalled();
+    expect(result.current.flowId).toBe("s2");
+  });
+
   it("clears the open save when a template starts a new flow", async () => {
     getFlow.mockImplementation(async () => ({
       ok: true,

@@ -16,7 +16,7 @@ import {
   previewKnowledgePack,
 } from "./prompt-knowledge-service";
 
-const EXCLUDED_TOP_LEVEL = new Set([
+const EXCLUDED_NAMES = new Set([
   ".git",
   ".gitignore",
   ".gitattributes",
@@ -26,9 +26,9 @@ const EXCLUDED_TOP_LEVEL = new Set([
   "__pycache__",
 ]);
 
+/** Must match the build script so source and runtime hashes stay comparable. */
 function isExcluded(relativePath: string): boolean {
-  const first = relativePath.split(/[\\/]/)[0];
-  return EXCLUDED_TOP_LEVEL.has(first);
+  return relativePath.split(/[\\/]/).some((part) => EXCLUDED_NAMES.has(part));
 }
 
 /** Stable content hash for detecting user edits and built-in upgrades. */

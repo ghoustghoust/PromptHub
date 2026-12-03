@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   buildManifest,
   checkManifest,
+  isExcluded,
   manifestDrift,
 } from "./prepare-builtin-resources.mjs";
 
@@ -70,6 +71,14 @@ test("--check exits 0 for the committed manifest", () => {
   const result = spawnSync(process.execPath, [SCRIPT, "--check"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /manifest matches/);
+});
+
+test("excludes cache directories at any depth", () => {
+  assert.equal(isExcluded("scripts/.lexicon/corpus.json"), true);
+  assert.equal(isExcluded("scripts/__pycache__/fetch.cpython-312.pyc"), true);
+  assert.equal(isExcluded("scripts/vendor/node_modules/pkg/index.js"), true);
+  assert.equal(isExcluded("skills/demo/SKILL.md"), false);
+  assert.equal(isExcluded("references/action-and-motion.md"), false);
 });
 
 test("keeps reference regeneration out of the build chain", () => {

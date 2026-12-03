@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUILTIN_ROOT = path.join(ROOT, "apps", "desktop", "resources", "builtin");
 const MANIFEST_PATH = path.join(BUILTIN_ROOT, "manifest.json");
-const EXCLUDED_TOP_LEVEL = new Set([
+const EXCLUDED_NAMES = new Set([
   ".git",
   ".gitignore",
   ".gitattributes",
@@ -30,6 +30,11 @@ const EXCLUDED_TOP_LEVEL = new Set([
   ".lexicon",
   "__pycache__",
 ]);
+
+/** Caches and dependency trees are excluded at any depth, not only at the root. */
+export function isExcluded(relativePath) {
+  return relativePath.split(/[\\/]/).some((part) => EXCLUDED_NAMES.has(part));
+}
 
 const TOOLS = [
   {
@@ -199,10 +204,7 @@ const ENTRIES = [
   },
 ];
 
-function isExcluded(relativePath) {
-  const first = relativePath.split(/[\\/]/)[0];
-  return EXCLUDED_TOP_LEVEL.has(first) || relativePath.includes("node_modules");
-}
+
 
 function hashDirectory(root) {
   const files = [];

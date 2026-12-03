@@ -119,6 +119,23 @@ describe("built-in content seeding", () => {
     expect(fs.readFileSync(path.join(target, "SKILL.md"), "utf8")).toContain("Updated");
   });
 
+  it("ignores cache directories at any depth when hashing and copying", () => {
+    const source = path.join(resources, "skills", "demo");
+    const baseline = hashDirectory(source);
+    const scripts = path.join(source, "scripts");
+    fs.mkdirSync(path.join(scripts, ".lexicon"), { recursive: true });
+    fs.writeFileSync(path.join(scripts, ".lexicon", "corpus.json"), "{}", "utf8");
+    fs.mkdirSync(path.join(scripts, "__pycache__"), { recursive: true });
+    fs.writeFileSync(path.join(scripts, "__pycache__", "fetch.pyc"), "bytecode", "utf8");
+
+    expect(hashDirectory(source)).toBe(baseline);
+
+    seed();
+    const target = path.join(skills, "builtin", "demo");
+    expect(fs.existsSync(path.join(target, "scripts", ".lexicon"))).toBe(false);
+    expect(fs.existsSync(path.join(target, "scripts", "__pycache__"))).toBe(false);
+  });
+
   it("keeps a user-modified copy and marks it user-owned", () => {
     seed();
     const target = path.join(skills, "builtin", "demo", "SKILL.md");

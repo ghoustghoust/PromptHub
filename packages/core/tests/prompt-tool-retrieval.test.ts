@@ -12,7 +12,8 @@ import type {
   PromptOrchestratorLlm,
 } from "../src/prompt-orchestrator-llm";
 import { RESOLVE_VOCABULARY_TOOL, SEARCH_VOCABULARY_TOOL } from "../src/prompt-vocabulary-tools";
-import { outputBudget } from "../src/prompt-tool-retrieval";
+import { compactToolHistory, outputBudget } from "../src/prompt-tool-retrieval";
+import type { PromptLlmMessage } from "../src/prompt-orchestrator-llm";
 import type { PromptOrchestrationInput } from "@prompthub/shared/types";
 
 let database: DatabaseAdapter.Database;
@@ -132,6 +133,29 @@ function toolContents(request: PromptLlmToolRequest): Array<Record<string, unkno
 }
 
 describe("tool-assisted retrieval", () => {
+  it("compacts old tool results before the next model round", () => {
+    const big = Array.from({ length: 2000 }, (_, index) => `word${index}`).join(" ");
+    const messages: PromptLlmMessage[] = [
+      { role: "system", content: "system" },
+      { role: "user", content: "user" },
+      { role: "tool", content: big },
+      { role: "tool", content: big },
+      { role: "tool", content: big },
+      { role: "tool", content: big },
+    ];
+
+    const compacted = compactToolHistory(messages, 6000, 2);
+
+    expect(compacted).toBeGreaterThan(0);
+    expect(messages[0]?.content).toBe("system");
+    expect(messages[1]?.content).toBe("user");
+    expect(messages.at(-1)?.content).toBe(big);
+    const total = messages.reduce(
+      (sum, message) => sum + (message.content?.length ?? 0),
+      0,
+    );
+    expect(total).toBeLessThan(big.length * 4);
+  });
   it("runs search and identity tools in one model-controlled loop", async () => {
     const { llm, requests } = scriptedLlm([
       {

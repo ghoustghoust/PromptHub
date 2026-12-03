@@ -90,6 +90,46 @@ export function outputBudget(
   return Math.max(512, Math.min(requested, remaining));
 }
 
+const COMPACTED_TOOL_RESULT = JSON.stringify({
+  omitted: true,
+  reason: "tool history trimmed",
+});
+
+function historyTokens(messages: PromptLlmMessage[]): number {
+  return estimatePromptTokens(
+    messages.map((message) => `${message.role}: ${message.content ?? ""}`).join("\n"),
+  );
+}
+
+/**
+ * Replaces the oldest tool results with a compact marker when the growing
+ * history would leave too little room for the final answer. The most recent
+ * results stay intact because the next composition depends on them.
+ */
+export function compactToolHistory(
+  messages: PromptLlmMessage[],
+  contextTokens: number,
+  keepRecent = 2,
+): number {
+  const limit = Math.max(1024, contextTokens - 1024);
+  let total = historyTokens(messages);
+  if (total <= limit) return 0;
+  const toolIndexes = messages
+    .map((message, index) => (message.role === "tool" ? index : -1))
+    .filter((index) => index >= 0);
+  const compactable = toolIndexes.slice(0, Math.max(0, toolIndexes.length - keepRecent));
+  let compacted = 0;
+  for (const index of compactable) {
+    if (total <= limit) break;
+    const message = messages[index];
+    if (!message?.content || message.content === COMPACTED_TOOL_RESULT) continue;
+    total -= estimatePromptTokens(message.content) - estimatePromptTokens(COMPACTED_TOOL_RESULT);
+    message.content = COMPACTED_TOOL_RESULT;
+    compacted += 1;
+  }
+  return compacted;
+}
+
 export interface ToolRetrievalOptions {
   input: PromptOrchestrationInput;
   vocabulary: PromptVocabDB;
@@ -205,8 +245,13 @@ export async function runToolRetrieval(
   const contextTokens = options.input.systemPromptLayerContextSize ?? 8192;
   let content = "";
   let rounds = 0;
+  let historyCompacted = false;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+    if (!historyCompacted && compactToolHistory(messages, contextTokens, 2) > 0) {
+      historyCompacted = true;
+      state.warnings.push("Older tool results were compacted to keep the answer inside the context window.");
+    }
     state.round = round + 1;
     if (options.signal?.aborted) {
       throw new Error("Orchestration was cancelled");

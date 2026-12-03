@@ -5,7 +5,7 @@ import type {
   PromptGuidanceMode,
   PromptKnowledgeContractGroup,
   PromptSharedSemantics,
-  PromptMossLayoutBox,
+  
   PromptOrchestrationInput,
   PromptOrchestrationMode,
   PromptOrchestrationOutputFormat,
@@ -49,8 +49,8 @@ import {
   type WritingLayerSelection,
 } from "./prompt-writing-layer";
 import { useMossLayoutEditor } from "./useMossLayoutEditor";
-import { applyCaptionsToBoxes } from "./prompt-layout-assist";
-import { requestConfirmation } from "../ui/confirmation";
+import { useOrchestratorLayoutAssist } from "./useOrchestratorLayoutAssist";
+import { useOrchestratorRun } from "./useOrchestratorRun";
 
 export interface OrchestratorReferenceImage {
   id: string;
@@ -58,26 +58,7 @@ export interface OrchestratorReferenceImage {
   dataUrl: string;
 }
 
-/** Live view of one run; observational and cleared when the run settles. */
-export interface OrchestratorStreamingState {
-  runId: string;
-  stage: PromptOrchestratorStreamStage;
-  round: number;
-  text: string;
-  fields: string[];
-  mode: "pending" | "stream" | "buffered";
-  /** True after the user stopped this run; the partial text is kept for copying. */
-  stopped?: boolean;
-  firstTokenMs?: number;
-  completionTokens?: number;
-  tokensPerSecond?: number;
-  source?: "provider" | "estimate";
-}
-
-const MAX_STREAM_PREVIEW = 40_000;
-
-/** Final observational stats kept after the stream closes, for the result chip. */
-export type RunStats = Extract<PromptOrchestratorStreamEvent, { type: "stats" }>;
+export type { OrchestratorStreamingState, RunStats } from "./useOrchestratorRun";
 
 /** How the user wants a picked term to be treated by the orchestrator. */
 export type PrefabTermState = PromptPickerTermState;
@@ -156,9 +137,6 @@ export function usePromptOrchestratorWorkbench() {
   const [vocabularyTokenBudget, setVocabularyTokenBudget] = useState(900);
   const [rightPanel, setRightPanel] = useState<"result" | "prefab">("result");
   const [result, setResult] = useState<PromptOrchestrationResult | null>(null);
-  const [streaming, setStreaming] = useState<OrchestratorStreamingState | null>(null);
-  const [canceling, setCanceling] = useState(false);
-  const [lastRunStats, setLastRunStats] = useState<RunStats | null>(null);
   const [promptOrigin, setPromptOrigin] = useState<"user" | "result">("user");
   const [systemLayer, setSystemLayer] = useState("");
   const [systemLayerSource, setSystemLayerSource] = useState<string | undefined>();
@@ -185,16 +163,23 @@ export function usePromptOrchestratorWorkbench() {
   const [isRunning, setIsRunning] = useState(false);
   const [isGeneratingSkill, setIsGeneratingSkill] = useState(false);
   const [isSavingSkill, setIsSavingSkill] = useState(false);
-  const [isAssistingLayout, setIsAssistingLayout] = useState(false);
-  const [assistRunId, setAssistRunId] = useState<string | null>(null);
-  /** Newest layout assist; a stopped or superseded reply must not apply. */
-  const assistRequestRef = useRef(0);
-  const [layoutAssistNote, setLayoutAssistNote] = useState("");
-  /** One-step undo for a reverse that replaced a non-empty canvas. */
-  const [layoutUndo, setLayoutUndo] = useState<{
-    boxes: PromptMossLayoutBox[];
-    selectedBoxId: string | null;
-  } | null>(null);
+  const {
+    isAssistingLayout,
+    layoutAssistNote,
+    canUndoReverse,
+    refineLayoutCaptions,
+    cancelAssistLayout,
+    reverseLayoutFromImage,
+    undoReverseLayout,
+    clearLayoutCanvas,
+  } = useOrchestratorLayoutAssist({
+    llmModelId,
+    isRunning,
+    mossLayout,
+    prompt,
+    setPrompt,
+    setError,
+  });
   const requestId = useRef(0);
   const skillRequestId = useRef(0);
   const layoutSignature = JSON.stringify({
@@ -743,6 +728,17 @@ export function usePromptOrchestratorWorkbench() {
   const canRun =
     runBlockers.length === 0 && !isRunning && !isGeneratingSkill && !isAssistingLayout;
 
+  const { streaming, canceling, lastRunStats, run, cancelRun } = useOrchestratorRun({
+    canRun,
+    buildInput,
+    llmModelId,
+    setIsRunning,
+    setError,
+    setResult,
+    setSavedPromptId,
+    setRightPanel,
+  });
+
   // Derived from the same fields buildInput sends, so the pre-run summary and
   // the actual run cannot describe different rights.
   const taskContractPreview = useMemo(
@@ -831,268 +827,6 @@ export function usePromptOrchestratorWorkbench() {
         : {}),
       ...(isVideoTask(mode) ? { video } : {}),
     };
-  }
-
-  async function run(): Promise<void> {
-    if (!canRun) return;
-    const id = ++requestId.current;
-    const runId = crypto.randomUUID();
-    setIsRunning(true);
-    setError("");
-    setCanceling(false);
-    setLastRunStats(null);
-    setStreaming({
-      runId,
-      stage: "planning",
-      round: 0,
-      text: "",
-      fields: [],
-      mode: "pending",
-    });
-    const applyEvent = (event: PromptOrchestratorStreamEvent): void => {
-      if (id !== requestId.current) return;
-      setStreaming((current) => {
-        if (!current || current.runId !== runId) return current;
-        switch (event.type) {
-          case "phase":
-            return { ...current, stage: event.stage, round: event.round };
-          case "delta":
-            return {
-              ...current,
-              text: `${current.text}${event.text}`.slice(-MAX_STREAM_PREVIEW),
-            };
-          case "structure":
-            return { ...current, fields: event.fields };
-          case "stats":
-            setLastRunStats((previous) => ({ ...previous, ...event }));
-            return {
-              ...current,
-              mode: event.mode,
-              ...(event.firstTokenMs !== undefined ? { firstTokenMs: event.firstTokenMs } : {}),
-              ...(event.completionTokens !== undefined
-                ? { completionTokens: event.completionTokens }
-                : {}),
-              ...(event.tokensPerSecond !== undefined
-                ? { tokensPerSecond: event.tokensPerSecond }
-                : {}),
-              source: event.source,
-            };
-          default:
-            return current;
-        }
-      });
-    };
-    try {
-      const reply = await window.api.promptOrchestrator.run(
-        {
-          input: buildInput(),
-          llmModelId,
-          runId,
-        },
-        { onEvent: applyEvent },
-      );
-      if (id !== requestId.current) return;
-      if (reply.ok === true) {
-        setResult(reply.data);
-        setSavedPromptId(null);
-        setRightPanel("result");
-      } else {
-        setError(
-          reply.error.code === "CANCELLED"
-            ? t("orchestrator.streaming.canceled")
-            : reply.error.message,
-        );
-      }
-    } catch (cause) {
-      if (id === requestId.current) setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      if (id === requestId.current) {
-        setIsRunning(false);
-        setStreaming((current) => (current?.stopped ? current : null));
-        setCanceling(false);
-      }
-    }
-  }
-
-  /** Stops the in-flight run; the server aborts the request and reports CANCELLED. */
-  async function cancelRun(): Promise<void> {
-    const runId = streaming?.runId;
-    if (!runId || canceling) return;
-    setCanceling(true);
-    try {
-      await window.api.promptOrchestrator.cancel(runId);
-      setStreaming((current) => (current ? { ...current, stopped: true } : current));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-      setCanceling(false);
-    }
-  }
-
-  async function refineLayoutCaptions(): Promise<void> {
-    if (!llmModelId || mossLayout.boxes.length === 0 || isAssistingLayout || isRunning) return;
-    setIsAssistingLayout(true);
-    setError("");
-    setLayoutAssistNote("");
-    // The API answers in request order, so keep the ids to map captions back.
-    const requestedIds = mossLayout.boxes.map((box) => box.id);
-    const runId = crypto.randomUUID();
-    const request = assistRequestRef.current + 1;
-    assistRequestRef.current = request;
-    setAssistRunId(runId);
-    try {
-      const reply = await window.api.promptOrchestrator.refineLayoutCaptions({
-        runId,
-        draft: {
-          version: 1,
-          canvas: { width: Number(mossLayout.width), height: Number(mossLayout.height) },
-          boxes: mossLayout.boxes,
-        },
-        ...(prompt.trim() ? { intent: prompt.trim() } : {}),
-        llmModelId,
-      });
-      if (assistRequestRef.current !== request) return;
-      if (reply.ok !== true) {
-        setError(
-          reply.error.code === "CANCELLED"
-            ? t("orchestrator.streaming.canceled")
-            : reply.error.message,
-        );
-        return;
-      }
-      const { captions, status, warnings } = reply.data;
-      mossLayout.setBoxes((current) => applyCaptionsToBoxes(current, requestedIds, captions));
-      setLayoutAssistNote(
-        status === "degraded"
-          ? warnings.join(" ")
-          : t("orchestrator.layout.captionRefined", { count: captions.length }),
-      );
-    } catch (cause) {
-      if (assistRequestRef.current !== request) return;
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setError(/cancel/i.test(message) ? t("orchestrator.streaming.canceled") : message);
-    } finally {
-      if (assistRequestRef.current === request) {
-        setIsAssistingLayout(false);
-        setAssistRunId(null);
-      }
-    }
-  }
-
-  /** Stops a layout caption/reverse request; the request rejects as CANCELLED. */
-  async function cancelAssistLayout(): Promise<void> {
-    if (!assistRunId) return;
-    try {
-      const result = await window.api.promptOrchestrator.cancel(assistRunId);
-      if (result.ok === true) {
-        assistRequestRef.current += 1;
-        setIsAssistingLayout(false);
-        setAssistRunId(null);
-        setLayoutAssistNote(t("orchestrator.layout.assistStopped"));
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    }
-  }
-
-  async function reverseLayoutFromImage(file: File): Promise<void> {
-    if (!llmModelId || isAssistingLayout || isRunning) return;
-    if (mossLayout.boxes.length > 0) {
-      const confirmed = await requestConfirmation({
-        title: t("orchestrator.layout.reverseOverwriteTitle"),
-        message: t("orchestrator.layout.reverseOverwriteMessage", {
-          count: mossLayout.boxes.length,
-        }),
-        confirmText: t("orchestrator.layout.reverseOverwriteConfirm"),
-        variant: "destructive",
-      });
-      if (!confirmed) return;
-    }
-    const previous = {
-      boxes: mossLayout.boxes,
-      selectedBoxId: mossLayout.selectedBoxId,
-    };
-    setIsAssistingLayout(true);
-    setError("");
-    setLayoutAssistNote("");
-    const runId = crypto.randomUUID();
-    const request = assistRequestRef.current + 1;
-    assistRequestRef.current = request;
-    setAssistRunId(runId);
-    try {
-      const dataUrl = await downscaleImageToDataUrl(file);
-      if (assistRequestRef.current !== request) return;
-      const reply = await window.api.promptOrchestrator.reverseLayout({
-        runId,
-        images: [dataUrl],
-        canvas: { width: Number(mossLayout.width), height: Number(mossLayout.height) },
-        ...(prompt.trim() ? { intent: prompt.trim() } : {}),
-        llmModelId,
-      });
-      if (assistRequestRef.current !== request) return;
-      if (reply.ok !== true) {
-        setError(
-          reply.error.code === "CANCELLED"
-            ? t("orchestrator.streaming.canceled")
-            : reply.error.message,
-        );
-        return;
-      }
-      const { draft, summary, status, warnings } = reply.data;
-      if (draft.boxes.length === 0) {
-        setLayoutAssistNote(warnings.join(" ") || t("orchestrator.layout.reverseEmpty"));
-        return;
-      }
-      setLayoutUndo(previous.boxes.length > 0 ? previous : null);
-      mossLayout.setBoxes(draft.boxes);
-      mossLayout.setSelectedBoxId(draft.boxes[0].id);
-      if (summary && !prompt.trim()) setPrompt(summary);
-      const needsReview = draft.boxes.filter((box) => box.needsReview).length;
-      setLayoutAssistNote(
-        [
-          t("orchestrator.layout.reverseDone", { count: draft.boxes.length }),
-          ...(needsReview > 0
-            ? [t("orchestrator.layout.reverseNeedsReview", { count: needsReview })]
-            : []),
-          ...(status === "degraded" ? warnings : []),
-        ].join(" "),
-      );
-    } catch (cause) {
-      if (assistRequestRef.current !== request) return;
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setError(/cancel/i.test(message) ? t("orchestrator.streaming.canceled") : message);
-    } finally {
-      if (assistRequestRef.current === request) {
-        setIsAssistingLayout(false);
-        setAssistRunId(null);
-      }
-    }
-  }
-
-  /** Restores the boxes replaced by the last reverse; one step only. */
-  function undoReverseLayout(): void {
-    if (!layoutUndo) return;
-    mossLayout.setBoxes(layoutUndo.boxes);
-    mossLayout.setSelectedBoxId(layoutUndo.selectedBoxId);
-    setLayoutUndo(null);
-    setLayoutAssistNote(t("orchestrator.layout.reverseUndone"));
-  }
-
-  /**
-   * Empties the canvas after confirmation. There is no undo, so the pending
-   * reverse snapshot is dropped to avoid restoring boxes onto a blank canvas.
-   */
-  async function clearLayoutCanvas(): Promise<void> {
-    if (mossLayout.boxes.length === 0 || isAssistingLayout || isRunning) return;
-    const confirmed = await requestConfirmation({
-      title: t("orchestrator.layout.clearCanvasTitle"),
-      message: t("orchestrator.layout.clearCanvasMessage", { count: mossLayout.boxes.length }),
-      confirmText: t("orchestrator.layout.clearCanvasConfirm"),
-      variant: "destructive",
-    });
-    if (!confirmed) return;
-    mossLayout.clearBoxes();
-    setLayoutUndo(null);
-    setLayoutAssistNote("");
   }
 
   async function generateSkill(): Promise<void> {
@@ -1203,7 +937,7 @@ export function usePromptOrchestratorWorkbench() {
     streaming, reuseResultAsIntent, lastRunStats, cancelRun, canceling,
     acceptReferenceFiles, pasteReferenceImage,
     isAssistingLayout, layoutAssistNote, refineLayoutCaptions, reverseLayoutFromImage, cancelAssistLayout,
-    canUndoReverse: layoutUndo !== null,
+    canUndoReverse,
     undoReverseLayout,
     clearLayoutCanvas,
     skillName, setSkillName, skillDraft, savedSkillId, isGeneratingSkill,
